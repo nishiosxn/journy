@@ -1,0 +1,36 @@
+from playwright.sync_api import sync_playwright
+from datetime import datetime
+import os,json
+from pathlib import Path
+URL=os.environ['JOURNY_TEST_URL']
+BROWSER=os.environ.get('JOURNY_BROWSER','chromium')
+ROOT=Path(__file__).resolve().parents[1]
+with sync_playwright() as p:
+ browser=getattr(p,BROWSER).launch(headless=True,**({'args':['--no-sandbox']} if BROWSER=='chromium' else {}))
+ ctx=browser.new_context(viewport={'width':1280,'height':800},timezone_id='Europe/Paris')
+ page=ctx.new_page();page.set_default_timeout(10000);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+ page.clock.install(time=datetime.fromisoformat('2026-11-30T14:00:00+01:00'))
+ page.add_init_script("""window.__spoken=[];window.SpeechSynthesisUtterance=function(text){this.text=text};Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{speak(u){window.__spoken.push(u.text);u.onend?.()},cancel(){}}});""")
+ page.goto(URL,wait_until='domcontentloaded');page.locator('header.bar').wait_for()
+ def click(n):page.get_by_role('button',name=n,exact=True).click()
+ def dialog():return page.get_by_role('dialog',name='Rappel de rendez-vous')
+ dialog().wait_for();assert 'Kinésithérapeute' in dialog().inner_text();assert page.locator('.shell').evaluate('e=>e.inert')
+ page.keyboard.press('Tab');assert dialog().evaluate('e=>e.contains(document.activeElement)')
+ click('J’ai bien compris');assert not page.locator('.shell').evaluate('e=>e.inert')
+ print('PASS '+BROWSER+' focus modal et clavier',flush=True)
+ page.clock.fast_forward(45*60000);dialog().wait_for();click('J’ai bien compris')
+ # Jump over midnight without a late reminder, then trigger next day market.
+ page.clock.fast_forward(16*3600000+15*60000);page.locator('.today .date').get_by_text('mardi 1 décembre',exact=False).wait_for();dialog().wait_for();assert 'Marché' in dialog().inner_text();click('J’ai bien compris')
+ page.clock.fast_forward(45*60000);dialog().wait_for();assert 'Marché' in dialog().inner_text();click('J’ai bien compris')
+ page.clock.fast_forward(25*3600000+15*60000);dialog().wait_for();assert 'Courses' in dialog().inner_text();click('J’ai bien compris')
+ print('PASS '+BROWSER+' trois journées, passage de mois, rattrapage et délais',flush=True)
+ # Native today: keep focus/node across minute refresh.
+ page.get_by_role('button',name='▷ Lire ma journée',exact=True).focus();page.clock.run_for(61000);assert page.evaluate("document.activeElement.textContent.includes('Lire ma journée')")
+ click('Ma semaine');assert page.locator('button.cal-head').count()==7;assert '2' in page.locator('.today-head').inner_text()
+ print('PASS '+BROWSER+' accueil natif, focus stable et semaine',flush=True)
+ click('Famille');click('Paramètres');page.get_by_label('Rappels automatiques en mode senior').uncheck();click('Petits mots');page.locator('textarea').fill('<img src=x onerror=alert(1)>');click('Envoyer le petit mot');click('Senior');assert '<img src=x onerror=alert(1)>' in page.locator('.family-note').inner_text();assert page.locator('.family-note img').count()==0
+ print('PASS '+BROWSER+' contenu utilisateur rendu en texte',flush=True)
+ page.screenshot(path=str(ROOT/'tests'/('audit-'+BROWSER+'-home.png')))
+ click('Ma semaine');page.screenshot(path=str(ROOT/'tests'/('audit-'+BROWSER+'-week.png')))
+ assert not errors,errors
+ ctx.close();browser.close()
