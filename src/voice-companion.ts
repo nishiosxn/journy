@@ -43,10 +43,10 @@ export function speakLocal(text:string,p:Preferences,onEnd:()=>void=()=>{},onErr
   if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)throw Error('Voix système indisponible');
   const u=utterance(text,p);u.onend=()=>finish();u.onerror=()=>finish(true);window.speechSynthesis.speak(u)
  }catch{finish(true)}};
- if(!companionEnabled()){fallback();return}
+ if(!companionEnabled()||text.length>12000){fallback();return}
  const abort=new AbortController();abortPending=()=>abort.abort();
  void (async()=>{try{
-  const result=await request('synthesize',{text:text.slice(0,12000)},12000,abort.signal);
+  const result=await request('synthesize',{text},12000,abort.signal);
   if(token!==generation)return;
   if(!(result.audio instanceof ArrayBuffer)||result.audio.byteLength<44)throw Error('Audio vide');
   blobURL=URL.createObjectURL(new Blob([result.audio],{type:'audio/wav'}));

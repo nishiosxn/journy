@@ -1,0 +1,49 @@
+name: Journy optional independent companion integration
+on:
+  push:
+    branches: ['work/rc3.2-piper-companion']
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund && npm run build
+      - name: Build source-identifiable optional companion pack
+        run: bash companion/build-pack.sh
+      - name: Verify the app shell never preloads voice binaries
+        run: |
+          ! grep -F 'voice-companion/voice/' dist/sw.js
+          test -s dist/voice-companion/sources/companion-source.tar.gz
+          test -s dist/voice-companion/sources/ONNX-ThirdPartyNotices.txt
+          test -s dist/voice-companion/sources/PIPER-LICENSE.md
+          test -s dist/voice-companion/sources/ESPEAK-COPYING
+          test -s dist/voice-companion/sources/MODEL_CARD
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.65.2
+      - run: python -m playwright install --with-deps chromium webkit
+      - name: Validate opt-in, actual synthesis, cache, cancellation and fallback
+        run: timeout --signal=TERM 650s python -u tests/companion.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: companion-integration-report
+          path: |
+            tests/companion-results.json
+            tests/companion-*.png
+            dist/voice-companion/pack.json
+            dist/voice-companion/sources/NOTICE.html
+            dist/voice-companion/sources/*LICENSE*
+            dist/voice-companion/sources/*COPYING*
+            dist/voice-companion/sources/MODEL_CARD
+            dist/voice-companion/sources/*sha256*
+            dist/voice-companion/sources/versions.txt
+            dist/voice-companion/sources/emsdk-commit.txt
+            dist/voice-companion/sources/onnx-package-lock.json
