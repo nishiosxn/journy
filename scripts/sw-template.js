@@ -17,6 +17,7 @@ self.addEventListener('message',event=>{if(event.data?.type==='SKIP_WAITING')eve
 self.addEventListener('fetch',event=>{
  const req=event.request,u=new URL(req.url);
  if(req.method!=='GET'||u.origin!==root.origin||!u.pathname.startsWith(root.pathname))return;
+ if(u.pathname.startsWith(new URL('voice-companion/',root).pathname))return;
  if(req.mode==='navigate'){
   event.respondWith((async()=>{
    const cache=await caches.open(CACHE);
