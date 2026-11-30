@@ -9,6 +9,12 @@ from time import monotonic,sleep
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'tests'/'companion-results.json'
 results=[]
+pack=json.loads((ROOT/'dist'/'voice-companion'/'pack.json').read_text())
+pack_bytes=sum(f['bytes'] for f in pack['files'])
+assert pack_bytes<125_000_000,pack_bytes
+assert not any('.jsep.wasm' in f['path'] for f in pack['files'])
+assert {'voice/ort-wasm.wasm','voice/ort-wasm-simd.wasm','voice/ort-wasm-threaded.wasm','voice/ort-wasm-simd-threaded.wasm'}<={f['path'] for f in pack['files']}
+print('OPTIONAL_PACK_BYTES',pack_bytes,flush=True)
 def report():OUT.write_text(json.dumps(results,indent=2,ensure_ascii=False))
 def wait_eval(page,expression,timeout=15000):
  # CSP disallows eval() in the page world. Use Playwright's direct function
@@ -34,7 +40,7 @@ READ="""()=>JSON.parse(localStorage.getItem('journy-beta-v091'))"""
 REQ="""async({action,text})=>{const frame=document.querySelector('iframe[title="Compagnon vocal local"]');if(!frame)throw Error('Missing companion');const c=new MessageChannel();return await new Promise((ok,fail)=>{const timer=setTimeout(()=>fail(Error('request deadline')),20000);c.port1.onmessage=e=>{clearTimeout(timer);const d=e.data;if(d.audio){const v=new DataView(d.audio);d.wav=String.fromCharCode(...new Uint8Array(d.audio,0,4));d.bytes=d.audio.byteLength;let signal=0;for(let i=44;i+1<d.audio.byteLength;i+=2)signal=Math.max(signal,Math.abs(v.getInt16(i,true)));d.peak=signal;delete d.audio;}c.port1.close();ok(d)};frame.contentWindow.postMessage({protocol:'local-tts-v1',action,text},location.origin,[c.port2])})}"""
 with sync_playwright() as p:
  for browser in ['chromium','webkit']:
-  item={'browser':browser};results.append(item);report()
+  item={'browser':browser,'pack_bytes':pack_bytes};results.append(item);report()
   server=serve();url=f'http://127.0.0.1:{server.server_address[1]}/';stopped=False;ctx=None;requests=[];errors=[]
   with TemporaryDirectory() as profile:
    def setup():
@@ -106,6 +112,7 @@ with sync_playwright() as p:
     for k in ['events','messages','members','photos']:assert after[k]==before[k],k
     assert after['prefs']==before['prefs']
     print('PASS '+browser+' cache deletion, automatic fallback, and unchanged family records',flush=True)
+    assert not any('.jsep.wasm' in r for r in requests),requests
     item['passed']=True
    except Exception as e:
     item['error']=str(e);print('COMPANION_ERROR',browser,str(e),flush=True)

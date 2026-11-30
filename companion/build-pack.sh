@@ -12,7 +12,13 @@ npm init -y >/dev/null
 npm install --save-exact --no-audit --no-fund onnxruntime-web@1.18.0
 mkdir -p public/voice public/sources
 bash build-phonemizer-source.sh
-cp node_modules/onnxruntime-web/dist/ort.min.js node_modules/onnxruntime-web/dist/ort-wasm*.wasm public/voice/
+# CPU WASM only. Keep both SIMD and non-SIMD and threaded/non-threaded
+# variants; JSEP variants are for JS execution providers, not our CPU path.
+cp node_modules/onnxruntime-web/dist/ort.min.js public/voice/
+for asset in ort-wasm.wasm ort-wasm-simd.wasm ort-wasm-threaded.wasm ort-wasm-simd-threaded.wasm; do
+  cp "node_modules/onnxruntime-web/dist/$asset" public/voice/
+done
+test -z "$(find public/voice -name '*.jsep.wasm' -print -quit)"
 model=https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium
 curl -fsSL --retry 2 --max-time 100 "$model/fr_FR-siwis-medium.onnx" -o public/voice/fr_FR-siwis-medium.onnx
 curl -fsSL --retry 2 --max-time 30 "$model/fr_FR-siwis-medium.onnx.json" -o public/voice/fr_FR-siwis-medium.onnx.json
