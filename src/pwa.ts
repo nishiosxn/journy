@@ -23,7 +23,7 @@ export async function checkUpdate(automatic=false){
  if(checking)return checking;
  if(automatic&&lastCheck&&Date.now()-lastCheck>=0&&Date.now()-lastCheck<5*60000)return;
  lastCheck=Date.now();
- checking=(async()=>{try{await registration!.update();if(!automatic)set({message:registration?.waiting?'Une mise à jour est prête.':'Vérification terminée.'});}catch{if(!automatic)set({message:'Vérification indisponible pour le moment.'});}})();
+ checking=(async()=>{try{await registration!.update();set({update:!!registration?.waiting&&!!navigator.serviceWorker.controller});if(!automatic)set({message:registration?.waiting?'Une mise à jour est prête.':registration?.installing?'Une nouvelle version se prépare.':'Aucune nouvelle version détectée.'});}catch{if(!automatic)set({message:'Vérification indisponible pour le moment.'});}})();
  try{await checking;}finally{checking=undefined;}
 }
 export async function applyUpdate(){

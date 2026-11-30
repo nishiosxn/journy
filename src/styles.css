@@ -101,3 +101,15 @@ html{scrollbar-gutter:auto}body{margin:0}#app{min-width:0}.shell.senior{max-widt
 .editor-date-label{display:block;color:var(--muted);font-size:.75em;font-weight:500;line-height:1.15}.event-editor #time{font-variant-numeric:tabular-nums;letter-spacing:.03em;font-weight:650}
 @media(min-height:480px) and (max-height:700px) and (orientation:landscape){.event-editor.modal{padding:14px;gap:6px}.event-editor h2{font-size:30px}.event-editor form{gap:7px}.editor-grid{gap:7px 12px}.event-editor .field{font-size:17px;gap:4px}.event-editor input,.event-editor select{min-height:44px;font-size:19px;padding:5px}.event-editor button{min-height:44px;font-size:17px;padding:6px 10px}.editor-presets button{min-height:44px;font-size:14px;padding:4px}.editor-actions button{min-height:52px}.editor-calendar .editor-days button{min-height:0}}
 @media(max-height:479px) and (orientation:landscape){.editor-date-label{display:inline;margin-left:4px;font-size:10px}.event-editor #time{font-size:18px}}
+
+/* RC3.1: match the unchanged Senior home header in Family at every viewport. */
+.shell.family{padding-top:clamp(10px,2vh,28px);padding-inline:clamp(12px,2vw,40px)}
+.family>.bar .brand{font-size:clamp(23px,3vw,40px)}
+.family>.bar .mark{width:42px;height:42px;font-size:30px}
+.family>.bar{margin:0;padding:0;border:0;flex-wrap:nowrap}
+.version-settings{flex:none;padding:clamp(12px,2vw,24px);display:grid;gap:8px}
+.version-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.version-heading h2{color:var(--accent);margin-top:4px}
+.version-actions{display:flex;gap:8px;flex-wrap:wrap}
+.version-diagnostics{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.album-picture svg{display:block;width:100%;height:100%;object-fit:contain}
