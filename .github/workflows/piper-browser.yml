@@ -7,7 +7,7 @@ permissions:
 jobs:
   experiment:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,7 +34,7 @@ jobs:
         run: |
           npx vite preview --host 127.0.0.1 --port 4173 --strictPort >/tmp/piper-preview.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
-          python test.py
+          timeout --signal=TERM 330s python -u test.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
