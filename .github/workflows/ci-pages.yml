@@ -54,6 +54,11 @@ jobs:
             tests/audit-*.json
             tests/audit-*.png
             tests/beta-*.png
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/work/v0.9.1'
+        with:
+          name: journy-beta-build
+          path: dist
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
