@@ -38,7 +38,7 @@ with sync_playwright() as p:
   sw=Path(__file__).resolve().parents[1]/'dist'/'sw.js';original=sw.read_text()
   try:
    changed=re.sub(r"journy-shell-[0-9a-f]{20}", 'journy-shell-update-test', original,count=1);assert changed!=original
-   sw.write_text(changed+'\\n// simulated next build\\n')
+   sw.write_text(changed+chr(10)+'// simulated next build'+chr(10))
    page.evaluate("async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update()}")
    page.wait_for_function("async()=>!!(await navigator.serviceWorker.getRegistration()).waiting",timeout=30000)
    button=page.get_by_role('button',name='Mettre à jour',exact=True);button.wait_for(timeout=15000)
