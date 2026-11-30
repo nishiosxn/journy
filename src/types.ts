@@ -1,8 +1,9 @@
 export type Category = 'Famille' | 'Santé' | 'Loisirs' | 'Autre';
 export interface CalendarEvent { id: string; title: string; date: string; time: string; cat: Category; duration?: number; author: string; visitor?: string; reminder: boolean }
-export interface Preferences { scale: string; largeDefaultApplied?: boolean; theme: 'light'|'dark'|'high'; photos: boolean; voice: boolean; messages: boolean; visits: boolean; tomorrow: boolean; weather: boolean; read: boolean; palette: 'forest'|'sun'|'ocean'; tomorrowHour: number }
+export interface Preferences { scale: string; largeDefaultApplied?: boolean; theme: 'light'|'dark'|'high'; photos: boolean; voice: boolean; messages: boolean; visits: boolean; tomorrow: boolean; weather: boolean; read: boolean; palette: 'forest'|'sun'|'ocean'; tomorrowHour: number; automatic:boolean; leadTimes:number[]; quietEnabled:boolean; quietStart:string; quietEnd:string; volume:number }
 export interface Memory { title: string; names: string; art?: number; src?: string }
 export interface FamilyMessage { id: string; text: string; author: string; date: string }
 export interface JournyData { events: CalendarEvent[]; prefs: Preferences; messages: FamilyMessage[]; photos: Memory[]; members: {name: string; role: string}[] }
 export type Dispatch = (name: string, args: unknown[], event: unknown) => void;
-export interface ViewSnapshot { mode: 'senior'|'family'; page: string; header: string; content: string; navigation: string; overlay: string; status: string; dispatch: Dispatch }
+export interface ReminderView {event:CalendarEvent;lead:number;demo:boolean;quiet:boolean}
+export interface ViewSnapshot { mode: 'senior'|'family'; page: string; header: string; content: string; navigation: string; overlay: string; status: string; dispatch: Dispatch; prefs:Preferences; reminder:ReminderView|null }

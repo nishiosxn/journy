@@ -42,3 +42,12 @@ export function persistSnapshot(data:JournyData):Promise<boolean>{
 }
 export function flushStorage(){return queue;}
 export function getStorageError(){return storageError;}
+
+export async function claimReminder(key:string):Promise<boolean>{
+ try{const db=await openDB();return await new Promise<boolean>((resolve,reject)=>{
+  const tx=db.transaction('snapshots','readwrite'),store=tx.objectStore('snapshots'),k='reminder:'+key;let claimed=false;const r=store.get(k);r.onsuccess=()=>{if(r.result===undefined){store.put(Date.now(),k);claimed=true;}};
+  tx.oncomplete=()=>resolve(claimed);tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error);
+ });}catch{
+  try{const k='journy-reminder:'+key;if(localStorage.getItem(k))return false;localStorage.setItem(k,'1');return true;}catch{return false;}
+ }
+}

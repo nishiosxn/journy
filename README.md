@@ -1,3 +1,9 @@
+# Journy V0.6 — Rappels et voix
+
+Démo : https://nishiosxn.github.io/journy/. Sauvegarde : backup/v0.5. Rappels automatiques locaux, par défaut 60 et 15 min, réglables de 5 à 120 min, mode senior visible hors assistant de création et modales. Fenêtre de rattrapage 5 min avant le début du rendez-vous, pas de rappel tardif. Déduplication persistante par identifiant, date, heure et délai via transaction IndexedDB ; secours localStorage sans garantie inter-onglets. Heures silencieuses 22h–7h (visuel conservé, voix automatique coupée). Lecture à la demande et volume de synthèse réglable. Analyse locale de phrases simples (aujourd’hui/demain/après-demain, heure numérique ou mots courants), confirmation obligatoire, pas d’API IA payante. Le navigateur peut utiliser un service distant pour la reconnaissance vocale ; aucune garantie de dictée hors connexion. Aucun rappel garanti écran verrouillé, onglet masqué ou application fermée ; le système peut bloquer la synthèse sans interaction préalable. Ne pas utiliser pour des alertes critiques. Dialogue de rappel et réglages en JSX natif ; autres écrans historiques encore adaptés. Tests publics V0.5 : un échec migration de taille, fixture de régression corrigée pour attendre l’initialisation avant injection. Aucun backend.
+
+## Historique V0.5
+
 # Journy V0.5 — PWA
 
 Démo : https://nishiosxn.github.io/journy/ · sauvegarde V0.4.2 : backup/v0.4.2.
