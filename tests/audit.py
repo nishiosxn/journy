@@ -20,14 +20,14 @@ with sync_playwright() as p:
  print('PASS '+BROWSER+' focus modal et clavier',flush=True)
  page.clock.fast_forward(45*60000);dialog().wait_for();click('J’ai bien compris')
  # Jump over midnight without a late reminder, then trigger next day market.
- page.clock.fast_forward(16*3600000+15*60000);page.wait_for_function("document.querySelector('.today .date')?.textContent.includes('mardi 1 décembre')");dialog().wait_for();assert 'Marché' in dialog().inner_text();click('J’ai bien compris')
+ page.clock.fast_forward(16*3600000+15*60000);page.wait_for_function("()=>document.querySelector('.today .date')?.textContent.includes('mardi 1 décembre')");dialog().wait_for();assert 'Marché' in dialog().inner_text();click('J’ai bien compris')
  page.clock.fast_forward(45*60000);dialog().wait_for();assert 'Marché' in dialog().inner_text();click('J’ai bien compris')
  page.clock.fast_forward(25*3600000+15*60000);dialog().wait_for();assert 'Courses' in dialog().inner_text();click('J’ai bien compris')
  print('PASS '+BROWSER+' trois journées, passage de mois, rattrapage et délais',flush=True)
  # Native today: keep focus/node across minute refresh.
  page.get_by_role('button',name='▷ Lire ma journée',exact=True).focus();page.evaluate("window.__home=document.querySelector('.today')");page.clock.fast_forward(61000);assert page.evaluate("document.activeElement.textContent.includes('Lire ma journée')&&window.__home===document.querySelector('.today')")
  click('Ma semaine');assert page.locator('button.cal-head').count()==7;assert '2' in page.locator('.today-head').inner_text()
- page.clock.fast_forward(5*24*3600000);page.wait_for_function("document.querySelector('.today-head')?.textContent.includes('7')");assert page.locator('.cal-head.selected').inner_text()==page.locator('.today-head').inner_text()
+ page.clock.fast_forward(5*24*3600000);page.wait_for_function("()=>document.querySelector('.today-head')?.textContent.includes('7')");assert page.locator('.cal-head.selected').inner_text()==page.locator('.today-head').inner_text()
  print('PASS '+BROWSER+' accueil natif, focus stable et changement de semaine',flush=True)
  click('Famille');click('Paramètres');page.get_by_label('Rappels automatiques en mode senior').uncheck();click('Petits mots');page.locator('textarea').fill('<img src=x onerror=alert(1)>');click('Envoyer le petit mot');click('Senior');assert '<img src=x onerror=alert(1)>' in page.locator('.family-note').inner_text();assert page.locator('.family-note img').count()==0
  print('PASS '+BROWSER+' contenu utilisateur rendu en texte',flush=True)

@@ -25,7 +25,7 @@ jobs:
         run: |
           npm audit --omit=dev --json > tests/audit-runtime.json || true
           npm audit --json > tests/audit-all.json || true
-          node -e "for(const f of ['audit-runtime','audit-all']){const a=require('./tests/'+f+'.json');if(!a.metadata)throw Error('audit unavailable');console.log(f,JSON.stringify(a.metadata.vulnerabilities));}"
+          node -e "for(const f of ['audit-runtime','audit-all']){const a=require('./tests/'+f+'.json');if(!a.metadata)throw Error('audit unavailable');console.log(f,JSON.stringify(a.metadata.vulnerabilities));console.log('AUDIT_DETAIL',JSON.stringify(a.vulnerabilities));}"
       - run: npm run build
       - run: rm -f tests/results.json
       - uses: actions/setup-python@v5

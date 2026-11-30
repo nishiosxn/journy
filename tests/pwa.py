@@ -9,7 +9,7 @@ with sync_playwright() as p:
  ctx=b.new_context(viewport={'width':1280,'height':800})
  page=ctx.new_page(); errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
  page.clock.set_fixed_time(datetime.fromisoformat('2026-11-30T10:30:00+00:00'));page.goto(URL,wait_until='domcontentloaded');page.locator('header.bar').wait_for()
- page.wait_for_function("navigator.serviceWorker.controller !== null",timeout=30000)
+ page.wait_for_function("()=>navigator.serviceWorker.controller !== null",timeout=30000)
  manifest=page.evaluate("async()=>await (await fetch(document.querySelector('link[rel=manifest]').href)).json()")
  assert manifest['display']=='standalone' and manifest['scope']=='./' and manifest['start_url']=='./'
  for icon in manifest['icons']:
@@ -30,7 +30,7 @@ with sync_playwright() as p:
  page.get_by_label('Maintenir l’écran allumé en mode senior').uncheck();assert page.evaluate("localStorage.getItem('journy-wake')")=='off'
  print('PASS Préférence maintien écran',flush=True)
  page.get_by_role('button',name='Petits mots',exact=True).click();page.locator('textarea').fill('Ajout hors ligne fictif');page.get_by_role('button',name='Envoyer le petit mot',exact=True).click()
- page.wait_for_function("JSON.parse(localStorage.getItem('journy-v04')).messages.some(m=>m.text==='Ajout hors ligne fictif')")
+ page.wait_for_function("()=>JSON.parse(localStorage.getItem('journy-v04')).messages.some(m=>m.text==='Ajout hors ligne fictif')")
  page.reload(wait_until='domcontentloaded');page.locator('header.bar').wait_for();assert 'Ajout hors ligne fictif' in page.locator('.family-note').inner_text()
  print('PASS Écriture locale et rechargement hors connexion',flush=True)
  ctx.set_offline(False)
