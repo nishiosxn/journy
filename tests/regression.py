@@ -57,7 +57,7 @@ with sync_playwright() as p:
   page.evaluate("window.SpeechSynthesisUtterance=function(text){this.text=text}; Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{speak(u){window.__spoken=u.text;u.onend?.()},cancel(){}}})");click('▷ Lire ma journée');assert 'Kinésithérapeute' in page.evaluate('window.__spoken')
  check('Lecture vocale : appel simulé',voice)
  def member():
-  click('Famille');click('Membres');click('Inviter un proche fictif');assert len(state()['members'])==3;btn('Changer le rôle').last.click();assert state()['members'][-1]['role']=='Proche';btn('Révoquer').last.click();assert len(state()['members'])==2
+  click('Famille');click('Membres');click('＋ Ajouter un proche');page.get_by_label('Prénom du proche').fill('Nouveau proche');click('Ajouter');assert len(state()['members'])==3;btn('Changer le rôle').last.click();assert state()['members'][-1]['role']=='Lecteur';btn('Retirer').last.click();assert len(state()['members'])==2
  check('Gestion des membres simulés',member)
  if BASE_URL:
   def persisted():

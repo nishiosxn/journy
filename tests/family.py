@@ -27,6 +27,6 @@ with sync_playwright() as p:
  assert all('Message test '+str(i) in seen for i in range(5))
  print('PASS '+BROWSER+' pagination messages et formulaires sur mobile',flush=True)
  click('Photos');click('Ajouter');page.locator('input[name=caption]').fill('Souvenir test famille');click('Ajouter au carnet');page.locator('.gallery').get_by_text('Souvenir test famille').wait_for();fits();assert page.locator('.gallery').is_visible()
- click('Membres');click('Inviter un proche fictif');page.get_by_role('button',name='Membres suivants').click();fits();click('Changer le rôle');assert 'Proche' in page.locator('.family-list').inner_text()
+ click('Membres');click('＋ Ajouter un proche');page.get_by_label('Prénom du proche').fill('Nouveau proche');click('Ajouter');fits();page.get_by_role('button',name='Changer le rôle',exact=True).last.click();assert 'Lecteur' in page.locator('.family-list').inner_text()
  print('PASS '+BROWSER+' carnet photo et membres paginés',flush=True)
  assert not errors,errors;ctx.close();b.close()

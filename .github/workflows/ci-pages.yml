@@ -1,7 +1,7 @@
 name: Journy CI and Pages
 on:
   push:
-    branches: [main, 'work/v1.0-rc']
+    branches: [main, 'work/v1.0-rc2']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -54,6 +54,8 @@ jobs:
           JOURNY_TEST_URL=http://127.0.0.1:4173/ JOURNY_BROWSER=webkit python tests/family.py || failed=1
           JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/readiness.py || failed=1
           JOURNY_TEST_URL=http://127.0.0.1:4173/ JOURNY_BROWSER=webkit python tests/readiness.py || failed=1
+          JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/members.py || failed=1
+          JOURNY_TEST_URL=http://127.0.0.1:4173/ JOURNY_BROWSER=webkit python tests/members.py || failed=1
           exit "$failed"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -67,7 +69,7 @@ jobs:
             tests/tablet-*.png
             tests/family-*.png
       - uses: actions/upload-artifact@v4
-        if: github.ref == 'refs/heads/work/v1.0-rc'
+        if: github.ref == 'refs/heads/work/v1.0-rc2'
         with:
           name: journy-beta-build
           path: dist
