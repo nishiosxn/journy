@@ -1,0 +1,15 @@
+# Only the existing Journy static site. No paid compute or databases.
+services:
+  - type: web
+    runtime: static
+    name: journy-beta
+    repo: https://github.com/nishiosxn/journy
+    branch: release/v0.9.3-beta
+    autoDeployTrigger: "off"
+    buildCommand: >-
+      test "$(git rev-parse HEAD)" = 026ea9da809187afa0f9654cad3fc4f9d5819642 &&
+      npm ci --no-audit --no-fund && npm run build
+    staticPublishPath: dist
+    renderSubdomainPolicy: enabled
+previews:
+  generation: "off"
