@@ -1,3 +1,15 @@
+# Journy V0.5 — PWA
+
+Démo : https://nishiosxn.github.io/journy/ · sauvegarde V0.4.2 : backup/v0.4.2.
+
+Installation Android via menu navigateur / Installer ; iPad via Safari, Partager, Sur l’écran d’accueil. Manifest standalone, icône SVG et PNG générées au build, écran de démarrage web. Le splash natif et la disponibilité de l'installation dépendent du système. Service worker précache le build complet ; première ouverture en ligne requise. Mise à jour proposée explicitement avant rechargement, sauvegarde attendue. Ne pas confondre cache hors connexion et sauvegarde externe.
+
+IndexedDB conserve une copie durable des données et récupère les anciennes données localStorage sans changer la clé. Stockage localStorage de secours et compatibilité avec la version précédente. Pas de compte réel ni synchronisation distante. Les rappels programmés ne font pas partie de cette version. Maintien de l’écran en mode senior si Screen Wake Lock est disponible ; désactivable, libéré hors de la vue senior, retenté à la visibilité ou interaction. Le système peut le révoquer. Pas de garantie si la tablette se verrouille.
+
+Migration JSX : navigation famille native et conteneur natif, autres écrans encore adaptés. CI : npm ci, tsc, Vite, régressions Chromium, tests PWA (manifest, icônes, service worker, mode hors connexion, IndexedDB et préférence écran), publication Pages puis répétition sur URL publique. Aucun backend ni service payant.
+
+## Historique V0.4.2
+
 # Journy V0.4.2 — démonstration publique
 
 **Démo :** https://nishiosxn.github.io/journy/

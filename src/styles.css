@@ -23,3 +23,5 @@ html{scrollbar-gutter:stable}
 
 /* Dialogs must stay above the sticky calendar navigation. */
 .overlay{z-index:20}
+
+.pwa-settings{margin-top:20px}.pwa-notice{display:flex;align-items:center;justify-content:center;gap:12px;padding:8px 14px;background:var(--soft);color:var(--ink);font-weight:600;flex-wrap:wrap}.pwa-notice button{min-height:40px}.pwa-notice:empty{display:none}

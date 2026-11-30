@@ -8,7 +8,7 @@ results=[]
 # Browser policy blocks navigations to file:// and local HTTP; use an in-memory Storage substitute.
 def load(page, saved=None):
  if BASE_URL:
-  page.goto(BASE_URL,wait_until='domcontentloaded');page.evaluate("(saved)=>{localStorage.clear();for(const [k,v] of Object.entries(saved))localStorage.setItem(k,v)}",saved or {});page.reload(wait_until='domcontentloaded');return
+  page.goto(BASE_URL,wait_until='domcontentloaded');page.evaluate("(saved)=>{localStorage.clear();for(const [k,v] of Object.entries(saved))localStorage.setItem(k,v)}",saved or {});page.reload(wait_until='domcontentloaded');page.locator('header.bar').wait_for();return
  mock="<script>window.__storage="+json.dumps(saved or {})+";Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>window.__storage[k]??null,setItem:(k,v)=>{window.__storage[k]=String(v)},removeItem:k=>{delete window.__storage[k]}}});</script>"
  page.set_content(HTML.replace('<main id="app"></main>','<main id="app"></main>'+mock),wait_until='domcontentloaded')
 with sync_playwright() as p:
@@ -61,7 +61,7 @@ with sync_playwright() as p:
  check('Gestion des membres simulés',member)
  if BASE_URL:
   def persisted():
-   before=state();page.reload(wait_until='domcontentloaded');assert state()==before
+   before=state();page.reload(wait_until='domcontentloaded');page.locator('header.bar').wait_for();assert state()==before
   check('Persistance locale réelle après rechargement',persisted)
  # fresh context for viewport and screenshots
  ctx.close();ctx=b.new_context();page=ctx.new_page();page.set_default_timeout(4000);page.on('pageerror',lambda e:errs.append(str(e)));load(page)

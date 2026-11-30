@@ -1,7 +1,7 @@
 name: Journy CI and Pages
 on:
   push:
-    branches: [main, 'work/v0.4.2']
+    branches: [main, 'work/v0.5']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -33,6 +33,7 @@ jobs:
           npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/journy-preview.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
           JOURNY_TEST_URL=http://127.0.0.1:4173/ npm test
+          JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/pwa.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -78,6 +79,7 @@ jobs:
           curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 https://nishiosxn.github.io/journy/ -o /tmp/journy-public.html
           grep -i Journy /tmp/journy-public.html
           JOURNY_TEST_URL=https://nishiosxn.github.io/journy/ python tests/regression.py
+          JOURNY_TEST_URL=https://nishiosxn.github.io/journy/ python tests/pwa.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
