@@ -24,7 +24,7 @@ export function handleCommand(command:string,event:UiEvent,dispatch:Dispatch):vo
   dispatch(call[1],args,event);
 }
 const safeTags=new Set('article aside br button circle div figcaption figure form h1 h2 h3 header i img input label nav option p path rect section select small span strong svg textarea'.split(' '));
-const safeAttributes=new Set('accept alt class cx cy d fill for height id max maxlength min name placeholder r role rows src step stroke stroke-width stroke-linecap stroke-linejoin fill-opacity font-size text-anchor tabindex title type value width viewbox required disabled multiple readonly autofocus checked selected'.split(' '));
+const safeAttributes=new Set('accept alt class cx cy d fill for height id max maxlength min name placeholder r role rows src step stroke stroke-width stroke-linecap stroke-linejoin fill-opacity font-size text-anchor tabindex title type value width viewbox viewBox required disabled multiple readonly autofocus checked selected'.split(' '));
 function toReact(node:Node,dispatch:Dispatch,key:string):React.ReactNode {
   if(node.nodeType===Node.TEXT_NODE)return node.textContent;if(!(node instanceof Element))return null;
   const tag=node.localName;if(tag==='journy-weather')return <WeatherBlock key={key}/>;if(!safeTags.has(tag))return null;
