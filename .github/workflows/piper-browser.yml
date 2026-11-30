@@ -1,0 +1,46 @@
+name: Journy isolated Piper browser experiment
+on:
+  push:
+    branches: ['audit/rc32-piper-browser']
+permissions:
+  contents: read
+jobs:
+  experiment:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check voice attribution and package metadata
+        run: |
+          cd experiments/piper-browser
+          curl -fsSL --retry 2 https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/MODEL_CARD -o MODEL_CARD
+          cat MODEL_CARD
+          grep -Ei 'CC.BY.4.0|creativecommons.org/licenses/by/4.0' MODEL_CARD
+          npm init -y
+          npm install --save-exact --no-audit --no-fund @diffusionstudio/vits-web@1.0.3 vite@6.4.6
+          npm ls --all --json > dependencies.json
+          npm view @diffusionstudio/vits-web@1.0.3 license
+          npx vite build
+      - run: pip install playwright==1.65.2
+      - run: python -m playwright install --with-deps chromium webkit
+      - name: Benchmark fictional speech and offline fallback
+        working-directory: experiments/piper-browser
+        run: |
+          npx vite preview --host 127.0.0.1 --port 4173 --strictPort >/tmp/piper-preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          python test.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: piper-browser-report
+          path: |
+            experiments/piper-browser/piper-browser-results.json
+            experiments/piper-browser/MODEL_CARD
+            experiments/piper-browser/dependencies.json
+            experiments/piper-browser/package-lock.json
