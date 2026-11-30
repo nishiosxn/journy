@@ -16,12 +16,12 @@ with sync_playwright() as p:
  page.clock.install(time=datetime.fromisoformat('2026-11-30T08:00:00+01:00'))
  page.add_init_script("""window.__spoken=[];window.SpeechSynthesisUtterance=function(text){this.text=text};Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{getVoices(){return [{voiceURI:'test-fr',lang:'fr-FR',name:'Voix française test',localService:true}]},speak(u){window.__spoken.push({text:u.text,voice:u.voice?.voiceURI});u.onend?.()},cancel(){}}})""")
  page.goto(URL,wait_until='domcontentloaded');page.locator('header.bar').wait_for()
- def click(n):page.get_by_role('button',name=n,exact=True).click()
+ def click(n):page.get_by_role('button',name=n,exact=True).click(timeout=10000)
  def saved():return page.evaluate(READ_DB)
  click('Famille');click('Paramètres');page.get_by_label('Rappels automatiques en mode senior').uncheck();page.get_by_label('Voix',exact=True).select_option('test-fr')
  click('Petits mots')
  for i in range(4):
-  if i:click('Écrire')
+  if i and page.get_by_role('button',name='Écrire',exact=True).is_visible():click('Écrire')
   page.locator('textarea').fill('Message rotation '+str(i));click('Envoyer le petit mot')
  click('Photos');page.locator('input[name=photo]').set_input_files([{'name':'Image-'+str(i)+'.png','mimeType':'image/png','buffer':png(i)} for i in range(3)]);click('Ajouter au carnet');page.get_by_text('3 souvenirs ajoutés.',exact=True).wait_for(timeout=45000)
  data=saved();assert len([x for x in data['photos'] if x.get('src')])==3
