@@ -11,7 +11,7 @@ with sync_playwright() as p:
  page.goto(URL,wait_until='domcontentloaded');page.locator('header.bar').wait_for()
  def click(n):page.get_by_role('button',name=n,exact=True).click()
  def saved():return page.evaluate("JSON.parse(localStorage.getItem('journy-beta-v091'))")
- click('Famille');click('Paramètres');page.get_by_label('Rechercher une ville').fill('Toulouse');click('Rechercher');click('Toulouse, France');click('Senior');page.locator('.weather').get_by_text('13 °C').wait_for();assert 'Open-Meteo' not in page.locator('.weather').inner_text();assert page.locator('.weather-asset').evaluate('e=>e.complete&&e.naturalWidth>0');assert page.locator('.weather-asset').get_attribute('src').endswith('/weather/partly-cloudy-day.svg')
+ click('Famille');click('Paramètres');page.get_by_label('Rechercher une ville').fill('Toulouse');click('Rechercher');click('Toulouse, France');click('Senior');page.locator('.weather').get_by_text('13 °C').wait_for();assert 'Open-Meteo' not in page.locator('.weather').inner_text();page.locator('.weather-asset').wait_for();assert page.locator('.weather-asset').get_attribute('src').endswith('/weather/partly-cloudy-day.svg')
  page.route('https://api.open-meteo.com/**',lambda r:r.abort());page.reload(wait_until='domcontentloaded');page.locator('.weather').get_by_text('13 °C').wait_for()
  print('PASS Météo, choix de ville, attribution et cache (API simulée)',flush=True)
  click('Famille');click('Paramètres')

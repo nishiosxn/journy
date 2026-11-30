@@ -1,0 +1,44 @@
+name: Journy weather hotfix
+on:
+  push:
+    branches: ['work/rc3.3-weather-card']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund && npm run build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.65.2
+      - run: python -m playwright install --with-deps chromium webkit
+      - name: Weather assets, accessible geometry and retained home features
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort >/tmp/journy-preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          export JOURNY_TEST_URL=http://127.0.0.1:4173/
+          failed=0
+          python tests/rc331_weather.py || failed=1
+          JOURNY_BROWSER=webkit python tests/rc331_weather.py || failed=1
+          python tests/rc32.py || failed=1
+          JOURNY_BROWSER=webkit python tests/rc32.py || failed=1
+          python tests/quality.py || failed=1
+          python tests/rc31.py || failed=1
+          JOURNY_BROWSER=webkit python tests/rc31.py || failed=1
+          python tests/pwa.py || failed=1
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rc331-weather-report
+          path: |
+            tests/rc331-*.png
+            tests/rc32-*.png
+            tests/results.json
