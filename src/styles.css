@@ -267,3 +267,37 @@ body[data-theme=high] .senior .rc32-today .rotating-note{background:#fff4d8;colo
  .senior .rc32-today .event .ename,.senior .rc32-today.dense-day .event .ename{font-size:14px;line-height:1.1}
  .senior .rc32-today .event .sub,.senior .rc32-today.dense-day .event .sub{font-size:11px;line-height:1.1;margin-top:1px}
 }
+
+/* Weather hotfix: real Meteocons SVG assets, no CSS-drawn weather scene. */
+.weather.weather-redesign,.senior .rc32-today .weather.weather-redesign,.senior .rc32-today aside:has(.rotating-album) .weather.weather-redesign{
+ display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.8fr);align-items:center;gap:0;box-sizing:border-box;
+ flex:0 0 auto;width:100%;height:auto;min-height:clamp(132px,19vh,220px);max-height:none;
+ border-radius:20px;background:linear-gradient(125deg,#174668,#2c658e);color:#fff;padding:clamp(12px,1.5vw,24px)!important;
+ border:1px solid #ffffff25!important;margin:0!important;overflow:hidden;
+}
+.weather.weather-redesign.weather-night,.senior .rc32-today .weather.weather-redesign.weather-night,.senior .rc32-today aside:has(.rotating-album) .weather.weather-redesign.weather-night{background:linear-gradient(125deg,#172e4a,#334d72)}
+.weather.weather-redesign.weather-empty,.senior .rc32-today .weather.weather-redesign.weather-empty,.senior .rc32-today aside:has(.rotating-album) .weather.weather-redesign.weather-empty{background:#405b67}
+.weather-redesign .weather-asset{display:block;width:100%;height:auto;max-height:clamp(100px,19vh,210px);object-fit:contain;min-width:0;filter:drop-shadow(0 3px 4px #0e233633)}
+.weather-redesign .weather-copy,.senior .rc32-today .weather-redesign .weather-copy{padding:0;gap:4px;line-height:1.12;min-width:0;width:100%;align-items:flex-start;color:inherit}
+.weather-redesign .weather-copy .weather-city,.senior .rc32-today .weather-redesign .weather-copy .weather-city{font-weight:750;font-size:clamp(19px,min(2.6vw,4vh),39px);line-height:1.12;overflow-wrap:anywhere}
+.weather-redesign .weather-copy .weather-temperature,.senior .rc32-today .weather-redesign .weather-copy .weather-temperature{font-size:clamp(34px,min(5.3vw,8vh),82px);font-weight:750;line-height:1;letter-spacing:-.055em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.weather-redesign .weather-copy .weather-condition,.senior .rc32-today .weather-redesign .weather-copy .weather-condition{font-size:clamp(14px,min(1.7vw,2.7vh),24px);font-weight:600;line-height:1.15;overflow-wrap:anywhere}
+.weather-redesign .weather-copy small,.senior .rc32-today .weather-redesign .weather-copy small{color:#fff;font-size:12px;line-height:1.15}
+body[data-theme=high] .weather.weather-redesign,body[data-theme=high] .senior .rc32-today aside:has(.rotating-album) .weather.weather-redesign{background:#fff;color:#000;border:2px solid #000!important}
+body[data-theme=high] .weather-redesign .weather-copy small{color:#000}
+.weather-credits{margin-top:12px}.weather-credits summary{cursor:pointer;min-height:44px;display:list-item;padding:8px 0}
+@media(max-width:650px) and (orientation:portrait){
+ .senior .rc32-today .weather.weather-redesign,.senior .rc32-today aside:has(.rotating-album) .weather.weather-redesign{grid-template-columns:minmax(0,1fr) 44px;padding:8px!important;gap:0;min-height:102px;height:100%;border-radius:14px}
+ .senior .rc32-today .weather-redesign .weather-copy .weather-city{font-size:19px}
+ .senior .rc32-today .weather-redesign .weather-copy .weather-temperature{font-size:34px}
+ .senior .rc32-today .weather-redesign .weather-copy .weather-condition{font-size:12px}
+ .weather-redesign .weather-asset{max-height:68px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .senior .rc32-today .weather.weather-redesign,.senior .rc32-today aside:has(.rotating-album) .weather.weather-redesign{grid-template-columns:minmax(0,1fr) minmax(0,.65fr);min-height:84px;height:auto;padding:7px 10px!important;border-radius:14px}
+ .senior .rc32-today .weather-redesign .weather-copy{gap:2px}
+ .senior .rc32-today .weather-redesign .weather-copy .weather-city{font-size:18px}
+ .senior .rc32-today .weather-redesign .weather-copy .weather-temperature{font-size:32px}
+ .senior .rc32-today .weather-redesign .weather-copy .weather-condition{font-size:12px}
+ .weather-redesign .weather-asset{max-height:82px}
+}
