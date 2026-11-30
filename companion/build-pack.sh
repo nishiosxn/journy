@@ -23,7 +23,10 @@ grep -Ei 'CC.BY.4.0|creativecommons.org/licenses/by/4.0' public/sources/MODEL_CA
 cp -a source-evidence/. public/sources/
 cp LICENSE.md public/sources/COMPANION-GPL.md
 cp package-lock.json public/sources/onnx-package-lock.json
-cp node_modules/onnxruntime-web/LICENSE public/sources/ONNX-LICENSE
+# The npm package omits LICENSE. Obtain the exact upstream release's text.
+curl -fsSL --retry 2 --max-time 60 https://raw.githubusercontent.com/microsoft/onnxruntime/v1.18.0/LICENSE -o public/sources/ONNX-LICENSE
+grep -F 'MIT License' public/sources/ONNX-LICENSE
+grep -Fi 'Microsoft Corporation' public/sources/ONNX-LICENSE
 find node_modules/onnxruntime-web -maxdepth 2 -iname '*notice*' -type f -exec cp {} public/sources/ \;
 curl -fsSL --retry 2 --max-time 60 https://raw.githubusercontent.com/microsoft/onnxruntime/v1.18.0/ThirdPartyNotices.txt -o public/sources/ONNX-ThirdPartyNotices.txt
 # Corresponding source of the companion, independent from Journy's existing license.
