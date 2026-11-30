@@ -11,7 +11,7 @@ with sync_playwright() as p:
  def click(n):page.get_by_role('button',name=n,exact=True).click()
  def fits():
   assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1 && document.documentElement.scrollHeight <= innerHeight+1')
-  assert page.locator('.content').evaluate('e=>e.scrollHeight<=e.clientHeight+1&&e.scrollWidth<=e.clientWidth+1'),page.locator('.content').evaluate('e=>[e.scrollHeight,e.clientHeight,e.scrollWidth,e.clientWidth]')
+  assert page.locator('.content').evaluate('e=>e.scrollHeight<=e.clientHeight+1&&e.scrollWidth<=e.clientWidth+1'),page.locator('.content').evaluate('e=>[document.querySelector(".shell").className,innerWidth,innerHeight,e.scrollHeight,e.clientHeight,e.scrollWidth,e.clientWidth]')
  click('Famille')
  for width,height in [(1920,1080),(1280,800),(1024,600),(844,390),(390,844)]:
   page.set_viewport_size({'width':width,'height':height})
