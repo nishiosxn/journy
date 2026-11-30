@@ -1,0 +1,31 @@
+name: Journy Supertonic French local voice feasibility
+on:
+  push:
+    branches: ['audit/rc33-supertonic']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: bash experiments/supertonic/build.sh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.65.2
+      - run: python -m playwright install --with-deps chromium webkit
+      - run: timeout 700s python -u experiments/supertonic/test.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: supertonic-french-proof
+          path: |
+            experiments/supertonic/report/
+            experiments/supertonic/dist/pack.json
+            experiments/supertonic/dist/MODEL-LICENSE.txt
+            experiments/supertonic/LICENSE-SUPERTONE-CODE.txt
