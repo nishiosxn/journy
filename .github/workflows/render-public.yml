@@ -1,0 +1,55 @@
+name: Journy Render public verification
+on:
+  push:
+    branches: ['audit/rc3-public']
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.65.2
+      - run: python -m playwright install --with-deps chromium webkit
+      - name: Verify published release
+        run: |
+          curl -fsSL --retry 4 --retry-all-errors --retry-delay 3 https://journy-beta.onrender.com/ -o /tmp/journy-render.html
+          grep -F 'V1.0 RC3' /tmp/journy-render.html
+          curl -fsSL https://journy-beta.onrender.com/manifest.webmanifest
+          curl -fsSL https://journy-beta.onrender.com/sw.js | grep -F 'journy-beta-shell-'
+          export JOURNY_TEST_URL=https://journy-beta.onrender.com/
+          failed=0
+          python tests/regression.py || failed=1
+          python tests/pwa.py || failed=1
+          python tests/reminders.py || failed=1
+          python tests/quality.py || failed=1
+          python tests/audit.py || failed=1
+          JOURNY_BROWSER=webkit python tests/audit.py || failed=1
+          python tests/beta.py || failed=1
+          JOURNY_BROWSER=webkit python tests/beta.py || failed=1
+          python tests/tablet.py || failed=1
+          JOURNY_BROWSER=webkit python tests/tablet.py || failed=1
+          python tests/family.py || failed=1
+          JOURNY_BROWSER=webkit python tests/family.py || failed=1
+          python tests/readiness.py || failed=1
+          JOURNY_BROWSER=webkit python tests/readiness.py || failed=1
+          python tests/members.py || failed=1
+          JOURNY_BROWSER=webkit python tests/members.py || failed=1
+          python tests/rc3.py || failed=1
+          JOURNY_BROWSER=webkit python tests/rc3.py || failed=1
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: render-public-report
+          path: |
+            tests/results.json
+            tests/audit-*.png
+            tests/beta-*.png
+            tests/tablet-*.png
+            tests/family-*.png
+            tests/rc3-*.png
