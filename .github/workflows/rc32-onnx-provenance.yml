@@ -1,0 +1,21 @@
+name: Journy isolated ONNX provenance audit
+on:
+  push:
+    branches: ['audit/rc32-onnx-provenance']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: bash companion/audit-onnx-provenance.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: onnx-provenance-evidence
+          path: onnx-provenance-report/
