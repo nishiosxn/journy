@@ -47,7 +47,7 @@ with sync_playwright() as p:
   editor.get_by_role('button',name='1 h 30',exact=True).click();page.locator('#location').fill('Lieu fictif')
   click('Retour')
  print('PASS '+BROWSER+' quatre formats, calendrier, heure, durée et lieu',flush=True)
- page.set_viewport_size({'width':1280,'height':800});click('Famille');click('Membres');page.once('dialog',lambda d:d.accept());page.get_by_role('button',name='Retirer',exact=True).first.click();assert len(saved()['members'])==1
+ page.set_viewport_size({'width':1280,'height':800});click('Famille');click('Membres');page.once('dialog',lambda d:d.accept());page.get_by_role('button',name='Retirer',exact=True).first.click();page.wait_for_function("async()=>{const d=await ("+READ_DB+")();return d.members.length===1}");assert len(saved()['members'])==1
  print('PASS '+BROWSER+' retrait du premier proche',flush=True)
  # Large valid backup, using generated images only. No user data.
  click('Paramètres');data=saved();photo=next(x for x in data['photos'] if x.get('src'));data['photos']=[dict(photo,title='Image fictive '+str(i)) for i in range(32)]
