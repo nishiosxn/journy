@@ -43,7 +43,7 @@ function toReact(node:Node,dispatch:Dispatch,key:string):React.ReactNode {
     if(booleanAttrs.has(n)){props[propertyNames[n]||n]=true;continue;}
     props[propertyNames[n]||n]=v;
   }
-  if(tag==='input'&&node.getAttribute('type')==='time'&&node.getAttribute('name')==='time'){const old=props.onInput as ((e:UiEvent)=>void)|undefined;props.onInput=(e:UiEvent)=>{(e.currentTarget as HTMLInputElement).setCustomValidity('');old?.(e)};}
+  if(tag==='input'&&['date','time'].includes(node.getAttribute('name')||'')){const old=props.onInput as ((e:UiEvent)=>void)|undefined;props.onInput=(e:UiEvent)=>{(e.currentTarget as HTMLInputElement).form?.querySelector<HTMLInputElement>('input[name=time]')?.setCustomValidity('');old?.(e)};}
   if(tag==='select'){const selected=node.querySelector('option[selected]');if(selected)props.defaultValue=selected.getAttribute('value')??selected.textContent??'';}
   return React.createElement(tag,props,...Array.from(node.childNodes).map((child,i)=>toReact(child,dispatch,key+'.'+i)));
 }

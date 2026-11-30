@@ -74,7 +74,8 @@ with sync_playwright() as p:
  go_time(page,datetime.fromisoformat('2027-03-28T03:15:00+02:00'));no_reminder(page)
  go_time(page,datetime.fromisoformat('2027-03-28T03:45:00+02:00'));expect_reminder(page,'Après le passage à l’été')
  click(page,'＋ Ajouter');page.locator('#draftTitle').fill('Test heure inexistante');click(page,'Continuer');page.locator('input[type=date]').fill('2027-03-28');click(page,'Continuer');page.locator('input[type=time]').fill('02:30');click(page,'Continuer');assert 'Cette heure n’existe pas' in page.locator('.wizard .status').inner_text()
- print('PASS '+BROWSER+' heure d’été, horaire inexistant signalé et refusé',flush=True);ctx.close()
+ click(page,'Famille');click(page,'Calendrier');page.locator('.cal-event').filter(has_text='Heure inexistante').click();click(page,'Enregistrer');assert page.locator('#time').evaluate('e=>!e.validity.valid');page.locator('#date').fill('2027-03-29');click(page,'Enregistrer');assert any(e['id']=='spring-gap' and e['date']=='2027-03-29' for e in page.evaluate("JSON.parse(localStorage.getItem('journy-v04')).events"))
+ print('PASS '+BROWSER+' heure d’été, horaire inexistant signalé et refusé (senior et famille)',flush=True);ctx.close()
  # Autumn transition: the first occurrence of 02:30 is used; the repeated hour must not duplicate.
  ctx,page=setup(stamp('2027-10-31T01:00:00'),[evt('fall-repeat','2027-10-31','02:30','Heure répétée')])
  go_time(page,datetime.fromisoformat('2027-10-31T01:30:00+02:00'));expect_reminder(page,'Heure répétée')
