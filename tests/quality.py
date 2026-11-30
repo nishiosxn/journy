@@ -16,12 +16,12 @@ with sync_playwright() as p:
  print('PASS Météo, choix de ville, attribution et cache (API simulée)',flush=True)
  click('Famille');click('Paramètres')
  with page.expect_download() as info:click('Exporter mes données')
- download=info.value;raw=download.path().read_text();data=json.loads(raw);assert data['format']=='journy-local' and data['data']['events'];original=saved()
+ download=info.value;raw=download.path().read_text();data=json.loads(raw);assert data['format']=='journy-local' and data['data']['events'];assert any(e.get('location')=='Cabinet dentaire' for e in data['data']['events']);original=saved()
  page.get_by_label('Restaurer une sauvegarde').set_input_files({'name':'invalid.json','mimeType':'application/json','buffer':b'{"bad":true}'})
  page.get_by_text('Import refusé',exact=False).wait_for();assert saved()==original
  data['data']['messages'].append({'id':'test-backup','text':'Sauvegarde fictive','author':'Test','date':'2026-11-30'})
  page.get_by_label('Restaurer une sauvegarde').set_input_files({'name':'valid.json','mimeType':'application/json','buffer':json.dumps(data).encode()})
- page.get_by_text('Sauvegarde restaurée.',exact=True).wait_for();click('Senior');assert 'Sauvegarde fictive' in page.locator('.family-note').inner_text()
+ page.get_by_text('Sauvegarde restaurée.',exact=True).wait_for();assert any(e.get('location')=='Cabinet dentaire' for e in saved()['events']);click('Senior');assert 'Sauvegarde fictive' in page.locator('.family-note').inner_text()
  print('PASS Export JSON, refus fichier invalide et restauration confirmée',flush=True)
  click('Famille');click('Paramètres');click('Activer le mode mural');assert page.locator('.wall-mode').count()==1;assert page.locator('.nav').count()==0;page.reload(wait_until='domcontentloaded');page.get_by_role('button',name='Quitter le mode mural').wait_for();click('Quitter le mode mural');assert page.locator('.nav').count()==1
  print('PASS Mode mural persistant et sortie accessible',flush=True)
