@@ -1,3 +1,13 @@
+# Journy V0.4.2 — candidat
+
+Cette version conserve la V0.4.1 sur backup/v0.4.1. Le header et la navigation senior sont maintenant en JSX natif ; le reste utilise encore l’adaptateur de transition. Aucun backend, compte réel ou Supabase. Données fictives et stockage local.
+
+CI GitHub Actions : installation, contrôle TypeScript, build Vite, tests Chromium sur le serveur de production local, vérification de persistance réelle, rapport en artefact. Le déploiement Pages est conditionné au succès de la CI sur main et à l’activation de Pages. La préversion autonome preview/index.html et le rapport historique restent ceux de V0.4.1 ; ils ne constituent pas une preuve de réussite du build V0.4.2.
+
+La migration JSX intégrale et la suppression du @ts-nocheck restent à finaliser. Pas de lockfile jusqu’à une installation npm réussie. Ne pas considérer le candidat comme stable sans CI verte et vérification de l’URL.
+
+## Historique V0.4.1
+
 # Journy V0.4.1 — corrections d’accessibilité et de navigation
 
 Prototype familial fictif, isolé des autres projets. La feuille CSS de V0.3 a été ajustée pour la navigation et la lisibilité. La logique métier et les gabarits de V0.3 sont conservés dans un contrôleur de transition : le rendu est effectué par React (conversion des gabarits en nœuds React, gestionnaires React explicites, sans eval ni injection HTML dans le DOM visible). Les composants de haut niveau sont en TSX, le modèle de données et les interfaces de rendu sont typés. Le contrôleur historique reste sous `@ts-nocheck` ; une migration complète en composants JSX et état React typé reste à faire.
