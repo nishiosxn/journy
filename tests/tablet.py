@@ -29,4 +29,13 @@ with sync_playwright() as p:
  page.evaluate("""()=>{const d=JSON.parse(localStorage.getItem('journy-beta-v091'));d.prefs.automatic=false;for(let i=0;i<5;i++)d.events.push({id:'extra-'+i,title:'Rendez-vous supplémentaire '+i,date:'2026-11-30',time:'21:0'+i,cat:'Autre',author:'Test',duration:30,reminder:false});localStorage.setItem('journy-beta-v091',JSON.stringify(d))}""")
  page.reload(wait_until='domcontentloaded');page.locator('header.bar').wait_for();fits();seen=page.locator('.events').inner_text();page.get_by_role('button',name='Rendez-vous suivants').tap();fits();seen+=page.locator('.events').inner_text();page.get_by_role('button',name='Rendez-vous suivants').tap();fits();seen+=page.locator('.events').inner_text();assert all('Rendez-vous supplémentaire '+str(i) in seen for i in range(5))
  print('PASS '+BROWSER+' pagination des rendez-vous nombreux sans défilement',flush=True)
+ # The whole guided form must stay reachable on short landscape and portrait.
+ for width,height in [(844,390),(568,320),(390,844)]:
+  page.set_viewport_size({'width':width,'height':height});click('Aujourd’hui');click('＋ Ajouter')
+  def wizard_fits():
+   fits()
+   assert page.locator('.wizard').evaluate("e=>e.scrollHeight<=e.clientHeight+1"),(width,height,page.locator('.wizard').evaluate("e=>[e.scrollHeight,e.clientHeight]"))
+   assert page.get_by_role('button',name='Continuer',exact=True).count()==1 or page.get_by_role('button',name='Oui, enregistrer',exact=True).count()==1
+  wizard_fits();page.locator('#draftTitle').fill('Test assistant');click('Continuer');wizard_fits();click('Continuer');wizard_fits();click('Continuer');wizard_fits();click('Oui, enregistrer');fits()
+ print('PASS '+BROWSER+' assistant quatre étapes sans défilement sur mobile paysage et portrait',flush=True)
  ctx.close();b.close()
