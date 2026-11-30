@@ -21,7 +21,8 @@ async function synth(text,voice){
  if(pending||!await installed()||token!==operation)throw Error('Voix indisponible');if(pending)throw Error('Synthèse en cours');
  worker??=new Worker(abs('voice-worker.js'));const id=++seq,w=worker;
  return new Promise((resolve,reject)=>{const finish=()=>{if(pending?.id===id){clearTimeout(pending.timer);pending=null}w.onmessage=null;w.onerror=null};const fail=e=>{finish();w.terminate();if(worker===w)worker=null;reject(e)};
- const timer=setTimeout(()=>fail(Error('Délai de synthèse dépassé')),25000);pending={id,timer,reject};w.onmessage=e=>{if(e.data.id!==id)return;e.data.ok?(finish(),resolve(e.data)):fail(Error(e.data.error))};w.onerror=e=>fail(Error(e.message));w.postMessage({id,text:'Voix de synthèse. '+text,voice})})
+ const deadline=Math.min(90000,Math.max(30000,20000+Math.ceil(text.length/100)*15000));
+ const timer=setTimeout(()=>fail(Error('Délai de synthèse dépassé')),deadline);pending={id,timer,reject};w.onmessage=e=>{if(e.data.id!==id)return;e.data.ok?(finish(),resolve(e.data)):fail(Error(e.data.error))};w.onerror=e=>fail(Error(e.message));w.postMessage({id,text:'Voix de synthèse. '+text,voice})})
 }
 window.addEventListener('message',async e=>{if(e.origin!==location.origin||e.source!==window.parent||e.data?.protocol!=='journy-natural-v1')return;const p=e.ports[0],d=e.data;if(d.action==='cancel'){stop();return}if(!p)return;try{let r;
  switch(d.action){case 'install':r=await install(d.accepted,x=>p.postMessage({progress:x}));break;case 'status':r={installed:await installed()};break;case 'remove':r=await remove();break;case 'synthesize':r=await synth(d.text,d.voice);break;default:throw Error('Commande inconnue')}

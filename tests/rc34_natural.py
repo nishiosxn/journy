@@ -19,7 +19,7 @@ def serve():
 MOCK="""(()=>{window.calls=[];window.plays=[];window.pauses=0;window.SpeechSynthesisUtterance=function(text){this.text=text};Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{getVoices(){return [{voiceURI:'local-fr',name:'Français',lang:'fr-FR',localService:true}]},addEventListener(){},removeEventListener(){},cancel(){},speak(u){window.calls.push(u.text);u.onstart?.();u.onend?.()}}});if(window.top===window){HTMLMediaElement.prototype.play=function(){window.plays.push({src:this.src,volume:this.volume,rate:this.playbackRate});return Promise.resolve()};HTMLMediaElement.prototype.pause=function(){window.pauses++}}})()"""
 REQ="""async({action,text,voice})=>{const frame=document.querySelector('iframe[title="Moteur vocal naturel"]');if(!frame)throw Error('Missing engine');const c=new MessageChannel();return await new Promise((ok,fail)=>{const timer=setTimeout(()=>fail(Error('request deadline')),35000);c.port1.onmessage=e=>{if(e.data.progress)return;clearTimeout(timer);const d=e.data;if(d.audio){const v=new DataView(d.audio);let peak=0;for(let i=44;i+1<v.byteLength;i+=2)peak=Math.max(peak,Math.abs(v.getInt16(i,true)));d.peak=peak;d.riff=String.fromCharCode(...new Uint8Array(d.audio,0,4));d.wav=Array.from(new Uint8Array(d.audio));delete d.audio}c.port1.close();ok(d)};frame.contentWindow.postMessage({protocol:'journy-natural-v1',action,text,voice},location.origin,[c.port2])})}"""
 READ="""()=>JSON.parse(localStorage.getItem('journy-beta-v091'))"""
-def wait(page,expression,timeout=40000):
+def wait(page,expression,timeout=105000):
  end=monotonic()+timeout/1000
  while monotonic()<end:
   if page.evaluate(expression):return
@@ -65,7 +65,15 @@ with sync_playwright() as p:
      with urlopen(url,timeout=2):raise AssertionError('Server still reachable')
     except OSError:pass
     ctx.close();ctx=None;ctx=setup();page=init(ctx);page.goto(url);page.locator('header.bar').wait_for()
-    click('Écouter ma journée');wait(page,'()=>window.plays.length>0');click('Arrêter la lecture');synth('restart','Demain, rendez-vous chez le kinésithérapeute.','M1')
+    # Reproduce the original failing cold full-day read without prewarming the worker.
+    cold_start=monotonic()
+    click('Écouter ma journée')
+    wait(page,'()=>window.plays.length>0||window.calls.length>0')
+    item['cold_day_seconds']=round(monotonic()-cold_start,3)
+    item['cold_native_calls']=page.evaluate('window.calls.length')
+    assert page.evaluate('window.plays.length>0'),{'native_calls':item['cold_native_calls'],'elapsed':item['cold_day_seconds'],'body':page.locator('body').inner_text()[:1000]}
+    assert item['cold_native_calls']==0,item
+    click('Arrêter la lecture');synth('restart','Demain, rendez-vous chez le kinésithérapeute.','M1')
     assert len([r for r in requests if r in expected])==count
     print('PASS',name,'actual natural WAV and host route after browser restart without server',flush=True)
     settings();click('Supprimer les ressources vocales');page.get_by_text('Cache vocal supprimé. Données familiales conservées.',exact=True).wait_for()
