@@ -1,5 +1,6 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
+from datetime import datetime
 import os,json,re
 from urllib.parse import urlparse
 URL=os.environ['JOURNY_TEST_URL']
@@ -7,7 +8,7 @@ with sync_playwright() as p:
  b=p.chromium.launch(headless=True,args=['--no-sandbox'])
  ctx=b.new_context(viewport={'width':1280,'height':800})
  page=ctx.new_page(); errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
- page.goto(URL,wait_until='domcontentloaded');page.locator('header.bar').wait_for()
+ page.clock.set_fixed_time(datetime.fromisoformat('2026-11-30T10:30:00+00:00'));page.goto(URL,wait_until='domcontentloaded');page.locator('header.bar').wait_for()
  page.wait_for_function("navigator.serviceWorker.controller !== null",timeout=30000)
  manifest=page.evaluate("async()=>await (await fetch(document.querySelector('link[rel=manifest]').href)).json()")
  assert manifest['display']=='standalone' and manifest['scope']=='./' and manifest['start_url']=='./'

@@ -1,7 +1,7 @@
 name: Journy CI and Pages
 on:
   push:
-    branches: [main, 'work/v0.6']
+    branches: [main, 'work/v0.7']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -35,6 +35,7 @@ jobs:
           JOURNY_TEST_URL=http://127.0.0.1:4173/ npm test
           JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/pwa.py
           JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/reminders.py
+          JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/quality.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -82,6 +83,7 @@ jobs:
           JOURNY_TEST_URL=https://nishiosxn.github.io/journy/ python tests/regression.py
           JOURNY_TEST_URL=https://nishiosxn.github.io/journy/ python tests/pwa.py
           JOURNY_TEST_URL=https://nishiosxn.github.io/journy/ python tests/reminders.py
+          JOURNY_TEST_URL=https://nishiosxn.github.io/journy/ python tests/quality.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
