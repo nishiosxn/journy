@@ -1,0 +1,34 @@
+name: Journy RC3 visual inspection
+on:
+  push:
+    branches: ['audit/rc3-visual-final']
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund && npm run build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.65.2
+      - run: python -m playwright install --with-deps chromium webkit
+      - run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort >/tmp/preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          export JOURNY_TEST_URL=http://127.0.0.1:4173/
+          failed=0
+          python tests/visual_rc3.py || failed=1
+          JOURNY_BROWSER=webkit python tests/visual_rc3.py || failed=1
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rc3-visual-captures
+          path: tests/visual-*.png
