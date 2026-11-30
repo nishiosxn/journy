@@ -1,0 +1,29 @@
+name: Journy RC2 to RC3 actual version upgrade
+on:
+  push:
+    branches: ['audit/rc3-upgrade-final']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46487564438
+          name: journy-beta-build
+          path: old-dist
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund && npm run build && mv dist new-dist
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.65.2
+      - run: python -m playwright install --with-deps chromium webkit
+      - run: python tests/upgrade_rc3.py
