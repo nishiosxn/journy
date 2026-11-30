@@ -239,3 +239,23 @@ body[data-theme=high] .senior .rc32-today .rotating-note{background:#fff4d8;colo
  .senior .rc32-today .tomorrow-strip{padding:2px;gap:4px}
  .senior .rc32-today .tomorrow-toggle,.senior .rc32-today .tomorrow-strip .read-button{min-height:44px;font-size:12px}
 }
+
+/* Keep the small landscape welcome legible without sacrificing 44px touch targets. */
+@media(min-height:701px) and (min-width:1000px){
+ .senior .rc32-today .events{flex:1 0 auto}
+ .senior .rc32-today .event,.senior .rc32-today.dense-day .event{flex:1 0 auto;min-height:clamp(50px,7vh,85px);max-height:clamp(68px,11vh,124px);padding:clamp(6px,1vh,14px) 16px}
+ .senior .rc32-today.dense-day .event .ename{font-size:clamp(18px,2vw,32px)}
+ .senior .rc32-today.dense-day .event .time{font-size:clamp(25px,3vw,48px)}
+ .senior .rc32-today.dense-day .event .sub{font-size:clamp(12px,1.3vw,19px)}
+ .senior .rc32-today .birthday-card{min-height:clamp(44px,6vh,70px)}
+ .senior .rc32-today.busy-day .event{flex:0 0 auto;min-height:44px;padding:4px 8px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .senior .rc32-today .daily-main{gap:4px}
+ .senior .rc32-today .rotating-note .note-body{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"kicker author" "message message";align-items:center;gap:2px 6px}
+ .senior .rc32-today .rotating-note .note-kicker{grid-area:kicker;min-width:0;line-height:1.1}
+ .senior .rc32-today .rotating-note .note-body p{grid-area:message;margin:0;line-height:1.15}
+ .senior .rc32-today .rotating-note .note-body small{grid-area:author;line-height:1.1;max-width:38vw;overflow-wrap:anywhere}
+ .senior .rc32-today .event{padding:3px 6px}
+ .senior .rc32-today .event .sub{margin-top:0}
+}
