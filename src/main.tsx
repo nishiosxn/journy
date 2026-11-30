@@ -1,9 +1,13 @@
 import * as React from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import { App } from './view';
+import { App,PwaNotice } from './view';
 import { startJourny } from './controller';
+import { startPwa,setSeniorMode } from './pwa';
 import './styles.css';
-const root = createRoot(document.getElementById('app')!);
+const root=createRoot(document.getElementById('app')!);
+const notices=createRoot(document.getElementById('pwa-notices')!);
+notices.render(<PwaNotice/>);
+startPwa();
 let revision=0;
-startJourny(view=>flushSync(()=>root.render(<App key={++revision} view={view}/>)));
+void startJourny(view=>{setSeniorMode(view.mode==='senior');flushSync(()=>root.render(<App key={++revision} view={view}/>));document.getElementById('startup')?.remove();});

@@ -5,4 +5,4 @@ export interface Memory { title: string; names: string; art?: number; src?: stri
 export interface FamilyMessage { id: string; text: string; author: string; date: string }
 export interface JournyData { events: CalendarEvent[]; prefs: Preferences; messages: FamilyMessage[]; photos: Memory[]; members: {name: string; role: string}[] }
 export type Dispatch = (name: string, args: unknown[], event: unknown) => void;
-export interface ViewSnapshot { mode: 'senior'|'family'; page: string; header: string; content: string; navigation: string; overlay: string; dispatch: Dispatch }
+export interface ViewSnapshot { mode: 'senior'|'family'; page: string; header: string; content: string; navigation: string; overlay: string; status: string; dispatch: Dispatch }
