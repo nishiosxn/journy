@@ -1,15 +1,18 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-import json, os, re
+import json, os, re, sys
+BASE_URL=os.environ.get('JOURNY_TEST_URL')
 ROOT=Path(__file__).resolve().parents[1]
 HTML=(ROOT/'preview/index.html').read_text()
 results=[]
 # Browser policy blocks navigations to file:// and local HTTP; use an in-memory Storage substitute.
 def load(page, saved=None):
+ if BASE_URL:
+  page.goto(BASE_URL,wait_until='domcontentloaded');page.evaluate("(saved)=>{localStorage.clear();for(const [k,v] of Object.entries(saved))localStorage.setItem(k,v)}",saved or {});page.reload(wait_until='domcontentloaded');return
  mock="<script>window.__storage="+json.dumps(saved or {})+";Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>window.__storage[k]??null,setItem:(k,v)=>{window.__storage[k]=String(v)},removeItem:k=>{delete window.__storage[k]}}});</script>"
  page.set_content(HTML.replace('<main id="app"></main>','<main id="app"></main>'+mock),wait_until='domcontentloaded')
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
+ b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or (None if BASE_URL else '/usr/bin/chromium'),headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
  ctx=b.new_context(viewport={'width':1280,'height':800}); page=ctx.new_page(); page.set_default_timeout(4000)
  errs=[];page.on('pageerror',lambda e: errs.append(str(e))); page.on('dialog',lambda d:d.accept())
  load(page)
@@ -24,10 +27,10 @@ with sync_playwright() as p:
  check('Taille Grande par défaut et contours de navigation',default_size)
  def migrate_size():
   old=state();old['prefs']['scale']='1';old['prefs'].pop('largeDefaultApplied',None)
-  q=ctx.new_page();q.on('pageerror',lambda e:errs.append(str(e)));load(q,{'journy-v04':json.dumps(old)})
+  qc=b.new_context();q=qc.new_page();q.on('pageerror',lambda e:errs.append(str(e)));load(q,{'journy-v04':json.dumps(old)})
   read=lambda p:p.evaluate("JSON.parse(localStorage.getItem('journy-v04'))")
-  assert read(q)['prefs']['scale']=='1.15';q.get_by_role('button',name='Famille',exact=True).click();q.get_by_role('button',name='Paramètres',exact=True).click();q.get_by_label('Taille du texte').select_option('1');saved=read(q);assert saved['prefs']['scale']=='1';q.close()
-  q=ctx.new_page();q.on('pageerror',lambda e:errs.append(str(e)));load(q,{'journy-v04':json.dumps(saved)});assert read(q)['prefs']['scale']=='1';q.close()
+  assert read(q)['prefs']['scale']=='1.15';q.get_by_role('button',name='Famille',exact=True).click();q.get_by_role('button',name='Paramètres',exact=True).click();q.get_by_label('Taille du texte').select_option('1');saved=read(q);assert saved['prefs']['scale']=='1';qc.close()
+  qc=b.new_context();q=qc.new_page();q.on('pageerror',lambda e:errs.append(str(e)));load(q,{'journy-v04':json.dumps(saved)});assert read(q)['prefs']['scale']=='1';qc.close()
  check('Migration Grande et choix explicite conservé',migrate_size)
  def calendar():
   click('Ma semaine');assert page.locator('button.cal-head').count()==7; assert page.locator('.cal-event').count()>=3; assert float(page.locator('.cal-event').first.evaluate("e=>parseFloat(e.style.top)"))>=0;assert page.locator('.calendar-grid').evaluate("e=>parseFloat(getComputedStyle(e).getPropertyValue('--hour'))")>0
@@ -56,6 +59,10 @@ with sync_playwright() as p:
  def member():
   click('Famille');click('Membres');click('Inviter un proche fictif');assert len(state()['members'])==3;btn('Changer le rôle').last.click();assert state()['members'][-1]['role']=='Proche';btn('Révoquer').last.click();assert len(state()['members'])==2
  check('Gestion des membres simulés',member)
+ if BASE_URL:
+  def persisted():
+   before=state();page.reload(wait_until='domcontentloaded');assert state()==before
+  check('Persistance locale réelle après rechargement',persisted)
  # fresh context for viewport and screenshots
  ctx.close();ctx=b.new_context();page=ctx.new_page();page.set_default_timeout(4000);page.on('pageerror',lambda e:errs.append(str(e)));load(page)
  responsive=[]
@@ -74,3 +81,4 @@ with sync_playwright() as p:
    click('Famille');click('Paramètres')
  print('Responsive',sum(x['ok'] for x in responsive),'/',len(responsive),'errors',errs,flush=True)
  (ROOT/'tests/results.json').write_text(json.dumps({'scenarios':results,'responsive':responsive,'pageErrors':errs},ensure_ascii=False,indent=2)); b.close()
+ if not all(x['ok'] for x in results+responsive) or errs:sys.exit(1)
