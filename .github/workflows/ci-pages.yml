@@ -1,7 +1,7 @@
 name: Journy CI and Pages
 on:
   push:
-    branches: [main, 'work/v1.0-rc3', 'work/rc3.1-display-fixes', 'work/rc3.2-home-birthdays', 'work/rc3.3-native-voice']
+    branches: [main, 'work/v1.0-rc3', 'work/rc3.1-display-fixes', 'work/rc3.2-home-birthdays', 'work/rc3.3-native-voice', 'work/rc3.4-natural-voice']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -80,6 +80,7 @@ jobs:
             tests/rc31-*.png
             tests/rc32-*.png
             tests/rc33-*.png
+            tests/rc34-*.png
       - uses: actions/upload-artifact@v4
         if: github.ref == 'refs/heads/work/v1.0-rc3'
         with:

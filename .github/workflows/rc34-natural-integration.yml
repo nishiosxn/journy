@@ -1,0 +1,39 @@
+name: Journy RC3.4 actual natural voice integration
+on:
+  push:
+    branches: ['work/rc3.4-natural-voice']
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund && npm run build
+      - name: No voice binaries hosted or precached
+        run: |
+          test -s dist/natural-voice/MODEL-LICENSE.txt
+          test -s dist/natural-voice/voice-worker.js
+          test ! -d dist/natural-voice/voice
+          ! grep -F 'natural-voice/pack.json' dist/sw.js
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.65.2
+      - run: python -m playwright install --with-deps chromium webkit
+      - run: timeout 1200s python -u tests/rc34_natural.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rc34-actual-voice-report
+          path: |
+            tests/rc34-results.json
+            tests/rc34-*.png
+            tests/rc34-*.wav
+            dist/natural-voice/pack.json
+            dist/natural-voice/MODEL-LICENSE.txt
+            dist/natural-voice/LICENSE-SUPERTONE-CODE.txt
