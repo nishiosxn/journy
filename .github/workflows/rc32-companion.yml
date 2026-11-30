@@ -15,6 +15,8 @@ jobs:
           node-version: '22'
       - run: npm ci --no-audit --no-fund && npm run build
       - name: Build source-identifiable optional companion pack
+        env:
+          JOURNY_COMPANION_TEST_ONLY: '1'
         run: bash companion/build-pack.sh
       - name: Verify the app shell never preloads voice binaries
         run: |
@@ -24,6 +26,7 @@ jobs:
           test -s dist/voice-companion/sources/PIPER-LICENSE.md
           test -s dist/voice-companion/sources/ESPEAK-COPYING
           test -s dist/voice-companion/sources/MODEL_CARD
+          grep -F 'REVIEW_REQUIRED' dist/voice-companion/sources/REDISTRIBUTION-GATE.txt
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -47,3 +50,7 @@ jobs:
             dist/voice-companion/sources/versions.txt
             dist/voice-companion/sources/emsdk-commit.txt
             dist/voice-companion/sources/onnx-package-lock.json
+            dist/voice-companion/sources/ONNX-PROVENANCE.txt
+            dist/voice-companion/sources/ONNX-ThirdPartyNotices.txt
+            dist/voice-companion/sources/REDISTRIBUTION-GATE.txt
+            dist/voice-companion/sources/onnx-web-*
