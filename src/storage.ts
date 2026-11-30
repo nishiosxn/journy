@@ -3,7 +3,7 @@ const KEY='journy-v04';
 const DB='journy-local';
 let dbPromise:Promise<IDBDatabase>|undefined;
 let queue:Promise<boolean>=Promise.resolve(true);
-let storageError='';
+let storageError='';let writeRevision=0;
 function openDB():Promise<IDBDatabase>{
   if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{
     if(!('indexedDB' in window)){reject(new Error('IndexedDB indisponible'));return;}
@@ -15,26 +15,35 @@ function openDB():Promise<IDBDatabase>{
   return dbPromise;
 }
 function valid(value:unknown):value is JournyData {
-  if(!value||typeof value!=='object')return false;
-  const d=value as JournyData;
-  return Array.isArray(d.events)&&!!d.prefs&&Array.isArray(d.photos)&&Array.isArray(d.members);
+ if(!value||typeof value!=='object')return false;
+ const d=value as JournyData;
+ const safeId=(v:unknown)=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(v);
+ const date=(v:unknown)=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
+ const time=(v:unknown)=>typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+ const text=(v:unknown)=>typeof v==='string';
+ return Array.isArray(d.events)&&d.events.length<=10000&&d.events.every(e=>e&&safeId(e.id)&&text(e.title)&&date(e.date)&&time(e.time)&&['Famille','Santé','Loisirs','Autre'].includes(e.cat)&&text(e.author)&&(e.duration===undefined||Number.isFinite(e.duration)))&&new Set(d.events.map(e=>e.id)).size===d.events.length
+ &&!!d.prefs&&typeof d.prefs==='object'&&!Array.isArray(d.prefs)&&['1','1.15','1.3'].includes(d.prefs.scale)&&['light','dark','high'].includes(d.prefs.theme)&& (d.prefs.leadTimes===undefined||(Array.isArray(d.prefs.leadTimes)&&d.prefs.leadTimes.every(x=>[5,10,15,30,60,120].includes(x)))) && (d.prefs.quietStart===undefined||time(d.prefs.quietStart)) && (d.prefs.quietEnd===undefined||time(d.prefs.quietEnd))
+ &&Array.isArray(d.photos)&&d.photos.every(p=>typeof p==='string'||(p&&text(p.title)&&(p.names===undefined||text(p.names))&&(p.art===undefined||Number.isFinite(p.art))&&(p.src===undefined||typeof p.src==='string')))
+ &&Array.isArray(d.members)&&d.members.every(m=>m&&text(m.name)&&text(m.role))
+ &&(d.messages===undefined||(Array.isArray(d.messages)&&d.messages.every(m=>m&&safeId(m.id)&&text(m.text)&&text(m.author)&&date(m.date))));
 }
+export function decodeSnapshot(raw:string):JournyData|null{try{const d:unknown=JSON.parse(raw);return valid(d)?d:null;}catch{return null;}}
 export async function restoreSnapshot():Promise<JournyData|null>{
-  try{const raw=localStorage.getItem(KEY);if(raw){const d:unknown=JSON.parse(raw);if(valid(d))return d;}}catch{}
-  try{const db=await openDB();return await new Promise((resolve,reject)=>{
+  let corrupt=false;try{const raw=localStorage.getItem(KEY);if(raw){const d=decodeSnapshot(raw);if(d)return d;corrupt=true;}}catch{}
+  try{const db=await openDB();const restored=await new Promise<JournyData|null>((resolve,reject)=>{
     const tx=db.transaction('snapshots','readonly');const req=tx.objectStore('snapshots').get('current');
-    req.onsuccess=()=>resolve(valid(req.result)?req.result:null);req.onerror=()=>reject(req.error);
-  });}catch{return null;}
+    req.onsuccess=()=>{if(req.result!==undefined&&!valid(req.result))corrupt=true;resolve(valid(req.result)?req.result:null);};req.onerror=()=>reject(req.error);
+  });if(restored)return restored;}catch{}if(corrupt)throw Error('Données locales illisibles. Elles n’ont pas été écrasées.');return null;
 }
 export function persistSnapshot(data:JournyData):Promise<boolean>{
-  const serialized=JSON.stringify(data);let mirrored=false;
+  const revision=++writeRevision;const serialized=JSON.stringify(data);let mirrored=false;
   try{localStorage.setItem(KEY,serialized);mirrored=true;}catch{}
   queue=queue.catch(()=>false).then(async()=>{
     try{const db=await openDB();await new Promise<void>((resolve,reject)=>{
       const tx=db.transaction('snapshots','readwrite');tx.objectStore('snapshots').put(JSON.parse(serialized),'current');
       tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
     });
-    if(!mirrored){try{localStorage.removeItem(KEY);}catch{}}
+    if(!mirrored&&revision===writeRevision){try{localStorage.removeItem(KEY);}catch{}}
     storageError='';return true;
     }catch{storageError=mirrored?'IndexedDB indisponible : sauvegarde locale de secours.':'Stockage local indisponible : modifications non sauvegardées.';return mirrored;}
   });
@@ -51,3 +60,5 @@ export async function claimReminder(key:string):Promise<boolean>{
   try{const k='journy-reminder:'+key;if(localStorage.getItem(k))return false;localStorage.setItem(k,'1');return true;}catch{return false;}
  }
 }
+
+export async function releaseReminder(key:string):Promise<void>{try{const db=await openDB();await new Promise<void>((resolve,reject)=>{const tx=db.transaction('snapshots','readwrite');tx.objectStore('snapshots').delete('reminder:'+key);tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error);});}catch{}try{localStorage.removeItem('journy-reminder:'+key)}catch{}}

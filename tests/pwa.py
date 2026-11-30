@@ -4,12 +4,21 @@ from datetime import datetime
 import os,json,re
 from urllib.parse import urlparse
 URL=os.environ['JOURNY_TEST_URL']
+# Playwright wait_for_function uses in-page eval and can conflict with strict CSP.
+# Direct browser-protocol evaluation preserves CSP in the actual page.
+from time import monotonic,sleep
+def wait_eval(page,expression,timeout=30000):
+ deadline=monotonic()+timeout/1000
+ while monotonic()<deadline:
+  if page.evaluate(expression):return
+  sleep(0.05)
+ raise AssertionError('Condition not met: '+expression)
 with sync_playwright() as p:
  b=p.chromium.launch(headless=True,args=['--no-sandbox'])
  ctx=b.new_context(viewport={'width':1280,'height':800})
  page=ctx.new_page(); errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
  page.clock.set_fixed_time(datetime.fromisoformat('2026-11-30T10:30:00+00:00'));page.goto(URL,wait_until='domcontentloaded');page.locator('header.bar').wait_for()
- page.wait_for_function("navigator.serviceWorker.controller !== null",timeout=30000)
+ wait_eval(page,"()=>navigator.serviceWorker.controller !== null",timeout=30000)
  manifest=page.evaluate("async()=>await (await fetch(document.querySelector('link[rel=manifest]').href)).json()")
  assert manifest['display']=='standalone' and manifest['scope']=='./' and manifest['start_url']=='./'
  for icon in manifest['icons']:
@@ -19,7 +28,7 @@ with sync_playwright() as p:
  print('PASS Manifest, icônes PNG, Apple Touch et contrôle service worker',flush=True)
  page.get_by_role('button',name='Famille',exact=True).click();page.get_by_role('button',name='Petits mots',exact=True).click()
  page.locator('textarea').fill('Test hors connexion fictif');page.get_by_role('button',name='Envoyer le petit mot',exact=True).click()
- page.wait_for_function("""async()=>await new Promise((resolve,reject)=>{const r=indexedDB.open('journy-local',1);r.onsuccess=()=>{const db=r.result;const q=db.transaction('snapshots').objectStore('snapshots').get('current');q.onsuccess=()=>{resolve(q.result?.messages.some(m=>m.text==='Test hors connexion fictif'));db.close()};q.onerror=()=>reject(q.error)};r.onerror=()=>reject(r.error)})""")
+ wait_eval(page,"""async()=>await new Promise((resolve,reject)=>{const r=indexedDB.open('journy-local',1);r.onsuccess=()=>{const db=r.result;const q=db.transaction('snapshots').objectStore('snapshots').get('current');q.onsuccess=()=>{resolve(q.result?.messages.some(m=>m.text==='Test hors connexion fictif'));db.close()};q.onerror=()=>reject(q.error)};r.onerror=()=>reject(r.error)})""")
  page.evaluate("localStorage.removeItem('journy-v04')")
  ctx.set_offline(True);page.reload(wait_until='domcontentloaded');page.locator('header.bar').wait_for()
  assert 'Test hors connexion fictif' in page.locator('.family-note').inner_text()
@@ -30,7 +39,7 @@ with sync_playwright() as p:
  page.get_by_label('Maintenir l’écran allumé en mode senior').uncheck();assert page.evaluate("localStorage.getItem('journy-wake')")=='off'
  print('PASS Préférence maintien écran',flush=True)
  page.get_by_role('button',name='Petits mots',exact=True).click();page.locator('textarea').fill('Ajout hors ligne fictif');page.get_by_role('button',name='Envoyer le petit mot',exact=True).click()
- page.wait_for_function("JSON.parse(localStorage.getItem('journy-v04')).messages.some(m=>m.text==='Ajout hors ligne fictif')")
+ wait_eval(page,"()=>JSON.parse(localStorage.getItem('journy-v04')).messages.some(m=>m.text==='Ajout hors ligne fictif')")
  page.reload(wait_until='domcontentloaded');page.locator('header.bar').wait_for();assert 'Ajout hors ligne fictif' in page.locator('.family-note').inner_text()
  print('PASS Écriture locale et rechargement hors connexion',flush=True)
  ctx.set_offline(False)
@@ -41,11 +50,11 @@ with sync_playwright() as p:
    changed=re.sub(r"journy-shell-[0-9a-f]{20}", 'journy-shell-update-test', original,count=1);assert changed!=original
    sw.write_text(changed+chr(10)+'// simulated next build'+chr(10))
    page.evaluate("async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update()}")
-   page.wait_for_function("async()=>!!(await navigator.serviceWorker.getRegistration()).waiting",timeout=30000)
+   wait_eval(page,"async()=>!!(await navigator.serviceWorker.getRegistration()).waiting",timeout=30000)
    button=page.get_by_role('button',name='Mettre à jour',exact=True);button.wait_for(timeout=15000)
    with page.expect_navigation(wait_until='domcontentloaded',timeout=30000):button.click()
    page.locator('header.bar').wait_for();assert 'Ajout hors ligne fictif' in page.locator('.family-note').inner_text()
-   page.wait_for_function("async()=> (await caches.keys()).includes('journy-shell-update-test')")
+   wait_eval(page,"async()=> (await caches.keys()).includes('journy-shell-update-test')")
    print('PASS Mise à jour du service worker, redémarrage et conservation des données',flush=True)
   finally:sw.write_text(original)
  assert not errors,errors

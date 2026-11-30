@@ -1,3 +1,7 @@
+# Journy V0.7.1 — consolidation
+
+[Audit](docs/AUDIT_V0_7_1.md) · [Guide tablette](docs/INSTALLATION_TABLETTE.md) · [Architecture de synchronisation non activée](docs/SYNCHRONISATION.md)
+
 # Journy V0.7 — Qualité et autonomie locale
 
 Démo : https://nishiosxn.github.io/journy/. Sauvegarde V0.6 : backup/v0.6 (69ead72).
