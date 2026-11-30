@@ -8,7 +8,7 @@ Adresse : https://journy-beta.onrender.com/. Commencer avec des données fictive
 - iPad : ouvrir dans Safari, Partager > Sur l'écran d'accueil > Ajouter. Ouvrir depuis l'icône.
 - Choisir une installation stable en paysage, support adapté, alimentation/ventilation selon le fabricant, Wi-Fi et heure automatique Europe/Paris. Ne pas désactiver les protections système sans nécessité.
 - Dans Famille > Paramètres : Castres, taille Grande ou Très grande, contraste, volume, délais 60 et 15 min, heures silencieuses, maintien de l’écran allumé. Tester le mode mural et sa sortie. L'accès guidé/épinglage du système est facultatif.
-- Le prénom Madeleine et les éléments de démonstration sont fictifs : supprimer ou remplacer les rendez-vous et messages d'exemple avant utilisation réelle. La synchronisation distante n'est pas activée : saisir les rendez-vous sur cet appareil.
+- La version actuellement publique utilise le prénom fictif Madeleine. Le candidat V1.0 permet de le modifier dans Famille > Paramètres > Personnalisation. Supprimer ou remplacer les rendez-vous et messages d'exemple avant utilisation réelle. La synchronisation distante n'est pas activée : saisir les rendez-vous sur cet appareil.
 
 ## Première séance (environ 15 minutes, durée indicative de l'activité réelle)
 

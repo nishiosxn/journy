@@ -28,8 +28,9 @@ with sync_playwright() as p:
  page.evaluate("localStorage.setItem('journy-beta-v091','{invalid')")
  page.reload(wait_until='domcontentloaded');page.locator('header.bar').wait_for()
  assert page.evaluate("JSON.parse(localStorage.getItem('journy-beta-v091')).events")==data['events']
+ page.get_by_role('button',name='Famille',exact=True).click();page.get_by_role('button',name='Paramètres',exact=True).click();page.get_by_label('Prénom affiché').fill('Test Senior');page.get_by_role('button',name='Enregistrer le prénom',exact=True).click();page.get_by_role('button',name='Senior',exact=True).click();assert 'Test Senior' in page.locator('.daily-heading h1').inner_text();page.reload(wait_until='domcontentloaded');page.locator('header.bar').wait_for();assert 'Test Senior' in page.locator('.daily-heading h1').inner_text()
  ctx.close()
- print('PASS '+BROWSER+' miroir corrompu : restauration durable sans perte',flush=True)
+ print('PASS '+BROWSER+' miroir corrompu restauré et prénom personnalisé persistant',flush=True)
  # Two windows sharing the same origin: simultaneous claims must produce a single reminder.
  ctx=b.new_context(timezone_id='Europe/Paris');pages=[ctx.new_page(),ctx.new_page()];errors=[]
  for page in pages:
