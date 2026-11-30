@@ -8,7 +8,7 @@ results=[]
 # Browser policy blocks navigations to file:// and local HTTP; use an in-memory Storage substitute.
 def load(page, saved=None):
  if BASE_URL:
-  page.goto(BASE_URL,wait_until='domcontentloaded');page.evaluate("(saved)=>{localStorage.clear();for(const [k,v] of Object.entries(saved))localStorage.setItem(k,v)}",saved or {});page.reload(wait_until='domcontentloaded');page.locator('header.bar').wait_for();return
+  page.goto(BASE_URL,wait_until='domcontentloaded');page.locator('header.bar').wait_for();page.evaluate("(saved)=>{const current=JSON.parse(localStorage.getItem('journy-v04'));localStorage.clear();const d=saved['journy-v04']?JSON.parse(saved['journy-v04']):current;if(d){d.prefs.automatic=false;localStorage.setItem('journy-v04',JSON.stringify(d));}}",saved or {});page.reload(wait_until='domcontentloaded');page.locator('header.bar').wait_for();return
  mock="<script>window.__storage="+json.dumps(saved or {})+";Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>window.__storage[k]??null,setItem:(k,v)=>{window.__storage[k]=String(v)},removeItem:k=>{delete window.__storage[k]}}});</script>"
  page.set_content(HTML.replace('<main id="app"></main>','<main id="app"></main>'+mock),wait_until='domcontentloaded')
 with sync_playwright() as p:
