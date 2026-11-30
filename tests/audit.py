@@ -34,7 +34,7 @@ with sync_playwright() as p:
  page.clock.fast_forward(25*3600000+15*60000);dialog().wait_for();assert 'Courses' in dialog().inner_text();click('J’ai bien compris')
  print('PASS '+BROWSER+' trois journées, passage de mois, rattrapage et délais',flush=True)
  # Native today: keep focus/node across minute refresh.
- page.get_by_role('button',name='▷ Lire ma journée',exact=True).focus();page.evaluate("window.__home=document.querySelector('.today')");page.clock.fast_forward(61000);assert page.evaluate("document.activeElement.textContent.includes('Lire ma journée')&&window.__home===document.querySelector('.today')")
+ page.locator('.event').first.focus();page.evaluate("window.__home=document.querySelector('.today')");page.clock.fast_forward(61000);assert page.evaluate("document.activeElement.classList.contains('event')&&window.__home===document.querySelector('.today')")
  click('Ma semaine');assert page.locator('button.cal-head').count()==7;assert '2' in page.locator('.today-head').inner_text()
  page.clock.fast_forward(5*24*3600000);wait_eval(page,"()=>document.querySelector('.today-head')?.textContent.includes('7')");assert page.locator('.cal-head.selected').inner_text()==page.locator('.today-head').inner_text()
  print('PASS '+BROWSER+' accueil natif, focus stable et changement de semaine',flush=True)

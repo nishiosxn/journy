@@ -1,5 +1,5 @@
 export type Category = 'Famille' | 'Santé' | 'Loisirs' | 'Autre';
-export interface CalendarEvent { id: string; title: string; date: string; time: string; cat: Category; duration?: number; author: string; visitor?: string; reminder: boolean }
+export interface CalendarEvent { id: string; title: string; date: string; time: string; cat: Category; duration?: number; author: string; visitor?: string; location?:string; reminder: boolean }
 export interface WeatherPlace {name:string;latitude:number;longitude:number}
 export interface Preferences { scale: string; largeDefaultApplied?: boolean; theme: 'light'|'dark'|'high'; photos: boolean; voice: boolean; messages: boolean; visits: boolean; tomorrow: boolean; weather: boolean; read: boolean; palette: 'forest'|'sun'|'ocean'; tomorrowHour: number; automatic:boolean; leadTimes:number[]; quietEnabled:boolean; quietStart:string; quietEnd:string; volume:number; wallMode:boolean; weatherPlace:WeatherPlace|null }
 export interface Memory { title: string; names: string; art?: number; src?: string }
@@ -8,4 +8,4 @@ export interface JournyData { events: CalendarEvent[]; prefs: Preferences; messa
 export type Dispatch = (name: string, args: unknown[], event: unknown) => void;
 export interface ReminderView {event:CalendarEvent;lead:number;demo:boolean;quiet:boolean}
 export interface TodayView {day:string;tomorrow:string;now:number;photoHtml:string;previewEvening:boolean;speechActive:boolean;speechKind:string;speechStatus:string}
-export interface ViewSnapshot { mode: 'senior'|'family'; page: string; content: string; overlay: string; status: string; dispatch: Dispatch; data:JournyData; today:TodayView; prefs:Preferences; reminder:ReminderView|null }
+export interface ViewSnapshot { mode: 'senior'|'family'; page: string; content: string; overlay: string; status: string; dispatch: Dispatch; data:JournyData; week:{offset:number;selected:string}; today:TodayView; prefs:Preferences; reminder:ReminderView|null }
