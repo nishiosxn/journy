@@ -37,9 +37,9 @@ export function stopSpeech(){
  if(frame?.contentWindow)frame.contentWindow.postMessage({protocol:'local-tts-v1',action:'cancel'},origin);
 }
 export function speakLocal(text:string,p:Preferences,onEnd:()=>void=()=>{},onError:()=>void=()=>{}){
- stopSpeech();const token=generation;let finished=false;
+ stopSpeech();const token=generation;let finished=false,fallbackStarted=false;
  const finish=(failed=false)=>{if(token!==generation||finished)return;finished=true;clearAudio();abortPending=undefined;(failed?onError:onEnd)()};
- const fallback=()=>{if(token!==generation||finished)return;clearAudio();try{
+ const fallback=()=>{if(token!==generation||finished||fallbackStarted)return;fallbackStarted=true;clearAudio();try{
   if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)throw Error('Voix système indisponible');
   const u=utterance(text,p);u.onend=()=>finish();u.onerror=()=>finish(true);window.speechSynthesis.speak(u)
  }catch{finish(true)}};
