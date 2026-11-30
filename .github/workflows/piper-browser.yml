@@ -27,11 +27,14 @@ jobs:
           mkdir -p public/voice
           cp node_modules/@diffusionstudio/piper-wasm/build/piper_phonemize.{js,wasm,data} public/voice/
           cp node_modules/onnxruntime-web/dist/ort.min.js node_modules/onnxruntime-web/dist/ort-wasm*.wasm public/voice/
-          model=https://huggingface.co/diffusionstudio/piper-voices/resolve/840e38a7e26d813bd6221b78cfbaefa3585b3f71/fr/fr_FR/siwis/medium
+          model=https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium
           curl -fsSL --retry 2 --max-time 100 "$model/fr_FR-siwis-medium.onnx" -o public/voice/fr_FR-siwis-medium.onnx
           curl -fsSL --retry 2 --max-time 30 "$model/fr_FR-siwis-medium.onnx.json" -o public/voice/fr_FR-siwis-medium.onnx.json
           curl -fsSL --retry 2 --max-time 30 https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/MODEL_CARD -o MODEL_CARD
           grep -Ei 'CC.BY.4.0|creativecommons.org/licenses/by/4.0' MODEL_CARD
+          wc -c public/voice/fr_FR-siwis-medium.onnx public/voice/fr_FR-siwis-medium.onnx.json
+          echo "b1d946fd68d0347155fa59bce0a018924abbef3c1561181db45ca463d83963ef  public/voice/fr_FR-siwis-medium.onnx" | sha256sum -c -
+          echo "3b3efdbcdcae930c40d8255527170ec5c87bf05e510b67f53d75fd028df40f43  public/voice/fr_FR-siwis-medium.onnx.json" | sha256sum -c -
           test "$(wc -c < public/voice/fr_FR-siwis-medium.onnx)" -eq 63221984
           sha256sum public/voice/* | tee asset-sha256.txt
           npx vite build
