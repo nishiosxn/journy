@@ -1,0 +1,30 @@
+name: Journy actual RC3.1 to RC3.2 upgrade
+on:
+  push:
+    branches: ['audit/rc32-migration']
+permissions:
+  contents: read
+jobs:
+  upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: c3670a493c16a421edfe5685a978a07d3f4d6687
+          path: old-release
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          cd old-release
+          npm ci --no-audit --no-fund && npm run build
+          mv dist ../old-dist
+      - run: npm ci --no-audit --no-fund && npm run build && mv dist new-dist
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.65.2
+      - run: python -m playwright install --with-deps chromium webkit
+      - run: python tests/upgrade_rc32.py
