@@ -7,7 +7,7 @@ permissions:
 jobs:
   experiment:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -16,16 +16,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Fetch pinned runtime and model only into ephemeral CI
+      - name: Build GPL phonemizer from identified sources; fetch pinned model and ONNX runtime
         working-directory: experiments/piper-browser
         run: |
           npm init -y
-          npm install --save-exact --no-audit --no-fund @diffusionstudio/piper-wasm@1.0.0 onnxruntime-web@1.18.0 vite@6.4.6
+          npm install --save-exact --no-audit --no-fund onnxruntime-web@1.18.0 vite@6.4.6
           npm ls --all --json > dependencies.json
-          npm view @diffusionstudio/piper-wasm@1.0.0 license
           npm view onnxruntime-web@1.18.0 license
           mkdir -p public/voice
-          cp node_modules/@diffusionstudio/piper-wasm/build/piper_phonemize.{js,wasm,data} public/voice/
+          bash build-phonemizer-source.sh
           cp node_modules/onnxruntime-web/dist/ort.min.js node_modules/onnxruntime-web/dist/ort-wasm*.wasm public/voice/
           model=https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium
           curl -fsSL --retry 2 --max-time 100 "$model/fr_FR-siwis-medium.onnx" -o public/voice/fr_FR-siwis-medium.onnx
@@ -60,3 +59,4 @@ jobs:
             experiments/piper-browser/dependencies.json
             experiments/piper-browser/package-lock.json
             experiments/piper-browser/asset-sha256.txt
+            experiments/piper-browser/source-evidence/**

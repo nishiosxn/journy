@@ -1,7 +1,13 @@
 /* Isolated experiment. No family data, no remote requests. */
-let session,config,ready;
+let session,config,ready,phonemizerReady;
 async function load(){
- importScripts('/voice/ort.min.js','/voice/piper_phonemize.js');
+ importScripts('/voice/ort.min.js');
+ // Initialize separately built GPL phonemizer, with a pinned and archived source tree.
+ phonemizerReady=new Promise((resolve,reject)=>{
+  self.Module={locateFile:p=>'/voice/'+p.split('/').pop(),onAbort:reason=>reject(Error(String(reason))),onRuntimeInitialized:()=>{try{if(piperPhonemizeInitialize()<=0)throw Error('eSpeak initialization failed');resolve()}catch(e){reject(e)}}};
+  try{importScripts('/voice/piper-phonemize.js','/voice/piper-phonemize-wasm-main.js')}catch(e){reject(e)}
+ });
+ await phonemizerReady;
  ort.env.wasm.numThreads=1;
  ort.env.wasm.wasmPaths='/voice/';
  const [model,metadata]=await Promise.all([fetch('/voice/fr_FR-siwis-medium.onnx'),fetch('/voice/fr_FR-siwis-medium.onnx.json')]);
@@ -10,10 +16,17 @@ async function load(){
  session=await ort.InferenceSession.create(await model.arrayBuffer(),{executionProviders:['wasm']});
 }
 async function phonemes(text){
- let ids,err;
- const m=await createPiperPhonemize({print:s=>{try{ids=JSON.parse(s).phoneme_ids}catch(e){err=e}},printErr:s=>console.warn('PHONEMIZER',s),locateFile:path=>'/voice/'+path.split('/').pop()});
- m.callMain(['-l',config.espeak.voice,'--input',JSON.stringify([{text}]),'--espeak_data','/espeak-ng-data']);
- if(err||!Array.isArray(ids)||!ids.length)throw err||Error('No phoneme IDs');
+ const sentences=piperPhonemize(text,config.espeak.voice);
+ if(!Array.isArray(sentences)||!sentences.length)throw Error('No phonemes');
+ const map=config.phoneme_id_map,ids=[];
+ // Piper's BOS, interspersed PAD, EOS convention using the exact voice model map.
+ for(const sentence of sentences){
+  if(!Array.isArray(sentence)||!sentence.length)continue;
+  ids.push(...map['^'],...map['_']);
+  for(const cp of sentence){const symbol=String.fromCodePoint(cp);if(map[symbol])ids.push(...map[symbol],...map['_']);}
+  ids.push(...map['$']);
+ }
+ if(ids.length<4)throw Error('No mapped phoneme IDs');
  return ids;
 }
 function wav(pcm,rate){
