@@ -1,0 +1,36 @@
+name: Journy public release audit
+on:
+  push:
+    branches: ['work/v0.4.2-release-audit']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Record dependency lock
+        run: |
+          node --input-type=module -e "import fs from 'node:fs';const s=Buffer.from(fs.readFileSync('package-lock.json')).toString('base64');for(let i=0;i<s.length;i+=1000)console.log('LOCK_CHUNK_'+i+':'+s.slice(i,i+1000));"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - name: Check public site
+        run: |
+          curl -fsSL --retry 4 --retry-delay 3 https://nishiosxn.github.io/journy/ -o /tmp/journy-public.html
+          grep -i 'Journy' /tmp/journy-public.html
+          rm -f tests/results.json
+          JOURNY_TEST_URL=https://nishiosxn.github.io/journy/ npm test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-regression-report
+          path: tests/results.json
