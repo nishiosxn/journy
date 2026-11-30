@@ -8,4 +8,4 @@ export interface JournyData { events: CalendarEvent[]; prefs: Preferences; messa
 export type Dispatch = (name: string, args: unknown[], event: unknown) => void;
 export interface ReminderView {event:CalendarEvent;lead:number;demo:boolean;quiet:boolean}
 export interface TodayView {day:string;tomorrow:string;now:number;photoHtml:string;previewEvening:boolean;speechActive:boolean;speechKind:string;speechStatus:string}
-export interface ViewSnapshot { mode: 'senior'|'family'; page: string; content: string; overlay: string; status: string; dispatch: Dispatch; data:JournyData; week:{offset:number;selected:string}; today:TodayView; prefs:Preferences; reminder:ReminderView|null }
+export interface ViewSnapshot { mode: 'senior'|'family'; page: string; content: string; overlay: string; editor?:Partial<CalendarEvent>; editing?:boolean; status: string; dispatch: Dispatch; data:JournyData; week:{offset:number;selected:string}; today:TodayView; prefs:Preferences; reminder:ReminderView|null }
