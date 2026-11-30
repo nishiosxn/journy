@@ -1,3 +1,7 @@
+# Journy V0.9 bêta locale
+
+[Plan de validation](docs/BETA_V0_9.md) · [Protocole tablette physique](docs/BETA_TABLETTE.md)
+
 # Journy V0.7.1 — consolidation
 
 [Audit](docs/AUDIT_V0_7_1.md) · [Guide tablette](docs/INSTALLATION_TABLETTE.md) · [Architecture de synchronisation non activée](docs/SYNCHRONISATION.md)
