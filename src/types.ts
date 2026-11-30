@@ -1,7 +1,7 @@
 export type Category = 'Famille' | 'Santé' | 'Loisirs' | 'Autre';
 export interface CalendarEvent { id: string; title: string; date: string; time: string; cat: Category; duration?: number; author: string; visitor?: string; location?:string; reminder: boolean }
 export interface WeatherPlace {name:string;latitude:number;longitude:number}
-export interface Preferences { scale: string; largeDefaultApplied?: boolean; theme: 'light'|'dark'|'high'; photos: boolean; voice: boolean; messages: boolean; visits: boolean; tomorrow: boolean; weather: boolean; read: boolean; palette: 'forest'|'sun'|'ocean'; tomorrowHour: number; automatic:boolean; leadTimes:number[]; quietEnabled:boolean; quietStart:string; quietEnd:string; volume:number; wallMode:boolean; weatherPlace:WeatherPlace|null }
+export interface Preferences { scale: string; largeDefaultApplied?: boolean; tabletLayoutApplied?:boolean; theme: 'light'|'dark'|'high'; photos: boolean; voice: boolean; messages: boolean; visits: boolean; tomorrow: boolean; weather: boolean; read: boolean; palette: 'forest'|'sun'|'ocean'; tomorrowHour: number; automatic:boolean; leadTimes:number[]; quietEnabled:boolean; quietStart:string; quietEnd:string; volume:number; wallMode:boolean; weatherPlace:WeatherPlace|null }
 export interface Memory { title: string; names: string; art?: number; src?: string }
 export interface FamilyMessage { id: string; text: string; author: string; date: string }
 export interface JournyData { events: CalendarEvent[]; prefs: Preferences; messages: FamilyMessage[]; photos: Memory[]; members: {name: string; role: string}[] }
