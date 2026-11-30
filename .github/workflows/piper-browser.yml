@@ -7,7 +7,7 @@ permissions:
 jobs:
   experiment:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -16,25 +16,39 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Check voice attribution and package metadata
+      - name: Fetch pinned runtime and model only into ephemeral CI
+        working-directory: experiments/piper-browser
         run: |
-          cd experiments/piper-browser
-          curl -fsSL --retry 2 https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/MODEL_CARD -o MODEL_CARD
-          cat MODEL_CARD
-          grep -Ei 'CC.BY.4.0|creativecommons.org/licenses/by/4.0' MODEL_CARD
           npm init -y
-          npm install --save-exact --no-audit --no-fund @diffusionstudio/vits-web@1.0.3 vite@6.4.6
+          npm install --save-exact --no-audit --no-fund @diffusionstudio/piper-wasm@1.0.0 onnxruntime-web@1.18.0 vite@6.4.6
           npm ls --all --json > dependencies.json
-          npm view @diffusionstudio/vits-web@1.0.3 license
+          npm view @diffusionstudio/piper-wasm@1.0.0 license
+          npm view onnxruntime-web@1.18.0 license
+          mkdir -p public/voice
+          cp node_modules/@diffusionstudio/piper-wasm/build/piper_phonemize.{js,wasm,data} public/voice/
+          cp node_modules/onnxruntime-web/dist/ort.min.js node_modules/onnxruntime-web/dist/ort-wasm*.wasm public/voice/
+          model=https://huggingface.co/diffusionstudio/piper-voices/resolve/840e38a7e26d813bd6221b78cfbaefa3585b3f71/fr/fr_FR/siwis/medium
+          curl -fsSL --retry 2 --max-time 100 "$model/fr_FR-siwis-medium.onnx" -o public/voice/fr_FR-siwis-medium.onnx
+          curl -fsSL --retry 2 --max-time 30 "$model/fr_FR-siwis-medium.onnx.json" -o public/voice/fr_FR-siwis-medium.onnx.json
+          curl -fsSL --retry 2 --max-time 30 https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/MODEL_CARD -o MODEL_CARD
+          grep -Ei 'CC.BY.4.0|creativecommons.org/licenses/by/4.0' MODEL_CARD
+          test "$(wc -c < public/voice/fr_FR-siwis-medium.onnx)" -eq 63221984
+          sha256sum public/voice/* | tee asset-sha256.txt
           npx vite build
+          python - <<'PY'
+          from pathlib import Path
+          import json
+          paths=['/']+['/'+str(p.relative_to('dist')) for p in Path('dist').rglob('*') if p.is_file() and p.name!='sw.js']
+          Path('dist/voice-assets.js').write_text('self.VOICE_ASSETS='+json.dumps(paths)+';')
+          PY
       - run: pip install playwright==1.65.2
       - run: python -m playwright install --with-deps chromium webkit
-      - name: Benchmark fictional speech and offline fallback
+      - name: Benchmark offline worker with isolated cache
         working-directory: experiments/piper-browser
         run: |
           npx vite preview --host 127.0.0.1 --port 4173 --strictPort >/tmp/piper-preview.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
-          timeout --signal=TERM 330s python -u test.py
+          timeout --signal=TERM 450s python -u test.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -44,3 +58,4 @@ jobs:
             experiments/piper-browser/MODEL_CARD
             experiments/piper-browser/dependencies.json
             experiments/piper-browser/package-lock.json
+            experiments/piper-browser/asset-sha256.txt
