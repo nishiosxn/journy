@@ -1,0 +1,271 @@
+{
+  "scenarios": [
+    {
+      "test": "Taille Grande par défaut et contours de navigation",
+      "ok": true
+    },
+    {
+      "test": "Migration Grande et choix explicite conservé",
+      "ok": true
+    },
+    {
+      "test": "Grille de 7 jours et position horaire",
+      "ok": true
+    },
+    {
+      "test": "Ajout guidé au jour choisi",
+      "ok": true
+    },
+    {
+      "test": "Modification et annulation",
+      "ok": true
+    },
+    {
+      "test": "Petit mot et enregistrement local simulé",
+      "ok": true
+    },
+    {
+      "test": "Ajout de souvenir et prénoms",
+      "ok": true
+    },
+    {
+      "test": "Réglages accueil, thème, aperçu demain",
+      "ok": true
+    },
+    {
+      "test": "Annonce de visite masquée, rendez-vous conservé",
+      "ok": true
+    },
+    {
+      "test": "Lecture vocale : appel simulé",
+      "ok": true
+    },
+    {
+      "test": "Gestion des membres simulés",
+      "ok": true
+    },
+    {
+      "test": "Menu famille fixe : mêmes coordonnées et dimensions",
+      "ok": true
+    }
+  ],
+  "responsive": [
+    {
+      "viewport": "1280x800",
+      "theme": "light",
+      "screen": "Senior Aujourd’hui",
+      "ok": true
+    },
+    {
+      "viewport": "1280x800",
+      "theme": "light",
+      "screen": "Senior Ma semaine",
+      "ok": true
+    },
+    {
+      "viewport": "1280x800",
+      "theme": "light",
+      "screen": "Famille Vue d’ensemble",
+      "ok": true
+    },
+    {
+      "viewport": "1280x800",
+      "theme": "light",
+      "screen": "Famille Calendrier",
+      "ok": true
+    },
+    {
+      "viewport": "1280x800",
+      "theme": "dark",
+      "screen": "Senior Aujourd’hui",
+      "ok": true
+    },
+    {
+      "viewport": "1280x800",
+      "theme": "dark",
+      "screen": "Senior Ma semaine",
+      "ok": true
+    },
+    {
+      "viewport": "1280x800",
+      "theme": "dark",
+      "screen": "Famille Vue d’ensemble",
+      "ok": true
+    },
+    {
+      "viewport": "1280x800",
+      "theme": "dark",
+      "screen": "Famille Calendrier",
+      "ok": true
+    },
+    {
+      "viewport": "1280x800",
+      "theme": "high",
+      "screen": "Senior Aujourd’hui",
+      "ok": true
+    },
+    {
+      "viewport": "1280x800",
+      "theme": "high",
+      "screen": "Senior Ma semaine",
+      "ok": true
+    },
+    {
+      "viewport": "1280x800",
+      "theme": "high",
+      "screen": "Famille Vue d’ensemble",
+      "ok": true
+    },
+    {
+      "viewport": "1280x800",
+      "theme": "high",
+      "screen": "Famille Calendrier",
+      "ok": true
+    },
+    {
+      "viewport": "1440x900",
+      "theme": "light",
+      "screen": "Senior Aujourd’hui",
+      "ok": true
+    },
+    {
+      "viewport": "1440x900",
+      "theme": "light",
+      "screen": "Senior Ma semaine",
+      "ok": true
+    },
+    {
+      "viewport": "1440x900",
+      "theme": "light",
+      "screen": "Famille Vue d’ensemble",
+      "ok": true
+    },
+    {
+      "viewport": "1440x900",
+      "theme": "light",
+      "screen": "Famille Calendrier",
+      "ok": true
+    },
+    {
+      "viewport": "1440x900",
+      "theme": "dark",
+      "screen": "Senior Aujourd’hui",
+      "ok": true
+    },
+    {
+      "viewport": "1440x900",
+      "theme": "dark",
+      "screen": "Senior Ma semaine",
+      "ok": true
+    },
+    {
+      "viewport": "1440x900",
+      "theme": "dark",
+      "screen": "Famille Vue d’ensemble",
+      "ok": true
+    },
+    {
+      "viewport": "1440x900",
+      "theme": "dark",
+      "screen": "Famille Calendrier",
+      "ok": true
+    },
+    {
+      "viewport": "1440x900",
+      "theme": "high",
+      "screen": "Senior Aujourd’hui",
+      "ok": true
+    },
+    {
+      "viewport": "1440x900",
+      "theme": "high",
+      "screen": "Senior Ma semaine",
+      "ok": true
+    },
+    {
+      "viewport": "1440x900",
+      "theme": "high",
+      "screen": "Famille Vue d’ensemble",
+      "ok": true
+    },
+    {
+      "viewport": "1440x900",
+      "theme": "high",
+      "screen": "Famille Calendrier",
+      "ok": true
+    },
+    {
+      "viewport": "390x844",
+      "theme": "light",
+      "screen": "Senior Aujourd’hui",
+      "ok": true
+    },
+    {
+      "viewport": "390x844",
+      "theme": "light",
+      "screen": "Senior Ma semaine",
+      "ok": true
+    },
+    {
+      "viewport": "390x844",
+      "theme": "light",
+      "screen": "Famille Vue d’ensemble",
+      "ok": true
+    },
+    {
+      "viewport": "390x844",
+      "theme": "light",
+      "screen": "Famille Calendrier",
+      "ok": true
+    },
+    {
+      "viewport": "390x844",
+      "theme": "dark",
+      "screen": "Senior Aujourd’hui",
+      "ok": true
+    },
+    {
+      "viewport": "390x844",
+      "theme": "dark",
+      "screen": "Senior Ma semaine",
+      "ok": true
+    },
+    {
+      "viewport": "390x844",
+      "theme": "dark",
+      "screen": "Famille Vue d’ensemble",
+      "ok": true
+    },
+    {
+      "viewport": "390x844",
+      "theme": "dark",
+      "screen": "Famille Calendrier",
+      "ok": true
+    },
+    {
+      "viewport": "390x844",
+      "theme": "high",
+      "screen": "Senior Aujourd’hui",
+      "ok": true
+    },
+    {
+      "viewport": "390x844",
+      "theme": "high",
+      "screen": "Senior Ma semaine",
+      "ok": true
+    },
+    {
+      "viewport": "390x844",
+      "theme": "high",
+      "screen": "Famille Vue d’ensemble",
+      "ok": true
+    },
+    {
+      "viewport": "390x844",
+      "theme": "high",
+      "screen": "Famille Calendrier",
+      "ok": true
+    }
+  ],
+  "pageErrors": []
+}
