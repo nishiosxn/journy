@@ -30,7 +30,7 @@ function valid(value:unknown):value is JournyData {
 }
 export function decodeSnapshot(raw:string):JournyData|null{try{const d:unknown=JSON.parse(raw);return valid(d)?d:null;}catch{return null;}}
 export async function restoreSnapshot():Promise<JournyData|null>{
-  let corrupt=false,localUnreadable=false,dbUnreadable=false;try{const raw=localStorage.getItem(KEY);if(raw===LARGE){localUnreadable=true;}else if(raw!==null){const d=decodeSnapshot(raw);if(d)return d;corrupt=true;}}catch{localUnreadable=true;}
+  let corrupt=false,localUnreadable=false,dbUnreadable=false;try{const raw=localStorage.getItem(KEY);if(raw?.startsWith(LARGE)){localUnreadable=true;}else if(raw!==null){const d=decodeSnapshot(raw);if(d)return d;corrupt=true;}}catch{localUnreadable=true;}
   try{const db=await openDB();const restored=await new Promise<JournyData|null>((resolve,reject)=>{
     const tx=db.transaction('snapshots','readonly');const req=tx.objectStore('snapshots').get('current');
     req.onsuccess=()=>{if(req.result!==undefined&&!valid(req.result))corrupt=true;resolve(valid(req.result)?req.result:null);};req.onerror=()=>reject(req.error);
@@ -44,7 +44,7 @@ export function persistSnapshot(data:JournyData):Promise<boolean>{
       const tx=db.transaction('snapshots','readwrite');tx.objectStore('snapshots').put(JSON.parse(serialized),'current');
       tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
     });
-    if(!mirrored&&revision===writeRevision){try{localStorage.setItem(KEY,LARGE);}catch{try{localStorage.removeItem(KEY);}catch{}}}
+    if(!mirrored&&revision===writeRevision){try{localStorage.setItem(KEY,LARGE+':'+(globalThis.crypto?.randomUUID?.()||Date.now()));}catch{try{localStorage.removeItem(KEY);}catch{}}}
     storageError='';return true;
     }catch{storageError=mirrored?'IndexedDB indisponible : sauvegarde locale de secours.':'Stockage local indisponible : modifications non sauvegardées.';return mirrored;}
   });
