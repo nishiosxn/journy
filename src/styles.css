@@ -259,3 +259,11 @@ body[data-theme=high] .senior .rc32-today .rotating-note{background:#fff4d8;colo
  .senior .rc32-today .event{padding:3px 6px}
  .senior .rc32-today .event .sub{margin-top:0}
 }
+
+/* Short landscape: never overlap the time glyphs with appointment text. */
+@media(max-height:500px) and (orientation:landscape){
+ .senior .rc32-today .event,.senior .rc32-today.dense-day .event{grid-template-columns:max-content minmax(0,1fr);column-gap:8px;align-items:center}
+ .senior .rc32-today .event .time,.senior .rc32-today.dense-day .event .time{font-size:clamp(17px,2.4vw,20px);line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+ .senior .rc32-today .event .ename,.senior .rc32-today.dense-day .event .ename{font-size:14px;line-height:1.1}
+ .senior .rc32-today .event .sub,.senior .rc32-today.dense-day .event .sub{font-size:11px;line-height:1.1;margin-top:1px}
+}

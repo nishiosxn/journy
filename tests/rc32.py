@@ -30,6 +30,7 @@ with sync_playwright() as p:
   page.screenshot(path=str(ROOT/'tests'/f'rc32-{BROWSER}-{w}-home.png'))
   assert metrics['audio']['w']>=110 and metrics['label'] and metrics['weather'],metrics
   assert metrics['all'],metrics
+  assert page.evaluate("""()=>[...document.querySelectorAll('.rc32-today .event')].every(e=>{const time=e.querySelector('.time'),title=e.querySelector('.ename'),r=document.createRange();r.selectNodeContents(time);const a=r.getBoundingClientRect(),b=title.getBoundingClientRect();return a.right<=b.left-1&&a.left>=e.getBoundingClientRect().left&&a.bottom<=e.getBoundingClientRect().bottom+1})"""), 'Time glyphs overlap appointment title'
  print('PASS '+BROWSER+' anniversaires depuis les deux calendriers, priorité du jour, veille, album et carte sans boutons',flush=True)
  page.set_viewport_size({'width':1280,'height':800});page.reload(wait_until='domcontentloaded');page.locator('header.bar').wait_for();assert len(saved()['birthdays'])==2
  click('Famille');click('Paramètres')
