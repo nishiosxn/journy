@@ -21,7 +21,7 @@ with sync_playwright() as p:
  print('PASS Heures silencieuses et deuxième délai',flush=True)
  click('Famille');click('Paramètres');page.get_by_role('button',name='10 min',exact=True).click();assert 10 in saved()['prefs']['leadTimes'];page.get_by_label('Rappels automatiques en mode senior').uncheck();click('Aperçu senior du soir (simulation)');click('▷ Lire demain');assert 'Demain' in page.evaluate('window.__spoken.at(-1).text');assert page.evaluate('window.__spoken.at(-1).volume')==0.4
  print('PASS Réglages, lecture de demain et volume',flush=True)
- page.evaluate("""window.SpeechRecognition=class{start(){setTimeout(()=>{this.onresult({results:[[{transcript:'Kiné demain à 15h30'}]]});this.onend?.()},10)}abort(){}}""")
+ page.evaluate("""()=>{window.SpeechRecognition=class{start(){setTimeout(()=>{this.onresult({results:[[{transcript:'Kiné demain à 15h30'}]]});this.onend?.()},10)}abort(){}};}""")
  click('＋ Ajouter');page.get_by_role('button',name='Dicter le rendez-vous').click();page.clock.run_for(100);assert page.locator('#draftTitle').input_value()=='Kiné';click('Continuer');assert page.locator('input[type=date]').input_value()=='2026-12-01';click('Continuer');assert page.locator('input[type=time]').input_value()=='15:30';click('Continuer');click('Oui, enregistrer');assert any(e['title']=='Kiné' and e['date']=='2026-12-01' and e['time']=='15:30' for e in saved()['events'])
  print('PASS Dictée simulée avec date et heure, confirmation',flush=True)
  assert not errors,errors
