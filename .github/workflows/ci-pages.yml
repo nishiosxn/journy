@@ -37,14 +37,16 @@ jobs:
         run: |
           npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/journy-preview.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
-          JOURNY_TEST_URL=http://127.0.0.1:4173/ npm test
-          JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/pwa.py
-          JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/reminders.py
-          JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/quality.py
-          JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/audit.py
-          JOURNY_TEST_URL=http://127.0.0.1:4173/ JOURNY_BROWSER=webkit python tests/audit.py
-          JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/beta.py
-          JOURNY_TEST_URL=http://127.0.0.1:4173/ JOURNY_BROWSER=webkit python tests/beta.py
+          failed=0
+          JOURNY_TEST_URL=http://127.0.0.1:4173/ npm test || failed=1
+          JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/pwa.py || failed=1
+          JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/reminders.py || failed=1
+          JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/quality.py || failed=1
+          JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/audit.py || failed=1
+          JOURNY_TEST_URL=http://127.0.0.1:4173/ JOURNY_BROWSER=webkit python tests/audit.py || failed=1
+          JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/beta.py || failed=1
+          JOURNY_TEST_URL=http://127.0.0.1:4173/ JOURNY_BROWSER=webkit python tests/beta.py || failed=1
+          exit "$failed"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

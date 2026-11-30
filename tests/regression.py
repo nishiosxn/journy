@@ -45,7 +45,7 @@ with sync_playwright() as p:
   click('Famille');click('Petits mots');page.locator('textarea').fill('Un message de régression fictif');click('Envoyer le petit mot');assert state()['messages'][-1]['text']=='Un message de régression fictif';click('Senior');assert page.locator('.family-note').inner_text().find('Un message de régression fictif')>=0;assert state()['messages'][-1]['text']=='Un message de régression fictif'
  check('Petit mot et enregistrement local simulé',message)
  def souvenir():
-  click('Famille');click('Photos');page.locator('input[name=caption]').fill('Souvenir fictif de test');page.locator('input[name=names]').fill('Lina');click('Ajouter au carnet');assert state()['photos'][-1]['names']=='Lina';assert 'Souvenir fictif de test' in page.locator('.gallery').inner_text()
+  click('Famille');click('Photos');page.locator('input[name=caption]').fill('Souvenir fictif de test');page.locator('input[name=names]').fill('Lina');click('Ajouter au carnet');page.locator('.gallery').get_by_text('Souvenir fictif de test',exact=False).wait_for();assert state()['photos'][-1]['names']=='Lina';assert 'Souvenir fictif de test' in page.locator('.gallery').inner_text()
  check('Ajout de souvenir et prénoms',souvenir)
  def settings():
   click('Paramètres');page.get_by_label('Ambiance de l’accueil').select_option('ocean');assert state()['prefs']['palette']=='ocean';page.get_by_label('Mode d’affichage').select_option('dark');assert page.locator('body').get_attribute('data-theme')=='dark';page.get_by_label('Petits mots de la famille').uncheck();assert not state()['prefs']['messages'];click('Aperçu senior du soir (simulation)');assert page.locator('.tomorrow-strip').count()==1;assert page.locator('.family-note').count()==0
