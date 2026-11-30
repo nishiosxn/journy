@@ -3,5 +3,34 @@ const numbers=['zéro','une','deux','trois','quatre','cinq','six','sept','huit',
 function number(n:number){if(n<20)return numbers[n];const tens=['','','vingt','trente','quarante','cinquante'];return tens[Math.floor(n/10)]+(n%10===1?' et un':n%10?'-'+numbers[n%10]:'')}
 export function spokenTime(value:string){if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(value))return value;const [h,m]=value.split(':').map(Number);const head=h===0?'minuit':h===12?'midi':(h===21?'vingt et une':number(h))+(h===1?' heure':' heures');return head+(m===0?'':m===30?(h===0||h===12?' et demi':' et demie'):' '+(m===1?'une':number(m)))}
 export function localFrenchVoices(){try{return (window.speechSynthesis?.getVoices?.()||[]).filter(v=>v.localService&&/^fr(?:-|_)/i.test(v.lang))}catch{return []}}
-export function selectedFrenchVoice(p:Preferences,voices=localFrenchVoices()){return voices.find(v=>v.voiceURI===p.voiceURI)||voices.find(v=>v.lang==='fr-FR'&&/natural|enhanced|premium|neural/i.test(v.name))||voices.find(v=>v.lang==='fr-FR')||voices[0]}
-export function utterance(text:string,p:Preferences){const u=new SpeechSynthesisUtterance(text);const selected=selectedFrenchVoice(p);u.pitch=1; if(selected){u.voice=selected;u.lang=selected.lang}else u.lang='fr-FR';u.rate=p.voiceRate??.9;u.volume=p.volume/100;return u}
+function rankFrenchVoices(voices:SpeechSynthesisVoice[]){
+ const score=(v:SpeechSynthesisVoice)=>(/^fr[-_]fr$/i.test(v.lang)?20:0)+(/natural|enhanced|premium|neural|améliorée|haute qualité/i.test(v.name)?100:0)+(v.default?2:0);
+ return [...voices].sort((a,b)=>score(b)-score(a))
+}
+export function selectedFrenchVoice(p:Preferences,voices=localFrenchVoices()){return voices.find(v=>v.voiceURI===p.voiceURI)||rankFrenchVoices(voices)[0]}
+export function utterance(text:string,p:Preferences,selected=selectedFrenchVoice(p)){const u=new SpeechSynthesisUtterance(text);u.pitch=1; if(selected){u.voice=selected;u.lang=selected.lang}else u.lang='fr-FR';u.rate=p.voiceRate??.9;u.volume=p.volume/100;return u}
+
+let generation=0;
+export function stopVoice(){generation++;try{window.speechSynthesis?.cancel()}catch{}}
+export function speakVoice(text:string,p:Preferences,onEnd:()=>void=()=>{},onError:(reason:string)=>void=()=>{},onFallback:(name:string)=>void=()=>{}){
+ stopVoice();const token=generation;
+ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){onError('Synthèse vocale indisponible sur cet appareil.');return}
+ const voices=rankFrenchVoices(localFrenchVoices()),chosen=selectedFrenchVoice(p,voices);
+ const candidates:(SpeechSynthesisVoice|undefined)[]=chosen?[chosen,...voices.filter(v=>v.voiceURI!==chosen.voiceURI)]:[undefined];
+ let i=0,finished=false;
+ function attempt(){
+  if(token!==generation||finished)return;
+  const v=candidates[i];let started=false,settled=false;
+  const finishError=(reason:string)=>{
+   if(settled||finished||token!==generation)return;settled=true;
+   // Retry only before any speech starts, and never retry cancellation or denied playback.
+   if(!started&&i+1<candidates.length&&/voice-unavailable|language-unavailable|synthesis-unavailable|synthesis-failed|audio-busy|network|unknown/i.test(reason)){
+    i++;onFallback(candidates[i]?.name||'voix française');attempt();return
+   }
+   finished=true;onError('Lecture vocale indisponible. Vérifiez la voix dans les paramètres de l’appareil.')
+  };
+  try{const u=utterance(text,p,v);u.onstart=()=>{started=true};u.onend=()=>{if(settled||finished||token!==generation)return;settled=true;finished=true;onEnd()};u.onerror=e=>finishError(e.error||'unknown');window.speechSynthesis.speak(u)}
+  catch{finishError('synthesis-failed')}
+ }
+ attempt()
+}
