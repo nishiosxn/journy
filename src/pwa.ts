@@ -25,17 +25,17 @@ export function startPwa(){
  addEventListener('online',()=>{set({online:true});void checkUpdate();});addEventListener('offline',()=>set({online:false}));
  addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e as InstallEvent;set({installable:true});});
  addEventListener('appinstalled',()=>{installEvent=undefined;set({installed:true,installable:false});});
- document.addEventListener('visibilitychange',()=>{void syncWake();if(document.visibilityState==='visible'&&navigator.onLine)void checkUpdate();});
+ document.addEventListener('visibilitychange',()=>{void syncWake();if(document.visibilityState==='visible'&&navigator.onLine&&registration?.active&&!registration.installing)void checkUpdate();});
  document.addEventListener('pointerdown',()=>{void syncWake();},{passive:true});
  void syncWake();
  if(!('serviceWorker' in navigator)||!import.meta.env.PROD)return;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{set({ready:true,update:false});if(applyRequested)location.reload();});
  const url=new URL('sw.js',document.baseURI);
  const scope=new URL('./',url).href;
- const obtain=async()=>{const existing=await navigator.serviceWorker.getRegistration(scope);if(existing&&existing.scope===scope)return existing;if(!navigator.onLine)throw Error('offline');return navigator.serviceWorker.register(url,{scope,updateViaCache:'none'});};
+ const obtain=async()=>{const existing=await navigator.serviceWorker.getRegistration(scope);if(existing&&existing.scope===scope&&(existing.active||existing.installing||existing.waiting))return existing;if(!navigator.onLine)throw Error('offline');return navigator.serviceWorker.register(url,{scope,updateViaCache:'none'});};
  obtain().then(reg=>{
    registration=reg;const inspect=()=>set({update:!!reg.waiting&&!!navigator.serviceWorker.controller,ready:!!navigator.serviceWorker.controller});inspect();
    reg.addEventListener('updatefound',()=>{const worker=reg.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed')inspect();});});
-   navigator.serviceWorker.ready.then(()=>inspect());if(navigator.onLine)void checkUpdate();
+   navigator.serviceWorker.ready.then(()=>inspect());if(navigator.onLine&&reg.active&&!reg.installing)void checkUpdate();
  }).catch(()=>set({message:'Mode hors connexion indisponible.'}));
 }

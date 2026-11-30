@@ -25,7 +25,7 @@ with sync_playwright() as p:
   page=ctx.new_page();page.set_default_timeout(10000);page.on('pageerror',lambda e:errors.append(str(e)))
   page.clock.install(time=initial)
   page.add_init_script("""window.__spoken=[];window.SpeechSynthesisUtterance=function(text){this.text=text};Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{speak(u){window.__spoken.push(u.text);u.onend?.()},cancel(){}}});""")
-  page.goto(URL,wait_until='domcontentloaded');page.locator('header.bar').wait_for()
+  page.goto(URL,wait_until='domcontentloaded');page.locator('header.bar').wait_for();wait_eval(page,"()=>navigator.serviceWorker.controller!==null",30000)
   page.evaluate("""events=>{const d=JSON.parse(localStorage.getItem('journy-beta-v091'));d.events=events;d.prefs.automatic=true;d.prefs.leadTimes=[60,15];d.prefs.voice=true;localStorage.setItem('journy-beta-v091',JSON.stringify(d));}""",events)
   page.reload(wait_until='domcontentloaded');page.locator('header.bar').wait_for();return ctx,page
  def click(page,n):page.get_by_role('button',name=n,exact=True).click()
@@ -38,7 +38,7 @@ with sync_playwright() as p:
  dates=[(start+timedelta(days=i)).date().isoformat() for i in range(7)]
  events=[evt('beta-'+str(i),d,'10:00','Rendez-vous fictif '+str(i+1)) for i,d in enumerate(dates)]
  ctx,page=setup(start,events)
- wait_eval(page,"()=>navigator.serviceWorker.controller!==null")
+ wait_eval(page,"()=>navigator.serviceWorker.controller!==null",30000)
  baseline=page.evaluate("JSON.parse(localStorage.getItem('journy-beta-v091')).events")
  delivered=0
  for i,d in enumerate(dates):
