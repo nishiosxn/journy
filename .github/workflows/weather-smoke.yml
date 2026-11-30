@@ -1,0 +1,18 @@
+name: Journy weather external API smoke
+on:
+  push:
+    branches: ['audit/v0.7-weather']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Test real Open-Meteo response for public example city
+        run: |
+          curl -fsS --max-time 15 'https://geocoding-api.open-meteo.com/v1/search?name=Toulouse&count=6&language=fr&format=json' -o /tmp/geo.json
+          python -c "import json; d=json.load(open('/tmp/geo.json')); assert any(x['name']=='Toulouse' for x in d['results']); print('PASS Geocoding real API')"
+          curl -fsS --max-time 15 -H 'Origin: https://nishiosxn.github.io' -D /tmp/headers 'https://api.open-meteo.com/v1/forecast?latitude=43.6&longitude=1.44&current=temperature_2m,weather_code&timezone=auto' -o /tmp/weather.json
+          python -c "import json; d=json.load(open('/tmp/weather.json'))['current']; assert isinstance(d['temperature_2m'],(int,float)) and isinstance(d['weather_code'],int); print('PASS Forecast real API schema')"
+          grep -i '^access-control-allow-origin:' /tmp/headers
