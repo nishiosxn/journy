@@ -38,6 +38,8 @@ jobs:
           npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/journy-preview.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
           failed=0
+          JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/rc331_weather.py || failed=1
+          JOURNY_TEST_URL=http://127.0.0.1:4173/ JOURNY_BROWSER=webkit python tests/rc331_weather.py || failed=1
           JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/rc33_voice.py || failed=1
           JOURNY_TEST_URL=http://127.0.0.1:4173/ JOURNY_BROWSER=webkit python tests/rc33_voice.py || failed=1
           JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/rc32.py || failed=1
@@ -81,6 +83,7 @@ jobs:
             tests/rc32-*.png
             tests/rc33-*.png
             tests/rc34-*.png
+            tests/rc331-*.png
       - uses: actions/upload-artifact@v4
         if: github.ref == 'refs/heads/work/v1.0-rc3'
         with:

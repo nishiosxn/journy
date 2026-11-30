@@ -1,4 +1,4 @@
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, Error as PlaywrightError
 from pathlib import Path
 from datetime import datetime
 import os,json,re
@@ -10,7 +10,10 @@ from time import monotonic,sleep
 def wait_eval(page,expression,timeout=30000):
  deadline=monotonic()+timeout/1000
  while monotonic()<deadline:
-  if page.evaluate(expression):return
+  try:
+   if page.evaluate(expression):return
+  except PlaywrightError as e:
+   if 'Execution context was destroyed' not in str(e) and 'Cannot find context with specified id' not in str(e):raise
   sleep(0.05)
  raise AssertionError('Condition not met: '+expression)
 with sync_playwright() as p:
