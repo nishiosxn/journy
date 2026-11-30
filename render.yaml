@@ -7,7 +7,7 @@ services:
     branch: release/v0.9.3-beta
     autoDeployTrigger: "off"
     buildCommand: >-
-      test "$(git rev-parse HEAD)" = 026ea9da809187afa0f9654cad3fc4f9d5819642 &&
+      test "$(git rev-parse HEAD)" = b036e9e83839155b5752a13e232a25e6671a76e6 &&
       npm ci --no-audit --no-fund && npm run build
     staticPublishPath: dist
     renderSubdomainPolicy: enabled
