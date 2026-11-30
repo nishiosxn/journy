@@ -8,6 +8,9 @@ const listeners=new Set<()=>void>();const set=(patch:Partial<PwaState>)=>{state=
 export const subscribe=(fn:()=>void)=>{listeners.add(fn);return()=>{listeners.delete(fn)}};
 export const snapshot=()=>state;
 let registration:ServiceWorkerRegistration|undefined,installEvent:InstallEvent|undefined,wake:Wake|undefined,senior=true,requesting=false,applyRequested=false,started=false,applying=false;let checking:Promise<void>|undefined,lastCheck=0;
+let requestedWorker:ServiceWorker|undefined,applyTimer:number|undefined,reloading=false;
+function resetApply(message:string){applyRequested=false;applying=false;requestedWorker=undefined;if(applyTimer!==undefined){clearTimeout(applyTimer);applyTimer=undefined}set({message,update:!!registration?.waiting&&!!navigator.serviceWorker.controller});}
+function reloadWhenActivated(){if(!applyRequested||!requestedWorker||reloading)return;const worker=requestedWorker;if(navigator.serviceWorker.controller!==worker&&!(registration?.active===worker&&worker.state==='activated'))return;reloading=true;if(applyTimer!==undefined)clearTimeout(applyTimer);location.reload();}
 async function syncWake(){
   const wanted=senior&&state.wakeEnabled&&state.wakeSupported&&document.visibilityState==='visible';
   if(!wanted){if(wake&&!wake.released)await wake.release().catch(()=>{});wake=undefined;set({wakeActive:false});return;}
@@ -27,11 +30,19 @@ export async function checkUpdate(automatic=false){
  try{await checking;}finally{checking=undefined;}
 }
 export async function applyUpdate(){
- if(applying||!registration?.waiting)return;applying=true;
- try{const worker=registration.waiting;const ok=await flushStorage();if(!ok){set({message:'Sauvegarde impossible. Mise à jour reportée.'});return;}
- if(registration.waiting!==worker){set({message:'La mise à jour a changé. Vérifiez à nouveau.'});return;}
- applyRequested=true;worker.postMessage({type:'SKIP_WAITING'});
- }catch{applyRequested=false;set({message:'Mise à jour indisponible. Réessayez.'});}finally{if(!applyRequested)applying=false;}
+ if(applying||!registration)return;
+ const worker=registration.waiting;if(!worker){set({update:false,message:'Aucune mise à jour prête. Vérifiez à nouveau.'});return;}
+ applying=true;set({message:'Sauvegarde des données avant mise à jour…'});
+ try{
+  const ok=await flushStorage();if(!ok){resetApply('Sauvegarde impossible. Mise à jour reportée.');return;}
+  if(registration.waiting!==worker&&registration.active!==worker&&worker.state!=='activating'){resetApply('La mise à jour a changé. Vérifiez à nouveau.');return;}
+  requestedWorker=worker;applyRequested=true;
+  const inspect=()=>{if(requestedWorker!==worker)return;if(worker.state==='redundant'){resetApply('Mise à jour remplacée. Vérifiez à nouveau.');return;}reloadWhenActivated();};
+  worker.addEventListener('statechange',inspect);
+  applyTimer=window.setTimeout(()=>{if(reloading)return;reloadWhenActivated();if(!reloading)resetApply('Mise à jour non confirmée. Réessayez sans effacer vos données.');},20000);
+  if(worker.state==='installed')worker.postMessage({type:'SKIP_WAITING'});
+  inspect();
+ }catch{resetApply('Mise à jour indisponible. Réessayez.');}
 }
 export function storageMessage(){return getStorageError();}
 export function startPwa(){
@@ -43,7 +54,7 @@ export function startPwa(){
  document.addEventListener('pointerdown',()=>{void syncWake();},{passive:true});
  void syncWake();
  if(!('serviceWorker' in navigator)||!import.meta.env.PROD)return;
- navigator.serviceWorker.addEventListener('controllerchange',()=>{set({ready:true,update:false});if(applyRequested)location.reload();});
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{set({ready:true,update:false});reloadWhenActivated();});
  const url=new URL('sw.js',document.baseURI);
  const scope=new URL('./',url).href;
  const obtain=async()=>{const existing=await navigator.serviceWorker.getRegistration(scope);if(existing&&existing.scope===scope&&(existing.active||existing.installing||existing.waiting))return existing;if(!navigator.onLine)throw Error('offline');return navigator.serviceWorker.register(url,{scope,updateViaCache:'none'});};

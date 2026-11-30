@@ -54,9 +54,17 @@ with sync_playwright() as p:
    page.evaluate("async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update()}")
    wait_eval(page,"async()=>!!(await navigator.serviceWorker.getRegistration()).waiting",timeout=30000)
    button=page.get_by_role('button',name='Mettre à jour',exact=True);button.wait_for(timeout=15000)
-   with page.expect_navigation(wait_until='domcontentloaded',timeout=30000):button.click()
-   page.locator('header.bar').wait_for();assert 'Ajout hors ligne fictif' in page.locator('.family-note').inner_text()
-   wait_eval(page,"async()=> (await caches.keys()).includes('journy-beta-shell-update-test')")
+   # Mark the actual document, not localStorage, so a real navigation is required.
+   page.evaluate("window.__oldJournyDocument=true")
+   button.click()
+   try:
+    wait_eval(page,"()=>window.__oldJournyDocument!==true",timeout=30000)
+    page.locator('header.bar').wait_for()
+    assert 'Ajout hors ligne fictif' in page.locator('.family-note').inner_text()
+    wait_eval(page,"async()=>{const r=await navigator.serviceWorker.getRegistration();const keys=await caches.keys();return !!navigator.serviceWorker.controller&&r.active?.state==='activated'&&!r.waiting&&keys.includes('journy-beta-shell-update-test')}")
+   except Exception:
+    print('PWA_UPDATE_DIAGNOSTIC',page.evaluate("async()=>{const r=await navigator.serviceWorker.getRegistration();return {old:window.__oldJournyDocument===true,active:r?.active?.state,waiting:r?.waiting?.state,installing:r?.installing?.state,controller:navigator.serviceWorker.controller?.state,cache:await caches.keys(),status:document.body.innerText.slice(0,1200)}}"),flush=True)
+    raise
    print('PASS Mise à jour du service worker, redémarrage et conservation des données',flush=True)
   finally:sw.write_text(original)
  assert page.evaluate("""async()=>{const pairs={'journy-v04':'stable-sentinel','journy-wake':'stable-wake','journy-reminder:test':'stable-reminder','journy-weather:test':'stable-weather'};if(!Object.entries(pairs).every(([k,v])=>localStorage.getItem(k)===v))return false;const dbValue=await new Promise((ok,fail)=>{const r=indexedDB.open('journy-local',1);r.onsuccess=()=>{const db=r.result;const q=db.transaction('snapshots').objectStore('snapshots').get('current');q.onsuccess=()=>{db.close();ok(q.result)};q.onerror=()=>fail(q.error)};r.onerror=()=>fail(r.error)});const cache=await caches.open('journy-shell-stable-sentinel');const res=await cache.match(new URL('stable-sentinel',location.href));return dbValue==='stable-db'&&!!res&&await res.text()==='stable-cache';}""")
