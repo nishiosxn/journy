@@ -1,0 +1,31 @@
+name: Journy RC2 actual version upgrade
+on:
+  push:
+    branches: ['audit/v1.0-rc2-upgrade-prepared']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46481814795
+          name: journy-beta-build
+          path: old-dist
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46487564438
+          name: journy-beta-build
+          path: new-dist
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.65.2
+      - run: python -m playwright install --with-deps chromium webkit
+      - run: python tests/upgrade_rc2.py
