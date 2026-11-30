@@ -34,7 +34,7 @@ with sync_playwright() as p:
   page.set_viewport_size({'width':width,'height':height});click('Aujourd’hui');click('＋ Ajouter')
   def wizard_fits():
    fits()
-   assert page.locator('.wizard').evaluate("e=>e.scrollHeight<=e.clientHeight+1"),(width,height,page.locator('.wizard').evaluate("e=>[e.scrollHeight,e.clientHeight]"))
+   assert page.locator('.wizard').evaluate("e=>e.scrollHeight<=e.clientHeight+1"),(width,height,page.locator('.wizard').evaluate("e=>[e.className,e.scrollHeight,e.clientHeight]"))
    assert page.get_by_role('button',name='Continuer',exact=True).count()==1 or page.get_by_role('button',name='Oui, enregistrer',exact=True).count()==1
   wizard_fits();page.locator('#draftTitle').fill('Test assistant');click('Continuer');wizard_fits();click('Continuer');wizard_fits();click('Continuer');wizard_fits();click('Oui, enregistrer');fits()
  print('PASS '+BROWSER+' assistant quatre étapes sans défilement sur mobile paysage et portrait',flush=True)
