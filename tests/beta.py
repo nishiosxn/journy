@@ -1,4 +1,4 @@
-from playwright.sync_api import sync_playwright, Error as PlaywrightError
+from playwright.sync_api import sync_playwright
 from datetime import datetime,timedelta
 from zoneinfo import ZoneInfo
 from time import monotonic,sleep
@@ -26,7 +26,7 @@ with sync_playwright() as p:
   page.clock.install(time=initial)
   page.add_init_script("""window.__spoken=[];window.SpeechSynthesisUtterance=function(text){this.text=text};Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{speak(u){window.__spoken.push(u.text);u.onend?.()},cancel(){}}});""")
   page.goto(URL,wait_until='domcontentloaded');page.locator('header.bar').wait_for()
-  page.evaluate("""events=>{const d=JSON.parse(localStorage.getItem('journy-v04'));d.events=events;d.prefs.automatic=true;d.prefs.leadTimes=[60,15];d.prefs.voice=true;localStorage.setItem('journy-v04',JSON.stringify(d));}""",events)
+  page.evaluate("""events=>{const d=JSON.parse(localStorage.getItem('journy-beta-v091'));d.events=events;d.prefs.automatic=true;d.prefs.leadTimes=[60,15];d.prefs.voice=true;localStorage.setItem('journy-beta-v091',JSON.stringify(d));}""",events)
   page.reload(wait_until='domcontentloaded');page.locator('header.bar').wait_for();return ctx,page
  def click(page,n):page.get_by_role('button',name=n,exact=True).click()
  def dialog(page):return page.get_by_role('dialog',name='Rappel de rendez-vous')
@@ -39,7 +39,7 @@ with sync_playwright() as p:
  events=[evt('beta-'+str(i),d,'10:00','Rendez-vous fictif '+str(i+1)) for i,d in enumerate(dates)]
  ctx,page=setup(start,events)
  wait_eval(page,"()=>navigator.serviceWorker.controller!==null")
- baseline=page.evaluate("JSON.parse(localStorage.getItem('journy-v04')).events")
+ baseline=page.evaluate("JSON.parse(localStorage.getItem('journy-beta-v091')).events")
  delivered=0
  for i,d in enumerate(dates):
   title=events[i]['title'];go_time(page,stamp(d+'T08:30:00'))
@@ -53,24 +53,21 @@ with sync_playwright() as p:
    if i==2:ctx.set_offline(True)
    go_time(page,stamp(d+'T09:00:00'));expect_reminder(page,title);delivered+=1
   # Reopening within the same reminder window must not repeat it.
-  try:
-   page.reload(wait_until='domcontentloaded')
-  except PlaywrightError as exc:
-   if i!=2 or BROWSER!='webkit' or 'internal error' not in str(exc).lower():raise
-   print('LIMITATION webkit rechargement hors ligne: erreur interne du moteur; reprise après reconnexion testée',flush=True)
-   ctx.set_offline(False);page.goto(URL,wait_until='domcontentloaded')
-  page.locator('header.bar').wait_for();no_reminder(page)
+  page.reload(wait_until='domcontentloaded');page.locator('header.bar').wait_for();no_reminder(page)
   go_time(page,stamp(d+'T09:48:00' if i==1 else d+'T09:45:00'));expect_reminder(page,title);delivered+=1
-  if i==2:ctx.set_offline(False)
+  if i==2:
+   assert page.evaluate('navigator.onLine') is False
+   print('PASS '+BROWSER+' rechargement et deux rappels sans reconnexion',flush=True)
+   ctx.set_offline(False)
   # Late or elapsed reminders must not appear.
   go_time(page,stamp(d+'T10:01:00'));no_reminder(page)
-  assert page.evaluate("JSON.parse(localStorage.getItem('journy-v04')).events")==baseline
+  assert page.evaluate("JSON.parse(localStorage.getItem('journy-beta-v091')).events")==baseline
   print('DAY '+BROWSER+' '+d+' OK',flush=True)
  assert delivered==13
  print('PASS '+BROWSER+' sept jours, 13 rappels attendus, 1 expiré, aucun doublon',flush=True)
  # New week and durable state after 7 days.
  go_time(page,stamp('2026-12-07T08:00:00'));click(page,'Ma semaine');assert page.locator('button.cal-head').count()==7;assert '7' in page.locator('.today-head').inner_text()
- assert page.evaluate("JSON.parse(localStorage.getItem('journy-v04')).events")==baseline
+ assert page.evaluate("JSON.parse(localStorage.getItem('journy-beta-v091')).events")==baseline
  print('PASS '+BROWSER+' changement de semaine et données intactes',flush=True)
  ctx.close()
  # Spring transition: nonexistent 02:30 is not silently shifted to 03:30.
@@ -80,7 +77,7 @@ with sync_playwright() as p:
  go_time(page,datetime.fromisoformat('2027-03-28T03:15:00+02:00'));no_reminder(page)
  go_time(page,datetime.fromisoformat('2027-03-28T03:45:00+02:00'));expect_reminder(page,'Après le passage à l’été')
  click(page,'＋ Ajouter');page.locator('#draftTitle').fill('Test heure inexistante');click(page,'Continuer');page.locator('input[type=date]').fill('2027-03-28');click(page,'Continuer');page.locator('input[type=time]').fill('02:30');click(page,'Continuer');assert 'Cette heure n’existe pas' in page.locator('.wizard .status').inner_text()
- click(page,'Famille');click(page,'Calendrier');page.locator('.cal-event').filter(has_text='Heure inexistante').click();click(page,'Enregistrer');assert page.locator('#time').evaluate('e=>!e.validity.valid');page.locator('#date').fill('2027-03-29');click(page,'Enregistrer');assert any(e['id']=='spring-gap' and e['date']=='2027-03-29' for e in page.evaluate("JSON.parse(localStorage.getItem('journy-v04')).events"))
+ click(page,'Famille');click(page,'Calendrier');page.locator('.cal-event').filter(has_text='Heure inexistante').click();click(page,'Enregistrer');assert page.locator('#time').evaluate('e=>!e.validity.valid');page.locator('#date').fill('2027-03-29');click(page,'Enregistrer');assert any(e['id']=='spring-gap' and e['date']=='2027-03-29' for e in page.evaluate("JSON.parse(localStorage.getItem('journy-beta-v091')).events"))
  print('PASS '+BROWSER+' heure d’été, horaire inexistant signalé et refusé (senior et famille)',flush=True);ctx.close()
  # Autumn transition: the first occurrence of 02:30 is used; the repeated hour must not duplicate.
  ctx,page=setup(stamp('2027-10-31T01:00:00'),[evt('fall-repeat','2027-10-31','02:30','Heure répétée')])

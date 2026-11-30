@@ -10,7 +10,7 @@ with sync_playwright() as p:
  page.add_init_script("""window.__spoken=[];window.SpeechSynthesisUtterance=function(text){this.text=text};Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{speak(u){window.__spoken.push({text:u.text,volume:u.volume});u.onend?.()},cancel(){}}});""")
  page.goto(URL,wait_until='domcontentloaded');page.locator('header.bar').wait_for()
  def click(n):page.get_by_role('button',name=n,exact=True).click()
- def saved():return page.evaluate("JSON.parse(localStorage.getItem('journy-v04'))")
+ def saved():return page.evaluate("JSON.parse(localStorage.getItem('journy-beta-v091'))")
  def overlay():return page.get_by_role('dialog',name='Rappel de rendez-vous')
  overlay().wait_for(timeout=10000);assert 'Kinésithérapeute' in overlay().inner_text();assert len(page.evaluate('window.__spoken'))==1
  click('J’ai bien compris');page.clock.run_for(3000);assert overlay().count()==0

@@ -1,7 +1,7 @@
 import type { WeatherPlace } from './types';
 export type WeatherReading={temperature:number;code:number;at:number};
 export function validPlace(x:unknown):x is WeatherPlace{if(!x||typeof x!=='object')return false;const p=x as WeatherPlace;return typeof p.name==='string'&&p.name.length>0&&p.name.length<=160&&Number.isFinite(p.latitude)&&Math.abs(p.latitude)<=90&&Number.isFinite(p.longitude)&&Math.abs(p.longitude)<=180}
-const key=(p:WeatherPlace)=>'journy-weather:'+p.latitude+':'+p.longitude;
+const key=(p:WeatherPlace)=>'journy-beta-weather:'+p.latitude+':'+p.longitude;
 function timeoutSignal(ms:number){const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal;}
 const mem=new Map<string,WeatherReading>(), pending=new Map<string,Promise<WeatherReading>>();
 export function cachedWeather(p:WeatherPlace):WeatherReading|null{try{const x=mem.get(key(p))||JSON.parse(localStorage.getItem(key(p))||'null');return x&&Number.isFinite(x.temperature)&&Number.isFinite(x.code)&&Number.isFinite(x.at)?x:null}catch{return null}}
