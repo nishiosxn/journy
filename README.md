@@ -1,3 +1,7 @@
+# Journy V0.9.1 — Bêta isolée
+
+[Correctifs et validation](docs/BETA_V0_9_1.md)
+
 # Journy V0.9 bêta locale
 
 [Plan de validation](docs/BETA_V0_9.md) · [Protocole tablette physique](docs/BETA_TABLETTE.md)
