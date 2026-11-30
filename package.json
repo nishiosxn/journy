@@ -1,11 +1,11 @@
 {
   "name": "journy",
-  "version": "1.0.0-rc.3.3",
+  "version": "1.0.0-rc.3.4",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && node scripts/build-pwa.mjs",
+    "build": "tsc --noEmit && vite build && node scripts/build-natural-voice.mjs && node scripts/build-pwa.mjs",
     "preview": "vite preview",
     "test": "python tests/regression.py"
   },

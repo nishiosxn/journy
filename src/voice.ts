@@ -1,4 +1,5 @@
 import type {Preferences} from './types';
+import {speakNatural,stopNatural} from './natural-voice';
 const numbers=['zéro','une','deux','trois','quatre','cinq','six','sept','huit','neuf','dix','onze','douze','treize','quatorze','quinze','seize','dix-sept','dix-huit','dix-neuf'];
 function number(n:number){if(n<20)return numbers[n];const tens=['','','vingt','trente','quarante','cinquante'];return tens[Math.floor(n/10)]+(n%10===1?' et un':n%10?'-'+numbers[n%10]:'')}
 export function spokenTime(value:string){if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(value))return value;const [h,m]=value.split(':').map(Number);const head=h===0?'minuit':h===12?'midi':(h===21?'vingt et une':number(h))+(h===1?' heure':' heures');return head+(m===0?'':m===30?(h===0||h===12?' et demi':' et demie'):' '+(m===1?'une':number(m)))}
@@ -11,9 +12,13 @@ export function selectedFrenchVoice(p:Preferences,voices=localFrenchVoices()){re
 export function utterance(text:string,p:Preferences,selected=selectedFrenchVoice(p)){const u=new SpeechSynthesisUtterance(text);u.pitch=1; if(selected){u.voice=selected;u.lang=selected.lang}else u.lang='fr-FR';u.rate=p.voiceRate??.9;u.volume=p.volume/100;return u}
 
 let generation=0;
-export function stopVoice(){generation++;try{window.speechSynthesis?.cancel()}catch{}}
+export function stopVoice(){stopNatural();generation++;try{window.speechSynthesis?.cancel()}catch{}}
 export function speakVoice(text:string,p:Preferences,onEnd:()=>void=()=>{},onError:(reason:string)=>void=()=>{},onFallback:(name:string)=>void=()=>{}){
  stopVoice();const token=generation;
+ const native=()=>{if(token!==generation)return; speakNative(text,p,onEnd,onError,onFallback,token)};
+ if(speakNatural(text,p.volume/100,p.voiceRate??.9,onEnd,()=>{onFallback('voix système');native()}))return;native()
+}
+function speakNative(text:string,p:Preferences,onEnd:()=>void,onError:(reason:string)=>void,onFallback:(name:string)=>void,token:number){
  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){onError('Synthèse vocale indisponible sur cet appareil.');return}
  const voices=rankFrenchVoices(localFrenchVoices()),chosen=selectedFrenchVoice(p,voices);
  const candidates:(SpeechSynthesisVoice|undefined)[]=chosen?[chosen,...voices.filter(v=>v.voiceURI!==chosen.voiceURI)]:[undefined];

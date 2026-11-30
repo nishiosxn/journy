@@ -24,7 +24,7 @@ with sync_playwright() as p:
  assert page.locator('.album-picture').inner_text()==''
  assert page.locator('.note-body').is_visible()
  click('Famille');click('Paramètres')
- assert page.get_by_test_id('installed-version').inner_text()=='Journy V1.0 RC3.3'
+ assert page.get_by_test_id('installed-version').inner_text()=='Journy V1.0 RC3.4'
  assert page.locator('.content > section').first.get_attribute('aria-label')=='Version installée'
  assert page.get_by_role('button',name='Vérifier les mises à jour',exact=True).count()==1
  page.screenshot(path=str(ROOT/'tests'/f'rc31-{BROWSER}-settings.png'))

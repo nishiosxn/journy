@@ -1,0 +1,6 @@
+import fs from 'node:fs/promises';import {createHash} from 'node:crypto';
+const dir='dist/natural-voice';const helper=await fs.readFile('experiments/supertonic/helper.js','utf8'),tail=await fs.readFile('experiments/supertonic/worker-tail.js','utf8');
+const worker='/* Adapted from Supertone Inc. MIT; see LICENSE-SUPERTONE-CODE.txt. */\nimportScripts("./voice/ort.min.js");\nort.env.wasm.numThreads=1; ort.env.wasm.wasmPaths="./voice/";\n'+helper.replace(/^import \* as ort from .*$/m,'').replace(/^export /gm,'')+tail;
+await fs.writeFile(dir+'/voice-worker.js',worker);
+const r=await fetch('https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46/LICENSE',{signal:AbortSignal.timeout(60000)});if(!r.ok)throw Error('Model license unavailable');const bytes=Buffer.from(await r.arrayBuffer());if(createHash('sha256').update(bytes).digest('hex')!=='0d944a9110fed9a9602d60e0423a272903e7bd21ab060490774efc77c2275e9f')throw Error('Model license changed');await fs.writeFile(dir+'/MODEL-LICENSE.txt',bytes);
+const pack=JSON.parse(await fs.readFile(dir+'/pack.json','utf8'));console.log('NATURAL_VOICE_DOWNLOAD_BYTES',pack.files.reduce((n,f)=>n+f.bytes,0));
