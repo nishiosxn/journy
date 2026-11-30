@@ -5,10 +5,19 @@ from threading import Thread
 from tempfile import TemporaryDirectory
 from urllib.request import urlopen
 import json
+from time import monotonic,sleep
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'tests'/'companion-results.json'
 results=[]
 def report():OUT.write_text(json.dumps(results,indent=2,ensure_ascii=False))
+def wait_eval(page,expression,timeout=15000):
+ # CSP disallows eval() in the page world. Use Playwright's direct function
+ # evaluation, with polling in the Python runner, not page.wait_for_function.
+ end=monotonic()+timeout/1000
+ while monotonic()<end:
+  if page.evaluate(expression):return
+  sleep(.1)
+ raise AssertionError('Condition not met: '+expression)
 class Handler(SimpleHTTPRequestHandler):
  def __init__(self,*args,**kwargs):super().__init__(*args,directory=str(ROOT/'dist'),**kwargs)
  def end_headers(self):self.send_header('Cache-Control','no-store');super().end_headers()
@@ -41,12 +50,13 @@ with sync_playwright() as p:
     def settings():click('Famille');click('Paramètres')
     settings();page.get_by_label('Rappels automatiques en mode senior').uncheck()
     before=page.evaluate(READ)
-    click('Écouter la voix');page.wait_for_function('window.__spoken.length>0')
+    click('Écouter la voix');wait_eval(page,'()=>window.__spoken.length>0')
     assert not [r for r in requests if '/voice-companion/' in r],requests
     print('PASS '+browser+' default native voice, zero companion downloads',flush=True)
     page.get_by_role('button',name='Installer et activer Piper').click()
     page.get_by_text('Piper installé. La voix système reste disponible.',exact=True).wait_for(timeout=180000)
     assert page.evaluate("localStorage.getItem('journy-voice-companion-enabled-v1')==='on'")
+    page.get_by_role('heading',name='Voix française',exact=True).evaluate("e=>e.scrollIntoView({block:'start'})")
     page.screenshot(path=str(ROOT/'tests'/f'companion-{browser}-settings.png'))
     # Source links are available from the independently usable document.
     for path in ['NOTICE.html','companion-source.tar.gz','PIPER-LICENSE.md','ESPEAK-COPYING','ONNX-LICENSE','ONNX-ThirdPartyNotices.txt','MODEL_CARD','piper-phonemize-5f92f0be450da6d26bf0321f814411b1369f1e49.tar.gz','espeak-ng-ed530aa113046142eb5115cf2fc9157854d0ffe1.zip']:
@@ -56,9 +66,14 @@ with sync_playwright() as p:
     assert real['ok'] and real['wav']=='RIFF' and real['bytes']>44 and real['peak']>100,real
     item['real']=real;report()
     print('PASS '+browser+' actual Piper WAV and separate verified voice cache',flush=True)
-    click('Senior');click('Écouter ma journée');page.wait_for_function('window.__plays.length>0',timeout=20000)
+    click('Senior');click('Écouter ma journée');wait_eval(page,'()=>window.__plays.length>0',20000)
     assert page.evaluate("window.__plays.at(-1).src.startsWith('blob:')")
-    click('Arrêter la lecture');page.wait_for_function('window.__paused>0')
+    playback=page.evaluate("window.__plays.at(-1)")
+    assert abs(playback['volume']-before['prefs']['volume']/100)<.01,playback
+    assert abs(playback['rate']-before['prefs'].get('voiceRate',.9))<.01,playback
+    item['playback_parameters']={'volume':playback['volume'],'rate':playback['rate']}
+    page.screenshot(path=str(ROOT/'tests'/f'companion-{browser}-playing.png'))
+    click('Arrêter la lecture');wait_eval(page,'()=>window.__paused>0')
     assert page.get_by_role('button',name='Écouter ma journée').is_visible()
     print('PASS '+browser+' application audio route and stop (playback mocked; real WAV tested separately)',flush=True)
     after=page.evaluate(READ)
@@ -71,7 +86,7 @@ with sync_playwright() as p:
      with urlopen(url,timeout=2):raise AssertionError('Server still reachable')
     except OSError:pass
     ctx.close();ctx=None;ctx=setup();page=init(ctx);page.goto(url,wait_until='domcontentloaded');page.locator('header.bar').wait_for()
-    click('Écouter ma journée');page.wait_for_function('window.__plays.length>0',timeout=25000)
+    click('Écouter ma journée');wait_eval(page,'()=>window.__plays.length>0',25000)
     click('Arrêter la lecture')
     restart=page.evaluate(REQ,{'action':'synthesize','text':'Bonjour. Il est neuf heures.'})
     assert restart['ok'] and restart['peak']>100,restart
@@ -79,13 +94,14 @@ with sync_playwright() as p:
     print('PASS '+browser+' browser process restarted with server stopped, real Piper WAV and host route',flush=True)
     settings();page.get_by_role('button',name='Supprimer le cache vocal').click()
     page.get_by_text('Cache vocal supprimé. Données familiales conservées.',exact=True).wait_for(timeout=20000)
-    click('Écouter la voix');page.wait_for_function('window.__spoken.length>0')
+    click('Écouter la voix');wait_eval(page,'()=>window.__spoken.length>0')
     assert not page.evaluate("localStorage.getItem('journy-voice-companion-enabled-v1')==='on'")
     assert not page.evaluate("async()=>{const c=await caches.open('journy-voice-companion-pack-v1');return (await c.keys()).some(r=>r.url.endsWith('.onnx'))}")
     # Deliberately retain opt-in but missing pack: verify automatic native fallback.
     page.evaluate("localStorage.setItem('journy-voice-companion-enabled-v1','on');window.__spoken=[]")
-    click('Écouter la voix');page.wait_for_function('window.__spoken.length>0',timeout=20000)
+    click('Écouter la voix');wait_eval(page,'()=>window.__spoken.length>0',20000)
     assert page.evaluate('window.__spoken.length')==1
+    item['fallback_once']=True
     after=page.evaluate(READ)
     for k in ['events','messages','members','photos']:assert after[k]==before[k],k
     assert after['prefs']==before['prefs']
