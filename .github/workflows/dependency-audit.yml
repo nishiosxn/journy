@@ -1,0 +1,26 @@
+name: Journy isolated npm audit remediation
+on:
+  push:
+    branches: ['audit/v0.7.1-deps']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - name: Identify and remediate compatible dependency advisories
+        run: |
+          npm audit --json > /tmp/audit-before.json || true
+          node -e "const a=require('/tmp/audit-before.json');if(!a.metadata)throw Error('audit unavailable');console.log('AUDIT_BEFORE',JSON.stringify(a.vulnerabilities));"
+          npm audit fix --package-lock-only --ignore-scripts --no-fund || true
+          npm audit --json > /tmp/audit-mid.json || true
+          node --input-type=module -e "import fs from 'node:fs';import{execFileSync}from 'node:child_process';const a=JSON.parse(fs.readFileSync('/tmp/audit-mid.json')),p=JSON.parse(fs.readFileSync('package.json'));if(!a.metadata)throw Error('audit unavailable');for(const v of Object.values(a.vulnerabilities)){const f=v.fixAvailable;if(f&&typeof f==='object'&&!f.isSemVerMajor&&p.devDependencies[f.name]&&/^[a-z0-9@/_-]+$/.test(f.name)&&/^\\d+\\.\\d+\\.\\d+$/.test(f.version)){execFileSync('npm',['install','--package-lock-only','--ignore-scripts','--no-fund','--no-audit','--save-dev','--save-exact',f.name+'@'+f.version],{stdio:'inherit'});}}"
+          npm audit --json > /tmp/audit-after.json || true
+          node -e "const a=require('/tmp/audit-after.json');if(!a.metadata)throw Error('audit unavailable');console.log('AUDIT_AFTER',JSON.stringify(a.metadata.vulnerabilities),JSON.stringify(a.vulnerabilities));"
+          node --input-type=module -e "import fs from 'node:fs';for(const [tag,file] of [['PKG','package.json'],['LOCK','package-lock.json']]){const s=Buffer.from(fs.readFileSync(file)).toString('base64');for(let i=0;i<s.length;i+=1000)console.log(tag+'_CHUNK_'+i+':'+s.slice(i,i+1000));}"
