@@ -1,0 +1,6 @@
+import type {Preferences} from './types';
+const numbers=['zéro','une','deux','trois','quatre','cinq','six','sept','huit','neuf','dix','onze','douze','treize','quatorze','quinze','seize','dix-sept','dix-huit','dix-neuf'];
+function number(n:number){if(n<20)return numbers[n];const tens=['','','vingt','trente','quarante','cinquante'];return tens[Math.floor(n/10)]+(n%10===1?' et un':n%10?'-'+numbers[n%10]:'')}
+export function spokenTime(value:string){if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(value))return value;const [h,m]=value.split(':').map(Number);const head=h===0?'minuit':h===12?'midi':number(h)+(h===1?' heure':' heures');return head+(m===0?'':m===30?(h===0||h===12?' et demi':' et demie'):' '+(m===1?'une':number(m)))}
+export function localFrenchVoices(){try{return (window.speechSynthesis?.getVoices?.()||[]).filter(v=>v.localService&&/^fr(?:-|_)/i.test(v.lang))}catch{return []}}
+export function utterance(text:string,p:Preferences){const u=new SpeechSynthesisUtterance(text);const voices=localFrenchVoices();const selected=voices.find(v=>v.voiceURI===p.voiceURI)||voices.find(v=>v.lang==='fr-FR'&&/natural|enhanced|premium|neural/i.test(v.name))||voices.find(v=>v.lang==='fr-FR')||voices[0];if(selected){u.voice=selected;u.lang=selected.lang}else u.lang='fr-FR';u.rate=p.voiceRate??.9;u.volume=p.volume/100;return u}
