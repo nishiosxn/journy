@@ -14,10 +14,18 @@ async function setup(){await navigator.serviceWorker.register(absolute('sw.js'),
 let prepared;function ready(){return prepared??=(setup().catch(e=>{prepared=undefined;throw e}))}
 async function installed(){await ready();const m=await getManifest(),c=await caches.open(KEY);const marker=await c.match(absolute('pack-installed'));if(!marker||await marker.text()!==m.version)return false;for(const f of m.files){if(!await c.match(absolute(f.path)))return false}return true}
 async function digest(bytes){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(x=>x.toString(16).padStart(2,'0')).join('')}
+const upstreamBase='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/';
+const upstreamNames=new Set(['ort.min.js','ort-wasm.wasm','ort-wasm-simd.wasm','ort-wasm-threaded.wasm','ort-wasm-simd-threaded.wasm']);
+function assetSource(f){
+ if(!f.url)return absolute(f.path);
+ const name=f.path.split('/').pop();
+ if(!upstreamNames.has(name)||f.path!=='voice/'+name||f.url!==upstreamBase+name)throw Error('Source de téléchargement non autorisée');
+ return f.url;
+}
 async function install(){
  if(installing)return installing;
  installing=(async()=>{await ready();if(await installed())return {installed:true};const m=await getManifest();const c=await caches.open(KEY);await c.delete(absolute('pack-installed'));
- try{for(const f of m.files){const res=await fetch(absolute(f.path),{cache:'no-store'});if(!res.ok)throw Error('Ressource indisponible : '+f.path);const data=await res.arrayBuffer();if(data.byteLength!==f.bytes||await digest(data)!==f.sha256)throw Error('Intégrité incorrecte : '+f.path);await c.put(absolute(f.path),new Response(data,{headers:{'Content-Type':res.headers.get('Content-Type')||'application/octet-stream'}}))}
+ try{for(const f of m.files){const res=await fetch(assetSource(f),{cache:'no-store',credentials:f.url?'omit':'same-origin',referrerPolicy:'no-referrer',redirect:f.url?'error':'follow',mode:f.url?'cors':'same-origin'});if(!res.ok)throw Error('Ressource indisponible : '+f.path);const data=await res.arrayBuffer();if(data.byteLength!==f.bytes||await digest(data)!==f.sha256)throw Error('Intégrité incorrecte : '+f.path);await c.put(absolute(f.path),new Response(data,{headers:{'Content-Type':f.path.endsWith('.js')?'application/javascript':f.path.endsWith('.wasm')?'application/wasm':res.headers.get('Content-Type')||'application/octet-stream'}}))}
  await c.put(absolute('pack-installed'),new Response(m.version));return {installed:true,bytes:m.files.reduce((n,f)=>n+f.bytes,0)}
  }catch(e){await caches.delete(KEY);throw e}})();
  try{return await installing}finally{installing=null}

@@ -14,7 +14,10 @@ pack_bytes=sum(f['bytes'] for f in pack['files'])
 assert pack_bytes<125_000_000,pack_bytes
 assert not any('.jsep.wasm' in f['path'] for f in pack['files'])
 assert {'voice/ort-wasm.wasm','voice/ort-wasm-simd.wasm','voice/ort-wasm-threaded.wasm','voice/ort-wasm-simd-threaded.wasm'}<={f['path'] for f in pack['files']}
-print('OPTIONAL_PACK_BYTES',pack_bytes,flush=True)
+upstream={f['url'] for f in pack['files'] if 'url' in f}
+assert len(upstream)==5
+assert all(not (ROOT/'dist'/'voice-companion'/f['path']).exists() for f in pack['files'] if 'url' in f)
+print('OPTIONAL_PACK_BYTES',pack_bytes,'DIRECT_URLS',sorted(upstream),flush=True)
 def report():OUT.write_text(json.dumps(results,indent=2,ensure_ascii=False))
 def wait_eval(page,expression,timeout=15000):
  # CSP disallows eval() in the page world. Use Playwright's direct function
@@ -57,15 +60,19 @@ with sync_playwright() as p:
     settings();page.get_by_label('Rappels automatiques en mode senior').uncheck()
     before=page.evaluate(READ)
     click('Écouter la voix');wait_eval(page,'()=>window.__spoken.length>0')
-    assert not [r for r in requests if '/voice-companion/' in r],requests
+    assert not [r for r in requests if '/voice-companion/' in r or r in upstream],requests
     print('PASS '+browser+' default native voice, zero companion downloads',flush=True)
     page.get_by_role('button',name='Installer et activer Piper').click()
     page.get_by_text('Piper installé. La voix système reste disponible.',exact=True).wait_for(timeout=180000)
     assert page.evaluate("localStorage.getItem('journy-voice-companion-enabled-v1')==='on'")
+    assert set(r for r in requests if r.startswith('https://cdn.jsdelivr.net/'))==upstream,requests
+    install_request_count=len([r for r in requests if r in upstream])
+    item['direct_assets']=sorted(upstream)
+    print('PASS '+browser+' real direct CDN installation, SHA-256 verified, no runtime binaries hosted',flush=True)
     page.get_by_role('heading',name='Voix française',exact=True).evaluate("e=>e.scrollIntoView({block:'start'})")
     page.screenshot(path=str(ROOT/'tests'/f'companion-{browser}-settings.png'))
     # Source links are available from the independently usable document.
-    for path in ['NOTICE.html','companion-source.tar.gz','PIPER-LICENSE.md','ESPEAK-COPYING','ONNX-LICENSE','ONNX-ThirdPartyNotices.txt','MODEL_CARD','piper-phonemize-5f92f0be450da6d26bf0321f814411b1369f1e49.tar.gz','espeak-ng-ed530aa113046142eb5115cf2fc9157854d0ffe1.zip']:
+    for path in ['NOTICE.html','companion-source.tar.gz','PIPER-LICENSE.md','ESPEAK-COPYING','ONNX-PROVENANCE.txt','onnx-web-package.json','MODEL_CARD','piper-phonemize-5f92f0be450da6d26bf0321f814411b1369f1e49.tar.gz','espeak-ng-ed530aa113046142eb5115cf2fc9157854d0ffe1.zip']:
      assert ctx.request.head(url+'voice-companion/sources/'+path).ok,path
     assert page.evaluate("""async()=>{const keys=await caches.keys();for(const k of keys.filter(k=>k.startsWith('journy-beta-shell-'))){const c=await caches.open(k);if((await c.keys()).some(r=>r.url.includes('/voice-companion/')))return false}return true}""")
     real=page.evaluate(REQ,{'action':'synthesize','text':'Bonjour. Votre rendez-vous est à midi et demi.'})
@@ -113,6 +120,7 @@ with sync_playwright() as p:
     assert after['prefs']==before['prefs']
     print('PASS '+browser+' cache deletion, automatic fallback, and unchanged family records',flush=True)
     assert not any('.jsep.wasm' in r for r in requests),requests
+    assert len([r for r in requests if r in upstream])==install_request_count,requests
     item['passed']=True
    except Exception as e:
     item['error']=str(e);print('COMPANION_ERROR',browser,str(e),flush=True)
@@ -120,7 +128,7 @@ with sync_playwright() as p:
      try:page.screenshot(path=str(ROOT/'tests'/f'companion-{browser}-failure.png'))
      except:pass
    finally:
-    item['page_errors']=errors;item['external']=[r for r in requests if not r.startswith((url,'blob:','data:')) and 'open-meteo.com' not in r];report()
+    item['page_errors']=errors;item['external']=[r for r in requests if not r.startswith((url,'blob:','data:')) and 'open-meteo.com' not in r and r not in upstream];report()
     if ctx:ctx.close()
     if not stopped:server.shutdown();server.server_close()
 assert all(x.get('passed') and not x['page_errors'] and not x['external'] for x in results),results

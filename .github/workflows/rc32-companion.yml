@@ -1,7 +1,7 @@
 name: Journy optional independent companion integration
 on:
   push:
-    branches: ['work/rc3.2-piper-companion']
+    branches: ['work/rc3.2-voice-direct-install']
 permissions:
   contents: read
 jobs:
@@ -22,7 +22,8 @@ jobs:
         run: |
           ! grep -F 'voice-companion/voice/' dist/sw.js
           test -s dist/voice-companion/sources/companion-source.tar.gz
-          test -s dist/voice-companion/sources/ONNX-ThirdPartyNotices.txt
+          test -s dist/voice-companion/sources/ONNX-PROVENANCE.txt
+          test -z "$(find dist/voice-companion/voice -name 'ort*' -print -quit)"
           test -s dist/voice-companion/sources/PIPER-LICENSE.md
           test -s dist/voice-companion/sources/ESPEAK-COPYING
           test -s dist/voice-companion/sources/MODEL_CARD
@@ -51,6 +52,5 @@ jobs:
             dist/voice-companion/sources/emsdk-commit.txt
             dist/voice-companion/sources/onnx-package-lock.json
             dist/voice-companion/sources/ONNX-PROVENANCE.txt
-            dist/voice-companion/sources/ONNX-ThirdPartyNotices.txt
             dist/voice-companion/sources/REDISTRIBUTION-GATE.txt
             dist/voice-companion/sources/onnx-web-*

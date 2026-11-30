@@ -9,7 +9,7 @@ cp "$ROOT/companion/build-phonemizer-source.sh" "$STAGE/"
 cp "$ROOT/companion/LICENSE.md" "$STAGE/"
 cd "$STAGE"
 npm init -y >/dev/null
-npm install --save-exact --no-audit --no-fund onnxruntime-web@1.18.0
+npm install --ignore-scripts --save-exact --no-audit --no-fund onnxruntime-web@1.18.0
 mkdir -p public/voice public/sources
 bash build-phonemizer-source.sh
 # CPU WASM only. Keep both SIMD and non-SIMD and threaded/non-threaded
@@ -43,34 +43,11 @@ npm view onnxruntime-web@1.18.0 --json > public/sources/onnx-web-registry.json
 githead="$(node -p "require('./public/sources/onnx-web-registry.json').gitHead || ''")"
 revision=v1.18.0
 if [[ "$githead" =~ ^[0-9a-f]{40}$ ]]; then revision="$githead"; fi
-# If the upstream GitHub endpoint is not available, obtain the same version's
-# official Microsoft Python distribution notices as audit evidence only.
-if curl -fsSL --retry 1 --max-time 30 "https://raw.githubusercontent.com/microsoft/onnxruntime/$revision/LICENSE" -o public/sources/ONNX-LICENSE &&
-   curl -fsSL --retry 1 --max-time 30 "https://raw.githubusercontent.com/microsoft/onnxruntime/$revision/ThirdPartyNotices.txt" -o public/sources/ONNX-ThirdPartyNotices.txt; then
-  printf 'Upstream revision %s; review web-specific binary and third-party coverage.\n' "$revision" > public/sources/ONNX-PROVENANCE.txt
-else
-  rm -f public/sources/ONNX-LICENSE public/sources/ONNX-ThirdPartyNotices.txt
-  mkdir -p wheels
-  python -m pip download --only-binary=:all: --no-deps --dest wheels onnxruntime==1.18.0
-  python - <<'PY'
-from pathlib import Path
-import zipfile,hashlib
-wheels=list(Path('wheels').glob('onnxruntime-1.18.0-*.whl'))
-assert len(wheels)==1,wheels
-wheel=wheels[0]; out=Path('public/sources')
-with zipfile.ZipFile(wheel) as z:
-    for label,filename in [('ONNX-LICENSE','license'),('ONNX-ThirdPartyNotices.txt','thirdpartynotices.txt')]:
-        found=[n for n in z.namelist() if n.rsplit('/',1)[-1].lower() in (filename,filename+'.txt')]
-        assert found, (label,z.namelist()[:40])
-        (out/label).write_bytes(z.read(found[0]))
-(out/'ONNX-PROVENANCE.txt').write_text('Audit evidence only: same version official Microsoft PyPI wheel '+wheel.name+' SHA256 '+hashlib.sha256(wheel.read_bytes()).hexdigest()+'. Native-package notices are not proof of complete web-binary notices. Web coverage and distribution rights still require review.\n')
-PY
-fi
-grep -F 'MIT License' public/sources/ONNX-LICENSE
-grep -Fi 'Microsoft Corporation' public/sources/ONNX-LICENSE
-test -s public/sources/ONNX-ThirdPartyNotices.txt
-printf 'REVIEW_REQUIRED: exact web-binary notice coverage and GPL combination still require approval. TEST ONLY; no redistribution.\n' > public/sources/REDISTRIBUTION-GATE.txt
-# Technical builds are allowed in private CI; production packaging remains blocked.
+# The installed npm distribution is used only to compute exact reference hashes.
+# ONNX binaries are fetched directly by the user's browser from the versioned npm CDN;
+# never serve those binaries from Journy. Preserve upstream license metadata and links.
+printf 'ONNX Runtime Web 1.18.0, declared MIT. Reference: https://www.npmjs.com/package/onnxruntime-web/v/1.18.0 . Direct asset delivery: https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ . Exact third-party notice evidence is still incomplete.\n' > public/sources/ONNX-PROVENANCE.txt
+printf 'REVIEW_REQUIRED: direct upstream runtime downloads remove local ONNX binary hosting, not all potential license obligations; GPL separation/source delivery and CDN terms still require review. TEST ONLY; no redistribution.\n' > public/sources/REDISTRIBUTION-GATE.txt
 test "${JOURNY_COMPANION_TEST_ONLY:-0}" = 1 || { echo 'Redistribution review is not complete. Refusing public packaging.' >&2; exit 1; }
 # Corresponding source of the companion, independent from Journy's existing license.
 tar -czf public/sources/companion-source.tar.gz -C "$ROOT" companion
@@ -81,6 +58,15 @@ import hashlib,json
 root=Path('public')
 paths=[root/'voice-worker.js']+sorted((root/'voice').glob('*'))
 files=[dict(path=str(p.relative_to(root)),bytes=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest()) for p in paths]
+remote={'ort.min.js','ort-wasm.wasm','ort-wasm-simd.wasm','ort-wasm-threaded.wasm','ort-wasm-simd-threaded.wasm'}
+for f in files:
+    name=Path(f['path']).name
+    if name in remote:
+        f['url']='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/'+name
+        (root/f['path']).unlink()
+assert sum('url' in f for f in files)==5
+print('UPSTREAM_DIRECT_BYTES',sum(f['bytes'] for f in files if 'url' in f))
+print('HOSTED_VOICE_BYTES',sum(f['bytes'] for f in files if 'url' not in f))
 version=hashlib.sha256(json.dumps(files,sort_keys=True).encode()).hexdigest()
 (root/'pack.json').write_text(json.dumps(dict(version=version,files=files)))
 print('OPTIONAL_VOICE_BYTES',sum(f['bytes'] for f in files), 'FILES', len(files))
