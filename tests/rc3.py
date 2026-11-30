@@ -26,15 +26,16 @@ with sync_playwright() as p:
  click('Photos');page.locator('input[name=photo]').set_input_files([{'name':'Image-'+str(i)+'.png','mimeType':'image/png','buffer':png(i)} for i in range(3)]);click('Ajouter au carnet');page.get_by_text('3 souvenirs ajoutés.',exact=True).wait_for(timeout=45000)
  data=saved();assert len([x for x in data['photos'] if x.get('src')])==3
  assert page.evaluate("localStorage.getItem('journy-beta-v091').startsWith('@journy-indexeddb')")
- click('Senior');note=page.locator('.note-body');album=page.locator('.album-picture');start=note.inner_text();first=album.inner_text()
- page.clock.run_for(31000);assert note.inner_text()!=start;assert album.inner_text()==first
- page.clock.run_for(30000);assert album.inner_text()!=first
- click('Mettre les petits mots en pause');paused=note.inner_text();page.clock.run_for(31000);assert note.inner_text()==paused;click('Reprendre les petits mots')
+ click('Senior');note=page.locator('.note-body');album=page.locator('.album-picture');start=note.inner_text();first=album.locator('img').get_attribute('src')
+ page.clock.run_for(31000);assert note.inner_text()!=start;assert album.locator('img').get_attribute('src')==first
+ page.clock.run_for(30000);assert album.locator('img').get_attribute('src')!=first
+ assert page.locator('.rotating-note button,.rotating-album button').count()==0
+ assert album.locator('span').count()==0
  seen=set()
- for _ in range(5):seen.add(note.inner_text());click('Petit mot suivant')
+ for _ in range(5):seen.add(note.inner_text());page.clock.run_for(30000)
  assert len(seen)==5
- print('PASS '+BROWSER+' import multiple, 5 messages en boucle, albums 60 s et pause',flush=True)
- click('▷ Lire ma journée');spoken=page.evaluate('window.__spoken.at(-1)');assert 'midi' in spoken['text'] and 'zéro zéro' not in spoken['text'] and spoken['voice']=='test-fr'
+ print('PASS '+BROWSER+' import multiple, 5 messages en boucle, albums 60 s sans boutons',flush=True)
+ click('Écouter ma journée');spoken=page.evaluate('window.__spoken.at(-1)');assert 'midi' in spoken['text'] and 'zéro zéro' not in spoken['text'] and spoken['voice']=='test-fr'
  print('PASS '+BROWSER+' synthèse simulée : voix locale sélectionnée et midi sans zéro',flush=True)
  for width,height in [(1280,800),(1024,600),(390,844),(844,390)]:
   page.set_viewport_size({'width':width,'height':height});assert page.evaluate('document.documentElement.scrollHeight<=innerHeight+1');assert page.locator('.weather-card').is_visible();assert page.locator('.nav').evaluate('e=>e.getBoundingClientRect().bottom<=innerHeight+1')

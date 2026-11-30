@@ -113,3 +113,47 @@ html{scrollbar-gutter:auto}body{margin:0}#app{min-width:0}.shell.senior{max-widt
 .version-actions{display:flex;gap:8px;flex-wrap:wrap}
 .version-diagnostics{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
 .album-picture svg{display:block;width:100%;height:100%;object-fit:contain}
+
+/* RC3.2 — home composition and annual birthdays; family header unchanged. */
+.senior .rc32-today{overflow:auto;align-items:stretch}
+.senior .rc32-today .daily-main{overflow:visible;min-height:0}
+.senior .rc32-today .day-list{display:flex;flex-direction:column;flex:1;min-height:0;gap:8px;overflow:auto;overscroll-behavior:contain}
+.senior .rc32-today .events{flex:1 0 auto;min-height:0;gap:clamp(4px,.75vh,9px)}
+.senior .rc32-today .event{flex:1 0 auto;min-height:52px;padding:clamp(5px,1vh,12px) clamp(8px,1.3vw,20px)}
+.senior .rc32-today .event .ename{display:block;overflow:visible;overflow-wrap:anywhere;font-size:clamp(17px,min(2.6vw,4vh),36px)}
+.senior .rc32-today .event .sub{font-size:clamp(12px,min(1.5vw,2.1vh),20px);margin-top:2px}
+.senior .rc32-today .event .time{font-size:clamp(23px,min(3.9vw,6vh),58px)}
+.senior .rc32-today.dense-day .event{min-height:44px;padding:4px 8px;gap:8px}
+.senior .rc32-today.dense-day .event .ename{font-size:clamp(14px,2vw,24px)}
+.senior .rc32-today.dense-day .event .time{font-size:clamp(19px,3vw,32px)}
+.senior .rc32-today.dense-day .event .sub{font-size:clamp(11px,1.2vw,16px)}
+.senior .rc32-today .rotating-note{display:block;flex:none;max-height:none;overflow:visible;background:#f3e5d6;color:#4c352a;border:1px solid #e6d0b8;border-radius:20px;padding:clamp(8px,1.5vw,20px)}
+.senior .rc32-today .rotating-note p{display:block;overflow:visible;white-space:normal;overflow-wrap:anywhere;font-size:clamp(16px,min(2.2vw,3vh),28px);font-weight:650;line-height:1.2;margin:5px 0}
+.note-kicker{display:flex;align-items:center;gap:6px;color:#865d3e;font-weight:650;font-size:clamp(11px,1.2vw,16px)}
+.note-kicker svg{width:20px;height:20px;flex:none}
+.senior .rc32-today .rotating-note small{color:#765238;font-size:clamp(12px,1.3vw,18px)}
+body[data-theme=dark] .senior .rc32-today .rotating-note{background:#45352a;color:#fff4e7;border-color:#765b49}
+body[data-theme=dark] .note-kicker,body[data-theme=dark] .senior .rc32-today .rotating-note small{color:#eac6a7}
+body[data-theme=high] .senior .rc32-today .rotating-note{background:#fff4d8;color:#000;border:2px solid #222}
+.senior .rc32-today .daily-heading{flex-wrap:wrap;gap:6px}
+.senior .rc32-today .daily-heading h1{flex:1;min-width:0;font-size:clamp(22px,min(3.5vw,5.5vh),52px)}
+.senior .rc32-today .audio-day{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#245c4b;color:#fff;border:1px solid #245c4b;border-radius:18px;padding:8px 14px;min-height:48px;font-size:clamp(13px,1.4vw,20px);flex:none}
+.audio-day svg,.tomorrow-strip .read-button svg{width:24px;height:24px;flex:none}
+.audio-day.is-playing svg{animation:voice-breathe 1s ease-in-out infinite alternate}
+@keyframes voice-breathe{to{opacity:.55;transform:scale(.88)}}
+@media(prefers-reduced-motion:reduce){.audio-day.is-playing svg{animation:none}}
+.senior .rc32-today .tomorrow-strip{flex:none;display:flex;gap:6px;background:var(--soft);border-radius:14px;padding:4px}
+.senior .rc32-today .tomorrow-toggle,.senior .rc32-today .tomorrow-strip .read-button{min-height:44px;font-size:clamp(13px,1.5vw,20px);font-weight:700}
+.senior .rc32-today .tomorrow-strip .read-button{display:flex;align-items:center;gap:5px}
+.senior .rc32-today .rotating-album{display:flex;flex:0 1 auto;max-height:none;width:100%;min-height:0;background:transparent;overflow:visible;border-radius:16px}
+.senior .rc32-today .album-picture{display:flex;align-items:center;justify-content:center;width:100%;flex:0 1 auto;min-height:0;overflow:visible}
+.senior .rc32-today .album-picture img,.senior .rc32-today .album-picture svg{display:block;width:100%;height:auto;max-height:100%;object-fit:contain;border-radius:16px;flex:none}
+.senior .rc32-today aside.panel{justify-content:flex-start;overflow:auto}
+.senior .rc32-today aside:has(.rotating-album) .weather-card{flex:none;min-height:64px;max-height:none;height:clamp(76px,15vh,150px)}
+.birthday-card{display:flex;align-items:center;gap:10px;text-align:left;background:#f4e3ba;color:#513c16;border:1px solid #d5b87d;padding:8px 12px;border-radius:14px;min-height:44px;flex:none;font-size:clamp(15px,2vw,25px)}
+.birthday-card.birthday-today{background:#f4d9a8}.birthday-card svg{width:26px;height:26px;flex:none}
+.birthday-editor{max-width:min(94vw,620px);max-height:92dvh;overflow:auto}.birthday-editor form{display:grid;gap:12px}.birthday-editor .actions{margin-top:0}.birthday-editor input{min-height:48px}
+.week-birthdays{display:flex;gap:6px;flex:none;flex-wrap:wrap;max-height:76px;overflow:auto}.week-birthdays button,.birthday-add{background:#f4e3ba;color:#513c16;border-color:#d5b87d}.week-birthdays button{padding:5px 9px;min-height:32px;font-size:clamp(12px,1.2vw,17px)}
+.tablet-week .weekhead .actions{flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:650px){.senior .rc32-today{grid-template-rows:auto minmax(0,1fr)}.senior .rc32-today aside.panel{grid-template-rows:auto auto auto;overflow:visible;grid-template-columns:1fr 1fr}.senior .rc32-today .rotating-album{grid-column:1/-1}.senior .rc32-today .album-picture img,.senior .rc32-today .album-picture svg{max-height:clamp(72px,15vh,150px)}.senior .rc32-today .daily-heading h1{font-size:clamp(20px,5.5vw,34px)}.senior .rc32-today .audio-day{min-height:44px;padding:5px 8px;font-size:12px}.senior .rc32-today .event{grid-template-columns:70px minmax(0,1fr);gap:6px}.senior .rc32-today .tomorrow-strip .read-button span{display:none}.senior .rc32-today .rotating-note{padding:7px 10px}}
+@media(max-height:500px) and (orientation:landscape){.senior .rc32-today aside.panel{overflow:auto}.senior .rc32-today .rotating-note{padding:5px 9px}.senior .rc32-today .rotating-note p{font-size:14px;margin:2px 0}.note-kicker svg{width:14px;height:14px}.senior .rc32-today .rotating-note small{font-size:11px}.senior .rc32-today .audio-day{padding:4px 8px;min-height:44px;font-size:12px}.senior .rc32-today .event{min-height:44px;padding:4px 6px}.senior .rc32-today .event .ename{font-size:15px}.senior .rc32-today .event .time{font-size:22px}.senior .rc32-today .tomorrow-toggle{font-size:13px}.senior .rc32-today .album-picture img,.senior .rc32-today .album-picture svg{max-height:100px}}

@@ -27,8 +27,8 @@ with sync_playwright() as p:
  print('PASS '+BROWSER+' sélection tactile portrait et créneau accessible',flush=True)
  click('Aujourd’hui')
  page.evaluate("""()=>{const d=JSON.parse(localStorage.getItem('journy-beta-v091'));d.prefs.automatic=false;for(let i=0;i<5;i++)d.events.push({id:'extra-'+i,title:'Rendez-vous supplémentaire '+i,date:'2026-11-30',time:'21:0'+i,cat:'Autre',author:'Test',duration:30,reminder:false});localStorage.setItem('journy-beta-v091',JSON.stringify(d))}""")
- page.reload(wait_until='domcontentloaded');page.locator('header.bar').wait_for();fits();seen=page.locator('.events').inner_text();page.get_by_role('button',name='Rendez-vous suivants').tap();fits();seen+=page.locator('.events').inner_text();page.get_by_role('button',name='Rendez-vous suivants').tap();fits();seen+=page.locator('.events').inner_text();assert all('Rendez-vous supplémentaire '+str(i) in seen for i in range(5))
- print('PASS '+BROWSER+' pagination des rendez-vous nombreux sans défilement',flush=True)
+ page.reload(wait_until='domcontentloaded');page.locator('header.bar').wait_for();fits();seen=page.locator('.events').inner_text();assert page.get_by_role('button',name='Rendez-vous suivants').count()==0;assert all('Rendez-vous supplémentaire '+str(i) in seen for i in range(5))
+ print('PASS '+BROWSER+' tous les rendez-vous sur une page, sans pagination',flush=True)
  # The whole guided form must stay reachable on short landscape and portrait.
  for width,height in [(844,390),(568,320),(390,844)]:
   page.set_viewport_size({'width':width,'height':height});click('Aujourd’hui');click('＋ Ajouter')

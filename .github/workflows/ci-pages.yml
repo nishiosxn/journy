@@ -1,7 +1,7 @@
 name: Journy CI and Pages
 on:
   push:
-    branches: [main, 'work/v1.0-rc3', 'work/rc3.1-display-fixes']
+    branches: [main, 'work/v1.0-rc3', 'work/rc3.1-display-fixes', 'work/rc3.2-home-birthdays']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -38,6 +38,8 @@ jobs:
           npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/journy-preview.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
           failed=0
+          JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/rc32.py || failed=1
+          JOURNY_TEST_URL=http://127.0.0.1:4173/ JOURNY_BROWSER=webkit python tests/rc32.py || failed=1
           JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/rc31.py || failed=1
           JOURNY_TEST_URL=http://127.0.0.1:4173/ JOURNY_BROWSER=webkit python tests/rc31.py || failed=1
           JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/rc3.py || failed=1
@@ -74,6 +76,7 @@ jobs:
             tests/family-*.png
             tests/rc3-*.png
             tests/rc31-*.png
+            tests/rc32-*.png
       - uses: actions/upload-artifact@v4
         if: github.ref == 'refs/heads/work/v1.0-rc3'
         with:

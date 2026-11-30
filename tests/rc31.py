@@ -21,10 +21,10 @@ with sync_playwright() as p:
  print('PASS '+BROWSER+' en-tête Senior/Famille stable sur cinq formats',flush=True)
  page.set_viewport_size({'width':1280,'height':800})
  assert page.locator('.album-picture svg').is_visible()
- assert 'Illustration' in page.locator('.album-picture').inner_text()
+ assert page.locator('.album-picture').inner_text()==''
  assert page.locator('.note-body').is_visible()
  click('Famille');click('Paramètres')
- assert page.get_by_test_id('installed-version').inner_text()=='Journy V1.0 RC3.1'
+ assert page.get_by_test_id('installed-version').inner_text()=='Journy V1.0 RC3.2'
  assert page.locator('.content > section').first.get_attribute('aria-label')=='Version installée'
  assert page.get_by_role('button',name='Vérifier les mises à jour',exact=True).count()==1
  page.screenshot(path=str(ROOT/'tests'/f'rc31-{BROWSER}-settings.png'))
