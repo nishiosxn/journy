@@ -3,10 +3,18 @@ export type DueReminder={event:CalendarEvent;lead:number;key:string;due:number};
 export const defaultReminders={automatic:true,leadTimes:[60,15],quietEnabled:true,quietStart:'22:00',quietEnd:'07:00',volume:80};
 export const leadOptions=[5,10,15,30,60,120];
 export function quietAt(date:Date,p:Preferences){if(!p.quietEnabled)return false;const m=date.getHours()*60+date.getMinutes();const toMinutes=(s:string)=>{const [h,min]=s.split(':').map(Number);return h*60+min;};const start=toMinutes(p.quietStart),end=toMinutes(p.quietEnd);return start===end?true:start<end?m>=start&&m<end:m>=start||m<end;}
+// Civil time in the tablet's configured timezone. Reject nonexistent spring-forward
+// times; during the autumn overlap the earlier occurrence is selected by Date.
+export function appointmentTime(date:string,time:string):number|null{
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))return null;
+ const d=new Date(date+'T'+time);
+ if(!Number.isFinite(d.getTime())||localDate(d)!==date||String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')!==time)return null;
+ return d.getTime();
+}
 export function dueReminders(events:CalendarEvent[],p:Preferences,now:Date):DueReminder[]{
  if(!p.automatic)return [];
  const out:DueReminder[]=[];
- for(const event of events){if(!event.reminder)continue;const at=new Date(event.date+'T'+event.time).getTime();if(!Number.isFinite(at)||at<=now.getTime())continue;
+ for(const event of events){if(!event.reminder)continue;const at=appointmentTime(event.date,event.time);if(at===null||at<=now.getTime())continue;
  const leads=[...new Set((p.leadTimes||defaultReminders.leadTimes))].filter(x=>leadOptions.includes(x));
  for(const lead of leads){const due=at-lead*60000;const age=now.getTime()-due;if(age>=0&&age<5*60000)out.push({event,lead,due,key:JSON.stringify([event.id,event.date,event.time,lead])});}
  }

@@ -10,7 +10,7 @@ with sync_playwright() as p:
  page.route('https://api.open-meteo.com/**',lambda r:r.fulfill(json={'current':{'temperature_2m':12.6,'weather_code':2}}))
  page.goto(URL,wait_until='domcontentloaded');page.locator('header.bar').wait_for()
  def click(n):page.get_by_role('button',name=n,exact=True).click()
- def saved():return page.evaluate("JSON.parse(localStorage.getItem('journy-v04'))")
+ def saved():return page.evaluate("JSON.parse(localStorage.getItem('journy-beta-v091'))")
  click('Famille');click('Paramètres');page.get_by_label('Rechercher une ville').fill('Toulouse');click('Rechercher');click('Toulouse, France');click('Senior');page.locator('.weather').get_by_text('13 °C').wait_for();assert 'Open-Meteo' in page.locator('.weather').inner_text()
  page.route('https://api.open-meteo.com/**',lambda r:r.abort());page.reload(wait_until='domcontentloaded');page.locator('.weather').get_by_text('13 °C').wait_for()
  print('PASS Météo, choix de ville, attribution et cache (API simulée)',flush=True)

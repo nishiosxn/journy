@@ -45,6 +45,6 @@ with sync_playwright() as p:
  assert not errors,errors
  ctx.close()
  # Corruption: preserve the original bytes instead of silently seeding demo data.
- ctx=browser.new_context();page=ctx.new_page();page.add_init_script("localStorage.setItem('journy-v04','{invalid')");page.goto(URL,wait_until='domcontentloaded');page.get_by_text('Journy ne peut pas lire les données locales.',exact=True).wait_for();assert page.evaluate("localStorage.getItem('journy-v04')")=='{invalid';ctx.close()
+ ctx=browser.new_context();page=ctx.new_page();page.add_init_script("localStorage.setItem('journy-beta-v091','{invalid')");page.goto(URL,wait_until='domcontentloaded');page.get_by_text('Journy ne peut pas lire les données locales.',exact=True).wait_for();assert page.evaluate("localStorage.getItem('journy-beta-v091')")=='{invalid';ctx.close()
  print('PASS '+BROWSER+' stockage corrompu non écrasé',flush=True)
  browser.close()

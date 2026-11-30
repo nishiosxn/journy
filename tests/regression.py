@@ -8,7 +8,7 @@ results=[]
 # Browser policy blocks navigations to file:// and local HTTP; use an in-memory Storage substitute.
 def load(page, saved=None):
  if BASE_URL:
-  page.goto(BASE_URL,wait_until='domcontentloaded');page.locator('header.bar').wait_for();page.evaluate("(saved)=>{const current=JSON.parse(localStorage.getItem('journy-v04'));localStorage.clear();const d=saved['journy-v04']?JSON.parse(saved['journy-v04']):current;if(d){d.prefs.automatic=false;localStorage.setItem('journy-v04',JSON.stringify(d));}}",saved or {});page.reload(wait_until='domcontentloaded');page.locator('header.bar').wait_for();return
+  page.goto(BASE_URL,wait_until='domcontentloaded');page.locator('header.bar').wait_for();page.evaluate("(saved)=>{const current=JSON.parse(localStorage.getItem('journy-beta-v091'));localStorage.clear();const d=saved['journy-beta-v091']?JSON.parse(saved['journy-beta-v091']):current;if(d){d.prefs.automatic=false;localStorage.setItem('journy-beta-v091',JSON.stringify(d));}}",saved or {});page.reload(wait_until='domcontentloaded');page.locator('header.bar').wait_for();return
  mock="<script>window.__storage="+json.dumps(saved or {})+";Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>window.__storage[k]??null,setItem:(k,v)=>{window.__storage[k]=String(v)},removeItem:k=>{delete window.__storage[k]}}});</script>"
  page.set_content(HTML.replace('<main id="app"></main>','<main id="app"></main>'+mock),wait_until='domcontentloaded')
 with sync_playwright() as p:
@@ -21,16 +21,16 @@ with sync_playwright() as p:
  def check(name,fn):
   try: fn();results.append({'test':name,'ok':True});print('PASS',name,flush=True)
   except Exception as e: results.append({'test':name,'ok':False,'error':str(e)});print('FAIL',name,str(e)[:300],flush=True)
- def state():return page.evaluate("JSON.parse(localStorage.getItem('journy-v04'))")
+ def state():return page.evaluate("JSON.parse(localStorage.getItem('journy-beta-v091'))")
  def default_size():
   assert state()['prefs']['scale']=='1.15';assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--size').trim()")=='1.15';assert page.locator('.nav button:not(.active)').evaluate_all("els=>els.every(e=>getComputedStyle(e).borderTopWidth==='1px'&&getComputedStyle(e).borderTopStyle==='solid')")
  check('Taille Grande par défaut et contours de navigation',default_size)
  def migrate_size():
   old=state();old['prefs']['scale']='1';old['prefs'].pop('largeDefaultApplied',None)
-  qc=b.new_context();q=qc.new_page();q.on('pageerror',lambda e:errs.append(str(e)));load(q,{'journy-v04':json.dumps(old)})
-  read=lambda p:p.evaluate("JSON.parse(localStorage.getItem('journy-v04'))")
+  qc=b.new_context();q=qc.new_page();q.on('pageerror',lambda e:errs.append(str(e)));load(q,{'journy-beta-v091':json.dumps(old)})
+  read=lambda p:p.evaluate("JSON.parse(localStorage.getItem('journy-beta-v091'))")
   assert read(q)['prefs']['scale']=='1.15';q.get_by_role('button',name='Famille',exact=True).click();q.get_by_role('button',name='Paramètres',exact=True).click();q.get_by_label('Taille du texte').select_option('1');saved=read(q);assert saved['prefs']['scale']=='1';qc.close()
-  qc=b.new_context();q=qc.new_page();q.on('pageerror',lambda e:errs.append(str(e)));load(q,{'journy-v04':json.dumps(saved)});assert read(q)['prefs']['scale']=='1';qc.close()
+  qc=b.new_context();q=qc.new_page();q.on('pageerror',lambda e:errs.append(str(e)));load(q,{'journy-beta-v091':json.dumps(saved)});assert read(q)['prefs']['scale']=='1';qc.close()
  check('Migration Grande et choix explicite conservé',migrate_size)
  def calendar():
   click('Ma semaine');assert page.locator('button.cal-head').count()==7; assert page.locator('.cal-event').count()>=3; assert float(page.locator('.cal-event').first.evaluate("e=>parseFloat(e.style.top)"))>=0;assert page.locator('.calendar-grid').evaluate("e=>parseFloat(getComputedStyle(e).getPropertyValue('--hour'))")>0
@@ -45,7 +45,7 @@ with sync_playwright() as p:
   click('Famille');click('Petits mots');page.locator('textarea').fill('Un message de régression fictif');click('Envoyer le petit mot');assert state()['messages'][-1]['text']=='Un message de régression fictif';click('Senior');assert page.locator('.family-note').inner_text().find('Un message de régression fictif')>=0;assert state()['messages'][-1]['text']=='Un message de régression fictif'
  check('Petit mot et enregistrement local simulé',message)
  def souvenir():
-  click('Famille');click('Photos');page.locator('input[name=caption]').fill('Souvenir fictif de test');page.locator('input[name=names]').fill('Lina');click('Ajouter au carnet');assert state()['photos'][-1]['names']=='Lina';assert 'Souvenir fictif de test' in page.locator('.gallery').inner_text()
+  click('Famille');click('Photos');page.locator('input[name=caption]').fill('Souvenir fictif de test');page.locator('input[name=names]').fill('Lina');click('Ajouter au carnet');page.locator('.gallery').get_by_text('Souvenir fictif de test',exact=False).wait_for();assert state()['photos'][-1]['names']=='Lina';assert 'Souvenir fictif de test' in page.locator('.gallery').inner_text()
  check('Ajout de souvenir et prénoms',souvenir)
  def settings():
   click('Paramètres');page.get_by_label('Ambiance de l’accueil').select_option('ocean');assert state()['prefs']['palette']=='ocean';page.get_by_label('Mode d’affichage').select_option('dark');assert page.locator('body').get_attribute('data-theme')=='dark';page.get_by_label('Petits mots de la famille').uncheck();assert not state()['prefs']['messages'];click('Aperçu senior du soir (simulation)');assert page.locator('.tomorrow-strip').count()==1;assert page.locator('.family-note').count()==0

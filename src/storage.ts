@@ -1,6 +1,6 @@
 import type { JournyData } from './types';
-const KEY='journy-v04';
-const DB='journy-local';
+const KEY='journy-beta-v091';
+const DB='journy-beta-local';
 let dbPromise:Promise<IDBDatabase>|undefined;
 let queue:Promise<boolean>=Promise.resolve(true);
 let storageError='';let writeRevision=0;
@@ -57,8 +57,8 @@ export async function claimReminder(key:string):Promise<boolean>{
   const tx=db.transaction('snapshots','readwrite'),store=tx.objectStore('snapshots'),k='reminder:'+key;let claimed=false;const r=store.get(k);r.onsuccess=()=>{if(r.result===undefined){store.put(Date.now(),k);claimed=true;}};
   tx.oncomplete=()=>resolve(claimed);tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error);
  });}catch{
-  try{const k='journy-reminder:'+key;if(localStorage.getItem(k))return false;localStorage.setItem(k,'1');return true;}catch{return false;}
+  try{const k='journy-beta-reminder:'+key;if(localStorage.getItem(k))return false;localStorage.setItem(k,'1');return true;}catch{return false;}
  }
 }
 
-export async function releaseReminder(key:string):Promise<void>{try{const db=await openDB();await new Promise<void>((resolve,reject)=>{const tx=db.transaction('snapshots','readwrite');tx.objectStore('snapshots').delete('reminder:'+key);tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error);});}catch{}try{localStorage.removeItem('journy-reminder:'+key)}catch{}}
+export async function releaseReminder(key:string):Promise<void>{try{const db=await openDB();await new Promise<void>((resolve,reject)=>{const tx=db.transaction('snapshots','readwrite');tx.objectStore('snapshots').delete('reminder:'+key);tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error);});}catch{}try{localStorage.removeItem('journy-beta-reminder:'+key)}catch{}}

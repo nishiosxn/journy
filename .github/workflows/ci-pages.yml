@@ -1,7 +1,7 @@
 name: Journy CI and Pages
 on:
   push:
-    branches: [main, 'work/v0.7.1']
+    branches: [main, 'work/v0.9.1']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -10,7 +10,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,18 +31,24 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install playwright==1.51.0
+      - run: pip install playwright==1.65.2
       - run: python -m playwright install --with-deps chromium webkit
       - name: Test production build
         run: |
           npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/journy-preview.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
-          JOURNY_TEST_URL=http://127.0.0.1:4173/ npm test
-          JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/pwa.py
-          JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/reminders.py
-          JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/quality.py
-          JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/audit.py
-          JOURNY_TEST_URL=http://127.0.0.1:4173/ JOURNY_BROWSER=webkit python tests/audit.py
+          failed=0
+          JOURNY_TEST_URL=http://127.0.0.1:4173/ npm test || failed=1
+          JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/pwa.py || failed=1
+          JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/reminders.py || failed=1
+          JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/quality.py || failed=1
+          JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/audit.py || failed=1
+          JOURNY_TEST_URL=http://127.0.0.1:4173/ JOURNY_BROWSER=webkit python tests/audit.py || failed=1
+          JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/beta.py || failed=1
+          JOURNY_TEST_URL=http://127.0.0.1:4173/ JOURNY_BROWSER=webkit python tests/beta.py || failed=1
+          JOURNY_BROWSER=chromium python tests/origin_outage.py || failed=1
+          JOURNY_BROWSER=webkit python tests/origin_outage.py || failed=1
+          exit "$failed"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -51,6 +57,12 @@ jobs:
             tests/results.json
             tests/audit-*.json
             tests/audit-*.png
+            tests/beta-*.png
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/work/v0.9.1'
+        with:
+          name: journy-beta-build
+          path: dist
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
@@ -83,7 +95,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install playwright==1.51.0
+      - run: pip install playwright==1.65.2
       - run: python -m playwright install --with-deps chromium
       - name: Test live Pages deployment
         run: |

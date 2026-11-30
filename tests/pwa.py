@@ -26,20 +26,22 @@ with sync_playwright() as p:
   assert size==[int(icon['sizes'].split('x')[0])]*2
  apple=page.evaluate("async()=>{const i=new Image();i.src=document.querySelector('link[rel=apple-touch-icon]').href;await i.decode();return [i.naturalWidth,i.naturalHeight]}");assert apple==[180,180]
  print('PASS Manifest, icônes PNG, Apple Touch et contrôle service worker',flush=True)
+ # Stable-channel sentinels in this disposable browser, never real family data.
+ page.evaluate("""async()=>{localStorage.setItem('journy-v04','stable-sentinel');localStorage.setItem('journy-wake','stable-wake');localStorage.setItem('journy-reminder:test','stable-reminder');localStorage.setItem('journy-weather:test','stable-weather');await new Promise((ok,fail)=>{const r=indexedDB.open('journy-local',1);r.onupgradeneeded=()=>r.result.createObjectStore('snapshots');r.onsuccess=()=>{const db=r.result;const tx=db.transaction('snapshots','readwrite');tx.objectStore('snapshots').put('stable-db','current');tx.oncomplete=()=>{db.close();ok()};tx.onerror=()=>fail(tx.error)};r.onerror=()=>fail(r.error)});const cache=await caches.open('journy-shell-stable-sentinel');await cache.put(new URL('stable-sentinel',location.href),new Response('stable-cache'));}""")
  page.get_by_role('button',name='Famille',exact=True).click();page.get_by_role('button',name='Petits mots',exact=True).click()
  page.locator('textarea').fill('Test hors connexion fictif');page.get_by_role('button',name='Envoyer le petit mot',exact=True).click()
- wait_eval(page,"""async()=>await new Promise((resolve,reject)=>{const r=indexedDB.open('journy-local',1);r.onsuccess=()=>{const db=r.result;const q=db.transaction('snapshots').objectStore('snapshots').get('current');q.onsuccess=()=>{resolve(q.result?.messages.some(m=>m.text==='Test hors connexion fictif'));db.close()};q.onerror=()=>reject(q.error)};r.onerror=()=>reject(r.error)})""")
- page.evaluate("localStorage.removeItem('journy-v04')")
+ wait_eval(page,"""async()=>await new Promise((resolve,reject)=>{const r=indexedDB.open('journy-beta-local',1);r.onsuccess=()=>{const db=r.result;const q=db.transaction('snapshots').objectStore('snapshots').get('current');q.onsuccess=()=>{resolve(q.result?.messages.some(m=>m.text==='Test hors connexion fictif'));db.close()};q.onerror=()=>reject(q.error)};r.onerror=()=>reject(r.error)})""")
+ page.evaluate("localStorage.removeItem('journy-beta-v091')")
  ctx.set_offline(True);page.reload(wait_until='domcontentloaded');page.locator('header.bar').wait_for()
  assert 'Test hors connexion fictif' in page.locator('.family-note').inner_text()
  page.get_by_role('button',name='Ma semaine',exact=True).click();assert page.locator('button.cal-head').count()==7
  print('PASS Restauration IndexedDB et calendrier après rechargement hors ligne',flush=True)
  page.get_by_role('button',name='Famille',exact=True).click();page.get_by_role('button',name='Paramètres',exact=True).click()
  assert page.get_by_label('Maintenir l’écran allumé en mode senior').is_checked()
- page.get_by_label('Maintenir l’écran allumé en mode senior').uncheck();assert page.evaluate("localStorage.getItem('journy-wake')")=='off'
+ page.get_by_label('Maintenir l’écran allumé en mode senior').uncheck();assert page.evaluate("localStorage.getItem('journy-beta-wake')")=='off'
  print('PASS Préférence maintien écran',flush=True)
  page.get_by_role('button',name='Petits mots',exact=True).click();page.locator('textarea').fill('Ajout hors ligne fictif');page.get_by_role('button',name='Envoyer le petit mot',exact=True).click()
- wait_eval(page,"()=>JSON.parse(localStorage.getItem('journy-v04')).messages.some(m=>m.text==='Ajout hors ligne fictif')")
+ wait_eval(page,"()=>JSON.parse(localStorage.getItem('journy-beta-v091')).messages.some(m=>m.text==='Ajout hors ligne fictif')")
  page.reload(wait_until='domcontentloaded');page.locator('header.bar').wait_for();assert 'Ajout hors ligne fictif' in page.locator('.family-note').inner_text()
  print('PASS Écriture locale et rechargement hors connexion',flush=True)
  ctx.set_offline(False)
@@ -47,15 +49,17 @@ with sync_playwright() as p:
   # Simulate a new build on the isolated preview server; never alter public files.
   sw=Path(__file__).resolve().parents[1]/'dist'/'sw.js';original=sw.read_text()
   try:
-   changed=re.sub(r"journy-shell-[0-9a-f]{20}", 'journy-shell-update-test', original,count=1);assert changed!=original
+   changed=re.sub(r"journy-beta-shell-[0-9a-f]{20}", 'journy-beta-shell-update-test', original,count=1);assert changed!=original
    sw.write_text(changed+chr(10)+'// simulated next build'+chr(10))
    page.evaluate("async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update()}")
    wait_eval(page,"async()=>!!(await navigator.serviceWorker.getRegistration()).waiting",timeout=30000)
    button=page.get_by_role('button',name='Mettre à jour',exact=True);button.wait_for(timeout=15000)
    with page.expect_navigation(wait_until='domcontentloaded',timeout=30000):button.click()
    page.locator('header.bar').wait_for();assert 'Ajout hors ligne fictif' in page.locator('.family-note').inner_text()
-   wait_eval(page,"async()=> (await caches.keys()).includes('journy-shell-update-test')")
+   wait_eval(page,"async()=> (await caches.keys()).includes('journy-beta-shell-update-test')")
    print('PASS Mise à jour du service worker, redémarrage et conservation des données',flush=True)
   finally:sw.write_text(original)
+ assert page.evaluate("""async()=>{const pairs={'journy-v04':'stable-sentinel','journy-wake':'stable-wake','journy-reminder:test':'stable-reminder','journy-weather:test':'stable-weather'};if(!Object.entries(pairs).every(([k,v])=>localStorage.getItem(k)===v))return false;const dbValue=await new Promise((ok,fail)=>{const r=indexedDB.open('journy-local',1);r.onsuccess=()=>{const db=r.result;const q=db.transaction('snapshots').objectStore('snapshots').get('current');q.onsuccess=()=>{db.close();ok(q.result)};q.onerror=()=>fail(q.error)};r.onerror=()=>fail(r.error)});const cache=await caches.open('journy-shell-stable-sentinel');const res=await cache.match(new URL('stable-sentinel',location.href));return dbValue==='stable-db'&&!!res&&await res.text()==='stable-cache';}""")
+ print('PASS Isolation bêta : données, préférences, rappels, IndexedDB et cache stables intacts',flush=True)
  assert not errors,errors
  ctx.close();b.close()
