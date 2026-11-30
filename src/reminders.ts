@@ -1,5 +1,5 @@
 import type { CalendarEvent, Preferences } from './types';
-export type DueReminder={event:CalendarEvent;lead:number;key:string;due:number};
+export type DueReminder={birthday?:boolean;event:CalendarEvent;lead:number;key:string;due:number};
 export const defaultReminders={automatic:true,leadTimes:[60,15],quietEnabled:true,quietStart:'22:00',quietEnd:'07:00',volume:80};
 export const leadOptions=[5,10,15,30,60,120];
 export function quietAt(date:Date,p:Preferences){if(!p.quietEnabled)return false;const m=date.getHours()*60+date.getMinutes();const toMinutes=(s:string)=>{const [h,min]=s.split(':').map(Number);return h*60+min;};const start=toMinutes(p.quietStart),end=toMinutes(p.quietEnd);return start===end?true:start<end?m>=start&&m<end:m>=start||m<end;}
