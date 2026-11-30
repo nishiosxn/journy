@@ -7,7 +7,7 @@ let state:PwaState={online:navigator.onLine,ready:false,update:false,installable
 const listeners=new Set<()=>void>();const set=(patch:Partial<PwaState>)=>{state={...state,...patch};listeners.forEach(fn=>fn());};
 export const subscribe=(fn:()=>void)=>{listeners.add(fn);return()=>{listeners.delete(fn)}};
 export const snapshot=()=>state;
-let registration:ServiceWorkerRegistration|undefined,installEvent:InstallEvent|undefined,wake:Wake|undefined,senior=true,requesting=false,applyRequested=false,started=false;
+let registration:ServiceWorkerRegistration|undefined,installEvent:InstallEvent|undefined,wake:Wake|undefined,senior=true,requesting=false,applyRequested=false,started=false,applying=false;let checking:Promise<void>|undefined,lastCheck=0;
 async function syncWake(){
   const wanted=senior&&state.wakeEnabled&&state.wakeSupported&&document.visibilityState==='visible';
   if(!wanted){if(wake&&!wake.released)await wake.release().catch(()=>{});wake=undefined;set({wakeActive:false});return;}
@@ -17,15 +17,29 @@ async function syncWake(){
 export function setSeniorMode(value:boolean){if(senior!==value){senior=value;void syncWake();}}
 export function setWakeEnabled(value:boolean){try{localStorage.setItem('journy-beta-wake',value?'on':'off');}catch{}set({wakeEnabled:value});void syncWake();}
 export async function installApp(){if(!installEvent){set({message:'Utilisez le menu du navigateur : Ajouter à l’écran d’accueil.'});return;}try{await installEvent.prompt();await installEvent.userChoice;}catch{}finally{installEvent=undefined;set({installable:false});}}
-export async function checkUpdate(){if(!navigator.onLine){set({message:'Vérification indisponible hors connexion.'});return;}try{await registration?.update();set({message:registration?.waiting?'Une mise à jour est prête.':'Vérification terminée.'});}catch{set({message:'Vérification indisponible hors connexion.'});}}
-export async function applyUpdate(){if(!registration?.waiting)return;const ok=await flushStorage();if(!ok){set({message:'Sauvegarde impossible. Mise à jour reportée.'});return;}applyRequested=true;registration.waiting.postMessage({type:'SKIP_WAITING'});}
+export async function checkUpdate(automatic=false){
+ if(!navigator.onLine){if(!automatic)set({message:'Vérification indisponible hors connexion.'});return;}
+ if(!registration){if(!automatic)set({message:'Mise à jour indisponible pour le moment.'});return;}
+ if(checking)return checking;
+ if(automatic&&lastCheck&&Date.now()-lastCheck>=0&&Date.now()-lastCheck<5*60000)return;
+ lastCheck=Date.now();
+ checking=(async()=>{try{await registration!.update();if(!automatic)set({message:registration?.waiting?'Une mise à jour est prête.':'Vérification terminée.'});}catch{if(!automatic)set({message:'Vérification indisponible pour le moment.'});}})();
+ try{await checking;}finally{checking=undefined;}
+}
+export async function applyUpdate(){
+ if(applying||!registration?.waiting)return;applying=true;
+ try{const worker=registration.waiting;const ok=await flushStorage();if(!ok){set({message:'Sauvegarde impossible. Mise à jour reportée.'});return;}
+ if(registration.waiting!==worker){set({message:'La mise à jour a changé. Vérifiez à nouveau.'});return;}
+ applyRequested=true;worker.postMessage({type:'SKIP_WAITING'});
+ }catch{applyRequested=false;set({message:'Mise à jour indisponible. Réessayez.'});}finally{if(!applyRequested)applying=false;}
+}
 export function storageMessage(){return getStorageError();}
 export function startPwa(){
  if(started)return;started=true;
- addEventListener('online',()=>{set({online:true});void checkUpdate();});addEventListener('offline',()=>set({online:false}));
+ addEventListener('online',()=>{set({online:true});void checkUpdate(true);});addEventListener('offline',()=>set({online:false}));
  addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e as InstallEvent;set({installable:true});});
  addEventListener('appinstalled',()=>{installEvent=undefined;set({installed:true,installable:false});});
- document.addEventListener('visibilitychange',()=>{void syncWake();if(document.visibilityState==='visible'&&navigator.onLine&&registration?.active&&!registration.installing)void checkUpdate();});
+ document.addEventListener('visibilitychange',()=>{void syncWake();if(document.visibilityState==='visible'&&navigator.onLine&&registration?.active&&!registration.installing)void checkUpdate(true);});
  document.addEventListener('pointerdown',()=>{void syncWake();},{passive:true});
  void syncWake();
  if(!('serviceWorker' in navigator)||!import.meta.env.PROD)return;
@@ -36,6 +50,6 @@ export function startPwa(){
  obtain().then(reg=>{
    registration=reg;const inspect=()=>set({update:!!reg.waiting&&!!navigator.serviceWorker.controller,ready:!!navigator.serviceWorker.controller});inspect();
    reg.addEventListener('updatefound',()=>{const worker=reg.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed')inspect();});});
-   navigator.serviceWorker.ready.then(()=>inspect());if(navigator.onLine&&reg.active&&!reg.installing)void checkUpdate();
+   navigator.serviceWorker.ready.then(()=>inspect());if(navigator.onLine&&reg.active&&!reg.installing)void checkUpdate(true);
  }).catch(()=>set({message:'Mode hors connexion indisponible.'}));
 }

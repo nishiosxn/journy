@@ -29,11 +29,11 @@ function valid(value:unknown):value is JournyData {
 }
 export function decodeSnapshot(raw:string):JournyData|null{try{const d:unknown=JSON.parse(raw);return valid(d)?d:null;}catch{return null;}}
 export async function restoreSnapshot():Promise<JournyData|null>{
-  let corrupt=false;try{const raw=localStorage.getItem(KEY);if(raw){const d=decodeSnapshot(raw);if(d)return d;corrupt=true;}}catch{}
+  let corrupt=false,localUnreadable=false,dbUnreadable=false;try{const raw=localStorage.getItem(KEY);if(raw!==null){const d=decodeSnapshot(raw);if(d)return d;corrupt=true;}}catch{localUnreadable=true;}
   try{const db=await openDB();const restored=await new Promise<JournyData|null>((resolve,reject)=>{
     const tx=db.transaction('snapshots','readonly');const req=tx.objectStore('snapshots').get('current');
     req.onsuccess=()=>{if(req.result!==undefined&&!valid(req.result))corrupt=true;resolve(valid(req.result)?req.result:null);};req.onerror=()=>reject(req.error);
-  });if(restored)return restored;}catch{}if(corrupt)throw Error('Données locales illisibles. Elles n’ont pas été écrasées.');return null;
+  });if(restored)return restored;}catch{dbUnreadable=true;}if(corrupt||localUnreadable||dbUnreadable)throw Error('Données locales illisibles ou stockage inaccessible. Elles n’ont pas été écrasées.');return null;
 }
 export function persistSnapshot(data:JournyData):Promise<boolean>{
   const revision=++writeRevision;const serialized=JSON.stringify(data);let mirrored=false;
