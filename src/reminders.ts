@@ -7,7 +7,7 @@ export function dueReminders(events:CalendarEvent[],p:Preferences,now:Date):DueR
  if(!p.automatic)return [];
  const out:DueReminder[]=[];
  for(const event of events){if(!event.reminder)continue;const at=new Date(event.date+'T'+event.time).getTime();if(!Number.isFinite(at)||at<=now.getTime())continue;
- const leads=[...new Set(p.leadTimes)].filter(x=>leadOptions.includes(x));
+ const leads=[...new Set((p.leadTimes||defaultReminders.leadTimes))].filter(x=>leadOptions.includes(x));
  for(const lead of leads){const due=at-lead*60000;const age=now.getTime()-due;if(age>=0&&age<5*60000)out.push({event,lead,due,key:JSON.stringify([event.id,event.date,event.time,lead])});}
  }
  return out.sort((a,b)=>a.due-b.due||a.event.id.localeCompare(b.event.id));
@@ -18,8 +18,8 @@ export function parseSpoken(input:string,now:Date):{title:string;date?:string;ti
  let date:string|undefined,time:string|undefined;
  if(day){const d=new Date(now);const s=day[1].toLowerCase();d.setDate(d.getDate()+(s.startsWith('après')?2:s==='demain'?1:0));date=localDate(d);title=title.replace(day[0],' ');}
  const words:Record<string,number>={une:1,un:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,treize:13,quatorze:14,quinze:15,seize:16,'dix-sept':17,'dix-huit':18,'dix-neuf':19,vingt:20,'vingt et une':21,'vingt-deux':22,'vingt-trois':23};
- const match=/\b(?:à\s+)?(\d{1,2})\s*(?:h(?:eures?)?|:)(?:\s*(\d{1,2}))?\b/i.exec(title);
- const word=/\b(?:à\s+)?(vingt et une|vingt-deux|vingt-trois|dix-sept|dix-huit|dix-neuf|une|un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt)\s+heures?(?:\s+(et demie|et quart|trente|quinze))?\b/i.exec(title);
+ const match=/(?:^|\s)(?:à\s+)?(\d{1,2})\s*(?:h(?:eures?)?|:)(?:\s*(\d{1,2}))?\b/i.exec(title);
+ const word=/(?:^|\s)(?:à\s+)?(vingt et une|vingt-deux|vingt-trois|dix-sept|dix-huit|dix-neuf|une|un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt)\s+heures?(?:\s+(et demie|et quart|trente|quinze))?\b/i.exec(title);
  if(match){const h=Number(match[1]),m=Number(match[2]||0);if(h<=23&&m<=59){time=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');title=title.replace(match[0],' ');}}
  else if(word){const h=words[word[1].toLowerCase()],m=/demie|trente/i.test(word[2]||'')?30:/quart|quinze/i.test(word[2]||'')?15:0;time=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');title=title.replace(word[0],' ');}
  title=title.replace(/^(?:ajoute(?:r)?\s+|un rendez-vous\s+|rendez-vous\s+)(?:chez\s+)?/i,'').replace(/\s+/g,' ').replace(/^[\s,.:;]+|[\s,.:;]+$/g,'').trim();
