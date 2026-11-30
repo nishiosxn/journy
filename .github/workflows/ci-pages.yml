@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - uses: actions/upload-artifact@v4
         with:
           name: dependency-lock
@@ -28,8 +28,6 @@ jobs:
           python-version: '3.12'
       - run: pip install playwright==1.51.0
       - run: python -m playwright install --with-deps chromium
-      - name: Remove historical report
-        run: rm -f tests/results.json
       - name: Test production build
         run: |
           npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/journy-preview.log 2>&1 &
@@ -57,8 +55,31 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/configure-pages@v5
-        with:
-          enablement: true
       - name: Deploy validated build
         id: deployment
         uses: actions/deploy-pages@v4
+  verify-public:
+    if: github.ref == 'refs/heads/main'
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - name: Test live Pages deployment
+        run: |
+          rm -f tests/results.json
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 https://nishiosxn.github.io/journy/ -o /tmp/journy-public.html
+          grep -i Journy /tmp/journy-public.html
+          JOURNY_TEST_URL=https://nishiosxn.github.io/journy/ python tests/regression.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-regression-report
+          path: tests/results.json
