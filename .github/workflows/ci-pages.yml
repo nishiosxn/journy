@@ -1,7 +1,7 @@
 name: Journy CI and Pages
 on:
   push:
-    branches: [main, 'work/v0.7.1']
+    branches: [main, 'work/v0.9']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -43,6 +43,8 @@ jobs:
           JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/quality.py
           JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/audit.py
           JOURNY_TEST_URL=http://127.0.0.1:4173/ JOURNY_BROWSER=webkit python tests/audit.py
+          JOURNY_TEST_URL=http://127.0.0.1:4173/ python tests/beta.py
+          JOURNY_TEST_URL=http://127.0.0.1:4173/ JOURNY_BROWSER=webkit python tests/beta.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -51,6 +53,7 @@ jobs:
             tests/results.json
             tests/audit-*.json
             tests/audit-*.png
+            tests/beta-*.png
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
