@@ -24,6 +24,11 @@ with sync_playwright() as p:
  for w,h in [(1920,1080),(1280,800),(1024,600),(390,844),(844,390)]:
   page.set_viewport_size({'width':w,'height':h});assert page.locator('.weather-card').is_visible();assert page.locator('.nav').evaluate('e=>e.getBoundingClientRect().bottom<=innerHeight+1')
   assert page.locator('.birthday-card').count()==2
+  # Bounding-box checks prevent false positives from merely existing but clipped DOM nodes.
+  metrics=page.evaluate("""()=>{const q=s=>document.querySelector(s),rect=e=>e.getBoundingClientRect(),box=e=>({x:rect(e).x,y:rect(e).y,w:rect(e).width,h:rect(e).height,b:rect(e).bottom,r:rect(e).right}),fits=(e,p)=>{const a=rect(e),b=rect(p);return a.top>=b.top-1&&a.bottom<=b.bottom+1&&a.left>=b.left-1&&a.right<=b.right+1};const audio=q('.audio-day'),weather=q('.weather-card'),list=q('.day-list');return {audio:box(audio),label:fits(audio.querySelector('span'),audio),weather:fits(q('.weather-copy'),weather),all:[...q('.events').children].every(e=>fits(e,list)),list:box(list),rows:[...q('.events').children].map(box),overflow:list.scrollHeight-list.clientHeight}}""")
+  print('HOME_GEOMETRY '+BROWSER+' '+str(w)+'x'+str(h)+' '+json.dumps(metrics),flush=True)
+  assert metrics['audio']['w']>=110 and metrics['label'] and metrics['weather'],metrics
+  assert metrics['all'],metrics
   page.screenshot(path=str(ROOT/'tests'/f'rc32-{BROWSER}-{w}-home.png'))
  print('PASS '+BROWSER+' anniversaires depuis les deux calendriers, priorité du jour, veille, album et carte sans boutons',flush=True)
  page.set_viewport_size({'width':1280,'height':800});page.reload(wait_until='domcontentloaded');page.locator('header.bar').wait_for();assert len(saved()['birthdays'])==2

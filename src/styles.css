@@ -157,3 +157,85 @@ body[data-theme=high] .senior .rc32-today .rotating-note{background:#fff4d8;colo
 .tablet-week .weekhead .actions{flex-wrap:wrap;justify-content:flex-end}
 @media(max-width:650px){.senior .rc32-today{grid-template-rows:auto minmax(0,1fr)}.senior .rc32-today aside.panel{grid-template-rows:auto auto auto;overflow:visible;grid-template-columns:1fr 1fr}.senior .rc32-today .rotating-album{grid-column:1/-1}.senior .rc32-today .album-picture img,.senior .rc32-today .album-picture svg{max-height:clamp(72px,15vh,150px)}.senior .rc32-today .daily-heading h1{font-size:clamp(20px,5.5vw,34px)}.senior .rc32-today .audio-day{min-height:44px;padding:5px 8px;font-size:12px}.senior .rc32-today .event{grid-template-columns:70px minmax(0,1fr);gap:6px}.senior .rc32-today .tomorrow-strip .read-button span{display:none}.senior .rc32-today .rotating-note{padding:7px 10px}}
 @media(max-height:500px) and (orientation:landscape){.senior .rc32-today aside.panel{overflow:auto}.senior .rc32-today .rotating-note{padding:5px 9px}.senior .rc32-today .rotating-note p{font-size:14px;margin:2px 0}.note-kicker svg{width:14px;height:14px}.senior .rc32-today .rotating-note small{font-size:11px}.senior .rc32-today .audio-day{padding:4px 8px;min-height:44px;font-size:12px}.senior .rc32-today .event{min-height:44px;padding:4px 6px}.senior .rc32-today .event .ename{font-size:15px}.senior .rc32-today .event .time{font-size:22px}.senior .rc32-today .tomorrow-toggle{font-size:13px}.senior .rc32-today .album-picture img,.senior .rc32-today .album-picture svg{max-height:100px}}
+
+/* RC3.2 visual acceptance corrections, from actual Chromium/WebKit captures. */
+.senior .rc32-today .audio-day{width:auto;min-width:44px;max-width:100%;white-space:nowrap;line-height:1.15;opacity:1}
+.senior .rc32-today .audio-day span{white-space:nowrap}
+.senior .rc32-today .daily-heading{display:flex;align-items:center;justify-content:space-between}
+.senior .rc32-today .daily-heading h1{flex:1 1 200px;overflow-wrap:anywhere}
+.senior .rc32-today .weather-card{align-items:center}
+.senior .rc32-today .weather-copy{padding:6px 12px;gap:2px;line-height:1.08;max-width:100%;min-width:0}
+.senior .rc32-today .weather-copy strong{font-size:clamp(25px,min(4.5vw,5.3vh),54px)}
+.senior .rc32-today .weather-copy span{font-size:clamp(12px,min(1.7vw,2.4vh),23px);line-height:1.1;overflow-wrap:anywhere}
+.senior .rc32-today .weather-copy small,.senior .rc32-today .weather-copy a{font-size:10px;line-height:1.1}
+.senior .rc32-today aside.panel{gap:clamp(4px,.9vh,12px);min-width:0}
+.senior .rc32-today aside:has(.rotating-album) .clock{font-size:clamp(46px,min(8.5vw,15vh),160px)}
+.senior .rc32-today aside:has(.rotating-album) .date{font-size:clamp(15px,min(2.5vw,3.8vh),40px);line-height:1.08}
+.senior .rc32-today aside:has(.rotating-album) .weather-card{height:auto;min-height:0;flex:0 0 auto;padding:0!important}
+.senior .rc32-today .rotating-album{flex:1 1 auto;min-height:0;max-height:none;overflow:hidden}
+.senior .rc32-today .album-picture{flex:1 1 auto;min-height:0;overflow:hidden}
+.senior .rc32-today .album-picture img,.senior .rc32-today .album-picture svg{width:100%;height:100%;max-height:100%;object-fit:contain;display:block}
+.senior .rc32-today .day-list{gap:6px;overflow:auto;min-height:0}
+.senior .rc32-today .events{flex:0 0 auto;gap:clamp(4px,.7vh,8px)}
+.senior .rc32-today .event{flex:0 0 auto;min-height:clamp(48px,8vh,90px);grid-template-columns:minmax(76px,.35fr) minmax(0,1fr);align-items:center}
+.senior .rc32-today .event>div{min-width:0}
+.senior .rc32-today .event .time{white-space:nowrap;line-height:1.05;font-size:clamp(22px,min(3.2vw,5.4vh),52px)}
+.senior .rc32-today .event .ename{font-size:clamp(16px,min(2.2vw,3.1vh),32px);line-height:1.15}
+.senior .rc32-today .event .sub{font-size:clamp(11px,min(1.45vw,1.9vh),19px);line-height:1.15}
+.senior .rc32-today .birthday-card{padding:6px 10px;line-height:1.15;font-size:clamp(14px,min(1.75vw,2.5vh),24px);min-height:44px}
+.senior .rc32-today .birthday-card strong{min-width:0;overflow-wrap:anywhere}
+.senior .rc32-today .rotating-note{padding:clamp(7px,1vw,16px)}
+.senior .rc32-today .rotating-note p{font-size:clamp(15px,min(1.9vw,2.7vh),25px);margin:3px 0}
+.senior .rc32-today.dense-day .event{min-height:44px;padding:4px 8px;gap:6px}
+.senior .rc32-today.dense-day .event .ename{font-size:clamp(14px,1.75vw,23px)}
+.senior .rc32-today.dense-day .event .time{font-size:clamp(20px,2.7vw,34px)}
+.senior .rc32-today.dense-day .event .sub{font-size:clamp(11px,1.1vw,15px)}
+@media(max-height:700px) and (min-width:651px){
+ .senior .rc32-today .daily-main{gap:5px}
+ .senior .rc32-today .event{min-height:44px;padding:5px 8px;gap:6px}
+ .senior .rc32-today .event .time{font-size:clamp(21px,3vw,34px)}
+ .senior .rc32-today .event .ename{font-size:clamp(15px,1.8vw,23px)}
+ .senior .rc32-today .event .sub{font-size:clamp(11px,1.1vw,14px)}
+ .senior .rc32-today .birthday-card{min-height:44px}
+}
+@media(max-width:650px){
+ .senior .rc32-today{grid-template-rows:auto minmax(0,1fr)}
+ .senior .rc32-today aside.panel{grid-template-rows:auto auto 90px;gap:4px 8px}
+ .senior .rc32-today aside:has(.rotating-album) .clock{font-size:clamp(38px,12vw,66px)}
+ .senior .rc32-today aside:has(.rotating-album) .date{font-size:clamp(15px,4vw,22px)}
+ .senior .rc32-today aside:has(.rotating-album) .weather-card{height:100%;min-height:80px}
+ .senior .rc32-today .rotating-album{height:90px}
+ .senior .rc32-today .daily-heading h1{flex:1 1 145px;font-size:clamp(20px,5vw,32px)}
+ .senior .rc32-today .audio-day{gap:4px;padding:5px 8px;font-size:12px}
+ .senior .rc32-today .audio-day svg{width:18px;height:18px}
+ .senior .rc32-today .event{min-height:44px;padding:4px 7px;grid-template-columns:74px minmax(0,1fr);gap:7px}
+ .senior .rc32-today .event .time{font-size:23px}
+ .senior .rc32-today .event .ename{font-size:15px}
+ .senior .rc32-today .event .sub{font-size:11px}
+ .senior .rc32-today .birthday-card{min-height:44px;font-size:14px}
+ .senior .rc32-today .birthday-card svg{width:20px;height:20px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .senior .rc32-today{grid-template-columns:minmax(0,.7fr) minmax(0,1.8fr);gap:10px}
+ .senior .rc32-today aside.panel{display:flex;overflow:hidden;gap:4px}
+ .senior .rc32-today aside:has(.rotating-album) .clock{font-size:clamp(36px,12vh,62px)}
+ .senior .rc32-today aside:has(.rotating-album) .date{font-size:clamp(14px,3.6vh,19px)}
+ .senior .rc32-today .weather-copy{padding:4px 8px}
+ .senior .rc32-today .weather-copy strong{font-size:27px}
+ .senior .rc32-today .weather-copy span{font-size:12px}
+ .senior .rc32-today .daily-heading h1{flex:1 1 160px;font-size:clamp(19px,4.7vh,29px)}
+ .senior .rc32-today .audio-day{min-height:44px;gap:4px}
+ .senior .rc32-today .audio-day svg{width:18px;height:18px}
+ .senior .rc32-today .rotating-note{padding:4px 8px}
+ .senior .rc32-today .rotating-note p{font-size:14px;line-height:1.12;margin:2px 0}
+ .senior .rc32-today .rotating-note small{font-size:11px}
+ .senior .rc32-today .events{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:4px}
+ .senior .rc32-today .event{min-height:44px;padding:4px 6px;grid-template-columns:58px minmax(0,1fr);gap:5px}
+ .senior .rc32-today .event .time{font-size:20px}
+ .senior .rc32-today .event .ename{font-size:14px}
+ .senior .rc32-today .event .sub{font-size:11px}
+ .senior .rc32-today .birthday-card{font-size:13px;padding:4px 6px;gap:5px;min-height:44px}
+ .senior .rc32-today .birthday-card svg{width:19px;height:19px}
+ .senior .rc32-today .tomorrow-strip{padding:2px;gap:4px}
+ .senior .rc32-today .tomorrow-toggle,.senior .rc32-today .tomorrow-strip .read-button{min-height:44px;font-size:12px}
+}
