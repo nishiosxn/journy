@@ -1,0 +1,52 @@
+name: Journy isolated Piper feasibility
+on:
+  push:
+    branches: ['audit/rc3-piper']
+permissions:
+  contents: read
+jobs:
+  experiment:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify French voice model card before experiment
+        run: |
+          mkdir -p /tmp/piper-test
+          cd /tmp/piper-test
+          base=https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium
+          curl -fL --retry 2 "$base/MODEL_CARD" -o MODEL_CARD
+          cat MODEL_CARD
+          grep -Ei 'CC.BY.4.0|creativecommons.org/licenses/by/4.0' MODEL_CARD
+          curl -fL --retry 2 "$base/fr_FR-siwis-medium.onnx" -o voice.onnx
+          curl -fL --retry 2 "$base/fr_FR-siwis-medium.onnx.json" -o voice.onnx.json
+          sha256sum voice.onnx voice.onnx.json
+      - run: pip install piper-tts==1.3.0
+      - name: Local CPU synthesis benchmark with fictional phrases only
+        run: |
+          cd /tmp/piper-test
+          python - <<'PY'
+          from piper import PiperVoice
+          import time,wave,os,json
+          t=time.perf_counter()
+          voice=PiperVoice.load("voice.onnx")
+          print("LOAD_SECONDS",round(time.perf_counter()-t,3))
+          phrases=["Bonjour. Votre rendez-vous est à midi.","Il est quinze heures cinq. Vous avez rendez-vous au cabinet.","Votre visite est prévue demain à neuf heures et demie."]
+          results=[]
+          for i,text in enumerate(phrases):
+              start=time.perf_counter()
+              with wave.open(f"example-{i}.wav","wb") as w: voice.synthesize_wav(text,w)
+              elapsed=time.perf_counter()-start
+              with wave.open(f"example-{i}.wav","rb") as w: duration=w.getnframes()/w.getframerate()
+              assert duration>0
+              results.append({"seconds":round(elapsed,3),"audio_seconds":round(duration,3),"rtf":round(elapsed/duration,3)})
+          print("PIPER_NATIVE_CPU_BENCH",json.dumps(results),"model_bytes",os.path.getsize("voice.onnx"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: piper-fictitious-samples
+          path: |
+            /tmp/piper-test/example-*.wav
+            /tmp/piper-test/MODEL_CARD
