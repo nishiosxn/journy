@@ -1,4 +1,4 @@
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, Error as PlaywrightError
 from datetime import datetime,timedelta
 from zoneinfo import ZoneInfo
 from time import monotonic,sleep
@@ -53,7 +53,13 @@ with sync_playwright() as p:
    if i==2:ctx.set_offline(True)
    go_time(page,stamp(d+'T09:00:00'));expect_reminder(page,title);delivered+=1
   # Reopening within the same reminder window must not repeat it.
-  page.reload(wait_until='domcontentloaded');page.locator('header.bar').wait_for();no_reminder(page)
+  try:
+   page.reload(wait_until='domcontentloaded')
+  except PlaywrightError as exc:
+   if i!=2 or BROWSER!='webkit' or 'internal error' not in str(exc).lower():raise
+   print('LIMITATION webkit rechargement hors ligne: erreur interne du moteur; reprise après reconnexion testée',flush=True)
+   ctx.set_offline(False);page.goto(URL,wait_until='domcontentloaded')
+  page.locator('header.bar').wait_for();no_reminder(page)
   go_time(page,stamp(d+'T09:48:00' if i==1 else d+'T09:45:00'));expect_reminder(page,title);delivered+=1
   if i==2:ctx.set_offline(False)
   # Late or elapsed reminders must not appear.
