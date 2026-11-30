@@ -1,0 +1,6 @@
+import * as React from 'react';
+import type {ViewSnapshot} from './types';
+export function BirthdayDialog({view}:{view:ViewSnapshot}){
+ const b=view.birthdayEditor!;
+ return <div className="overlay"><section className="modal birthday-editor" role="dialog" aria-modal="true" aria-label="Anniversaire annuel"><h2>{b.id?'Modifier l’anniversaire':'Ajouter un anniversaire'}</h2><p className="muted">Chaque année à cette date, Journy rappelle l’anniversaire la veille et le jour même.</p><form onSubmit={e=>view.dispatch('submitBirthday',[e],e)}><label className="field">Prénom ou nom<input id="title" name="name" autoComplete="off" maxLength={100} defaultValue={b.name||''} required/></label><label className="field">Date de naissance<input type="date" name="date" defaultValue={b.date||view.today.day} required/></label><p className="muted">Le 29 février est rappelé le 28 février les années non bissextiles.</p><div className="actions"><button type="button" onClick={e=>view.dispatch('closeModal',[],e)}>Retour</button>{b.id&&<button className="danger" type="button" onClick={e=>view.dispatch('deleteBirthday',[],e)}>Supprimer</button>}<button className="primary" type="submit">Enregistrer l’anniversaire</button></div></form></section></div>
+}
