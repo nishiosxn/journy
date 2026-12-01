@@ -1,9 +1,10 @@
-import {queryGeneric as query,mutationGeneric as mutation,internalQueryGeneric as internalQuery,internalMutationGeneric as internalMutation} from "convex/server";
+import {query,mutation,internalQuery,internalMutation} from "./typed";
+import {getAuthUserId} from "@convex-dev/auth/server";
 import {v} from "convex/values";
 import {kind} from "./schema";
 const safe=(s:string)=>/^[a-zA-Z0-9_-]{1,100}$/.test(s);
 const digest=(s:string)=>/^[a-f0-9]{64}$/.test(s);
-async function subject(ctx:any){const identity=await ctx.auth.getUserIdentity();if(!identity)throw Error("AUTH_REQUIRED");return identity.tokenIdentifier as string;}
+async function subject(ctx:any){const user=await getAuthUserId(ctx);if(!user)throw Error("AUTH_REQUIRED");return String(user);}
 async function access(ctx:any,family:any,write=false,owner=false){const who=await subject(ctx);const a=await ctx.db.query("access").withIndex("by_family_subject",(q:any)=>q.eq("family",family).eq("subject",who)).unique();if(!a||(write&&a.role==="reader")||(owner&&a.role!=="owner"))throw Error("ACCESS_DENIED");return a;}
 export const myFamilies=query({args:{},handler:async ctx=>{const who=await subject(ctx);const rows=await ctx.db.query("access").withIndex("by_subject",q=>q.eq("subject",who)).take(20);return Promise.all(rows.map(async a=>({id:a.family,name:(await ctx.db.get(a.family))?.name,role:a.role})));}});
 export const create=mutation({args:{name:v.string()},handler:async(ctx,{name})=>{const who=await subject(ctx);if(!name.trim()||name.length>80)throw Error("INVALID_NAME");const existing=await ctx.db.query("access").withIndex("by_subject",q=>q.eq("subject",who)).take(1);if(existing.length)throw Error("ALREADY_MEMBER");const family=await ctx.db.insert("families",{name:name.trim(),revision:0,createdBy:who});await ctx.db.insert("access",{family,subject:who,role:"owner"});return family;}});

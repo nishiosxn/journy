@@ -14,12 +14,12 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --no-audit --no-fund
+      - run: npm install --ignore-scripts --no-audit --no-fund --save-exact convex@1.51.0 @convex-dev/auth@2.1.0
       - run: node --experimental-strip-types --test tests/sync-core.test.mjs
       - run: npm run build
       - name: Validate Convex backend types in disposable CI workspace
         run: |
-          npm install --ignore-scripts --no-audit --no-fund --save-exact convex@1.51.0
-          npx tsc --noEmit --target es2022 --module esnext --moduleResolution bundler --skipLibCheck --lib es2022,dom convex/schema.ts convex/family.ts convex/http.ts
+          npx tsc --noEmit --target es2022 --module esnext --moduleResolution bundler --skipLibCheck --lib es2022,dom convex/schema.ts convex/family.ts convex/http.ts convex/auth.ts convex/auth.config.ts convex/convex.config.ts convex/users.ts
       - uses: actions/upload-artifact@v4
         if: always()
         with:
