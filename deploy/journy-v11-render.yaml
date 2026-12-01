@@ -7,7 +7,7 @@ services:
     branch: work/v1.1-convex-sync
     autoDeployTrigger: 'off'
     buildCommand: >-
-      test "$(git rev-parse HEAD)" = e5f612da6d548b73c726a85e72659079c98c0d1b &&
+      test "$(git rev-parse HEAD)" = 624790f255dfb876023ea2f35863f7abe0ef455f &&
       npm ci --no-audit --no-fund &&
       npm run build:rc1
     staticPublishPath: ./dist
@@ -23,7 +23,7 @@ services:
       - key: JOURNY_STATIC_HOST
         value: render-free
       - key: JOURNY_RC_SHA
-        value: e5f612da6d548b73c726a85e72659079c98c0d1b
+        value: 624790f255dfb876023ea2f35863f7abe0ef455f
       - key: JOURNY_NO_PAYMENT_METHOD
         sync: false
       - key: JOURNY_APP_ORIGIN
@@ -31,4 +31,4 @@ services:
       - key: VITE_JOURNY_SYNC_PREVIEW
         value: 'true'
       - key: VITE_CONVEX_URL
-        sync: false
+        value: https://brainy-armadillo-433.eu-west-1.convex.cloud
