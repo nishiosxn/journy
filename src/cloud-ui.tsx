@@ -21,7 +21,8 @@ function Manager({children}:{children:React.ReactNode}){
  const {isAuthenticated,isLoading}=useConvexAuth(),token=useAuthToken(),tokenRef=React.useRef(token);tokenRef.current=token;
  const session=React.useRef<SyncSession|null>(null),[active,setActive]=React.useState<Family|null>(null),[status,setStatus]=React.useState<Status>(idle);
  const families=useQuery(api.family.myFamilies,isAuthenticated?{}:"skip") as Family[]|undefined;
- const head=useQuery(api.family.head,isAuthenticated&&active?{family:active.id}:"skip");
+ const hasAccess=!!active&&!!families?.some(f=>f.id===active.id&&f.subject===active.subject&&f.role===active.role);
+ const head=useQuery(api.family.head,isAuthenticated&&active&&hasAccess?{family:active.id}:"skip");
  const close=React.useCallback(()=>{const s=session.current;session.current=null;s?.close();try{cloudBridge().close()}catch{}setActive(null);setStatus(idle)},[]);
  React.useEffect(()=>{if(!isLoading&&!isAuthenticated&&navigator.onLine)close()},[isLoading,isAuthenticated,close]);
  React.useEffect(()=>{if(active&&families&&!families.some(f=>f.id===active.id&&f.subject===active.subject&&f.role===active.role))close()},[families,active,close]);
