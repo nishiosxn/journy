@@ -4,7 +4,7 @@ export const role=v.union(v.literal("owner"),v.literal("editor"),v.literal("read
 export const kind=v.union(v.literal("event"),v.literal("birthday"),v.literal("message"),v.literal("photo"),v.literal("member"),v.literal("pref"));
 export default defineSchema({
  users:defineTable({}),
- families:defineTable({name:v.string(),revision:v.number(),createdBy:v.string()}),
+ families:defineTable({name:v.string(),revision:v.number(),createdBy:v.string(),photoBytes:v.optional(v.number())}),
  access:defineTable({family:v.id("families"),subject:v.string(),role}).index("by_family_subject",["family","subject"]).index("by_subject",["subject"]),
  invitations:defineTable({family:v.id("families"),digest:v.string(),role:v.union(v.literal("editor"),v.literal("reader")),expires:v.number(),used:v.boolean()}).index("by_digest",["digest"]),
  records:defineTable({family:v.id("families"),kind,key:v.string(),payload:v.union(v.string(),v.null()),revision:v.number()}).index("by_record",["family","kind","key"]).index("by_revision",["family","revision"]),
