@@ -21,7 +21,7 @@ const m=(name:string,args:any={})=>client(state.user?.token).mutation((api.famil
 const key=()=>state.user.subject+":"+state.family;
 const source=(color:string)=>{const c=document.createElement("canvas");c.width=1900;c.height=1000;const g=c.getContext("2d")!;g.fillStyle=color;g.fillRect(0,0,c.width,c.height);g.fillStyle="white";g.font="80px sans-serif";g.fillText("FICTIONAL JOURNY",90,130);return c.toDataURL("image/png")};
 const newPhoto=()=>({title:"Fixture photo",names:"Test",src:source("#235c4b")});
-const stop=async(purge=false)=>{session?.close();session=undefined;unsub?.();unsub=undefined;if(live){await live.close();live=undefined}const l=lease;lease=undefined;state.data=undefined;if(l)await l.close(purge)};
+const stop=async(purge=false)=>{const s=session,l=lease,c=live;session=undefined;lease=undefined;live=undefined;state.data=undefined;s?.close();unsub?.();unsub=undefined;if(c)void c.close().catch(()=>{});if(l)await l.close(purge)};
 const open=async(family:string,role:string,initial?:JournyData)=>{
  state.family=family;state.status=null;state.data=undefined;
  if(!net||!navigator.onLine)throw Error("Connexion nécessaire pour ouvrir un espace privé");

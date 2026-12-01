@@ -40,7 +40,7 @@ export class SyncSession{
  if(!ok){this.status("error","Écriture locale impossible — modification non enregistrée");return false}
  this.status(this.online()?"syncing":"offline");void this.kick();return true;
  }
- async kick(){if(this.closed||!this.opened)return;if(this.running){this.rerun=true;return;}if(!this.online()){this.status(this.expired()?"error":"offline",this.expired()?"OFFLINE_LEASE_EXPIRED":undefined);return;}this.running=true;try{this.status("syncing");await this.pull();for(let n=0;n<100&&!this.closed&&this.canWrite;n++){const edits=await this.serial(async()=>structuredClone(this.j.pending.slice(0,20)));if(!edits.length)break;
+ async kick(){if(this.closed||!this.opened)return;if(this.expired()){this.status("error","OFFLINE_LEASE_EXPIRED");return;}if(!this.online()){this.status("offline");return;}if(this.running){this.rerun=true;return;}this.running=true;try{this.status("syncing");await this.pull();for(let n=0;n<100&&!this.closed&&this.canWrite;n++){const edits=await this.serial(async()=>structuredClone(this.j.pending.slice(0,20)));if(!edits.length)break;
  for(const e of edits)if(e.kind==="photo"&&e.payload!==null&&JSON.parse(e.payload).hasImage){const src=this.j.photoSources?.[e.key];if(!src)throw Error("PHOTO_SOURCE_MISSING");await this.transport.upload(e.key,src);}
  this.assertOpen();const result=await this.transport.commit(crypto.randomUUID(),edits);this.assertOpen();if(!result.ok){await this.pull();break;}
  await this.serial(async()=>{this.assertOpen();await this.persist(acknowledge(this.j,edits,result.revision));this.publish();});await this.pull();}

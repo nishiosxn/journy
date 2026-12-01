@@ -89,7 +89,6 @@ def run(browser, name):
     # Revocation via real backend subscription.
     call(second,"journy.m('revoke',{family:x.family,subject:x.subject})",{"family":family,"subject":ru["subject"]})
     wait(reader,"()=>!journy.data()")
-    wait(reader,"()=>true")
     reader.wait_for_function("()=>journy.read().then(j=>j===undefined)",timeout=30000)
     assert call(reader,"journy.q('accessState',{family:x})",family) is None
     print(name,"PASS real online revocation closes session and purges IndexedDB",flush=True)
