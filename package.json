@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node scripts/build-natural-voice.mjs && node scripts/build-pwa.mjs",
     "preview": "vite preview",
+    "check:rc1": "node scripts/check-v11-config.mjs",
+    "build:rc1": "npm run check:rc1 && npm run build",
     "test": "python tests/regression.py"
   },
   "dependencies": {

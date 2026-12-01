@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validateConfig} from '../scripts/check-v11-config.mjs';
+const sha='a'.repeat(40);
+const env={JOURNY_PLAN:'free',JOURNY_REGION:'aws-eu-west-1',JOURNY_NO_PAYMENT_METHOD:'confirmed',JOURNY_STATIC_HOST:'render-free',VITE_JOURNY_SYNC_PREVIEW:'true',JOURNY_RC_SHA:sha,JOURNY_APP_ORIGIN:'https://journy-v11-fixture.onrender.com',VITE_CONVEX_URL:'https://journy-fixture.convex.cloud'};
+test('isolated free RC config validates without network or deploy',()=>{const r=validateConfig(env,sha);assert.equal(r.deploy,false);assert.equal(r.site,'https://journy-fixture.convex.site')});
+test('refuse paid plans, missing billing confirmation, wrong region, origin, commit and secrets',()=>{for(const bad of [{JOURNY_PLAN:'starter'},{JOURNY_NO_PAYMENT_METHOD:''},{JOURNY_REGION:'us'},{JOURNY_APP_ORIGIN:'https://journy-beta.onrender.com'},{JOURNY_APP_ORIGIN:'https://smart-budget-v31-demo.onrender.com'},{JOURNY_APP_ORIGIN:'https://journy-v11-fixture.onrender.com/path'},{VITE_CONVEX_URL:'http://127.0.0.1:3210'},{VITE_CONVEX_URL:'https://journy-fixture.convex.cloud/other'},{JOURNY_RC_SHA:'b'.repeat(40)},{VITE_JOURNY_LOCAL_TEST:'true'},{JOURNY_ORPHAN_TEST:'true'},{CONVEX_DEPLOY_KEY:'fictional-secret'},{VITE_SECRET:'fictional-secret'},{RENDER_EXTERNAL_URL:'https://journy-beta.onrender.com'}])assert.throws(()=>validateConfig({...env,...bad},sha),JSON.stringify(bad))});
