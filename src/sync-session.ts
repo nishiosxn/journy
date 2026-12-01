@@ -2,27 +2,51 @@ import {acknowledge,applyRemote,emptyJournal,queueEdit,resolveConflict,visible,t
 import {diffRecords,flatten,migrationPlan,normalizePhotoIds,project,type LocalRecord} from "./sync-records.ts";
 import type {JournyData} from "./types.ts";
 import type {Transport} from "./sync-transport.ts";
+export const OFFLINE_GRACE_MS=15*60*1000;
 export interface JournalDisk{read():Promise<Journal|undefined>;write(j:Journal):Promise<void>}
 export type Status={state:"offline"|"syncing"|"ready"|"error"|"closed";pending:number;conflicts:number;error?:string}
 export class SyncSession{
- private j:Journal=emptyJournal();private baseline:LocalRecord[]=[];private device:JournyData["prefs"];private chain=Promise.resolve();private running=false;private rerun=false;private closed=false;private opened=false;
- constructor(private transport:Transport,private disk:JournalDisk,device:JournyData["prefs"],private onData:(d:JournyData)=>void,private onStatus:(s:Status)=>void,private online:()=>boolean=()=>navigator.onLine,private canWrite=true){this.device=structuredClone(device);}
+ private j:Journal=emptyJournal();private baseline:LocalRecord[]=[];private device:JournyData["prefs"];private chain=Promise.resolve();private running=false;private rerun=false;private closed=false;private opened=false;private baselinePhotos:Record<string,string>={};private staged=0;private stageGeneration=0;private verifiedAt=-Infinity;
+ constructor(private transport:Transport,private disk:JournalDisk,device:JournyData["prefs"],private onData:(d:JournyData)=>void,private onStatus:(s:Status)=>void,private online:()=>boolean=()=>navigator.onLine,private canWrite=true,private clock:()=>number=()=>performance.now()){this.device=structuredClone(device);}
  private status(state:Status["state"],error?:string){this.onStatus({state,pending:this.j.pending.length,conflicts:this.j.conflicts.length,...(error?{error}:{})})}
  private serial<T>(fn:()=>Promise<T>):Promise<T>{const run=this.chain.then(fn);this.chain=run.then(()=>{},()=>{});return run}
- private async persist(next:Journal){await this.disk.write(structuredClone(next));this.j=next}
- private publish(){if(this.closed||!this.opened)return;const d=project(this.j,this.device,this.j.photoSources??{});this.baseline=flatten(d).records;this.onData(d)}
+ private async persist(next:Journal){this.assertOpen();const keep=new Set<string>();for(const r of [...next.records,...next.pending,...next.conflicts.flatMap(c=>[c.local,c.remote]),...(next.migration?.records??[])])if(r.kind==='photo'&&r.payload!==null&&JSON.parse(r.payload).hasImage)keep.add(r.key);next={...next,photoSources:Object.fromEntries(Object.entries(next.photoSources??{}).filter(([k])=>keep.has(k)))};await this.disk.write(structuredClone(next));this.j=next}
+ private publish(){if(this.closed||!this.opened||this.staged)return;const d=project(this.j,this.device,this.j.photoSources??{});const f=flatten(d);this.baseline=f.records;this.baselinePhotos=f.photos;this.onData(d)}
+ private expired(){return this.clock()-this.verifiedAt>=OFFLINE_GRACE_MS}
  private assertOpen(){if(this.closed)throw Error("SESSION_CLOSED")}
- async open(){this.assertOpen();this.j=await this.disk.read()??emptyJournal();if(this.j.migration)throw Error("MIGRATION_PENDING");if(!this.online())throw Error("Connexion nécessaire pour ouvrir un espace privé");await this.pull();this.assertOpen();this.opened=true;this.publish();this.status("ready");void this.kick()}
- private async pull(){for(let n=0;n<100;n++){this.assertOpen();const cursor=this.j.cursor;const rows=await this.transport.changes(cursor);this.assertOpen();if(!rows.length)break;await this.serial(async()=>{this.assertOpen();let next=applyRemote(this.j,rows);const sources={...next.photoSources};for(const r of rows){if(r.kind!=="photo")continue;if(r.payload===null){if(!next.pending.some(p=>p.kind==="photo"&&p.key===r.key&&p.payload!==null)&&!next.conflicts.some(c=>c.local.kind==="photo"&&c.local.key===r.key&&c.local.payload!==null))delete sources[r.key];continue;}if(JSON.parse(r.payload).hasImage&&!sources[r.key])sources[r.key]=await this.transport.download(r.key);}next={...next,photoSources:sources};this.assertOpen();await this.persist(next);this.publish();});if(this.j.cursor<=cursor)throw Error("SYNC_CURSOR_STALLED");if(rows.length<100)break;}}
- async stage(data:JournyData):Promise<boolean>{if(this.closed||!this.opened||!this.canWrite)return false;const copy=structuredClone(data);for(let i=0;i<copy.photos.length;i++){if(!copy.photos[i].id){const id=crypto.randomUUID();copy.photos[i].id=id;data.photos[i].id=id;}}
- try{const next=flatten(copy),edits=diffRecords(this.baseline,next.records);this.baseline=next.records;await this.serial(async()=>{this.assertOpen();let j=this.j;for(const e of edits)j=queueEdit(j,e);j={...j,photoSources:{...j.photoSources,...next.photos}};await this.persist(j);this.device=structuredClone(copy.prefs);this.publish();});this.status(this.online()?"syncing":"offline");void this.kick();return true}catch{this.status("error","Écriture locale impossible");return false}}
- async kick(){if(this.closed||!this.opened)return;if(this.running){this.rerun=true;return;}if(!this.online()){this.status("offline");return;}this.running=true;try{this.status("syncing");await this.pull();for(let n=0;n<100&&!this.closed&&this.canWrite;n++){const edits=await this.serial(async()=>structuredClone(this.j.pending.slice(0,20)));if(!edits.length)break;
+ async open(){this.assertOpen();if(!this.online())throw Error("Connexion nécessaire pour ouvrir un espace privé");await this.transport.changes(Number.MAX_SAFE_INTEGER);this.assertOpen();this.j=await this.disk.read()??emptyJournal();if(this.j.migration)throw Error("MIGRATION_PENDING");await this.pull();this.assertOpen();this.opened=true;this.publish();this.status("ready");void this.kick()}
+ private async pull(){for(let n=0;n<100;n++){this.assertOpen();const cursor=this.j.cursor;const rows=await this.transport.changes(cursor);this.assertOpen();this.verifiedAt=this.clock();if(!rows.length)break;await this.serial(async()=>{this.assertOpen();let next=applyRemote(this.j,rows);const sources={...next.photoSources};for(const r of rows){if(r.kind!=="photo")continue;if(r.payload===null){if(!next.pending.some(p=>p.kind==="photo"&&p.key===r.key&&p.payload!==null)&&!next.conflicts.some(c=>c.local.kind==="photo"&&c.local.key===r.key&&c.local.payload!==null))delete sources[r.key];continue;}if(JSON.parse(r.payload).hasImage&&!sources[r.key])sources[r.key]=await this.transport.download(r.key);}next={...next,photoSources:sources};this.assertOpen();await this.persist(next);this.publish();});if(this.j.cursor<=cursor)throw Error("SYNC_CURSOR_STALLED");if(rows.length<100)break;}}
+ async stage(data:JournyData):Promise<boolean>{
+ if(this.closed||!this.opened||!this.canWrite)return false;
+ if(this.expired()){this.status("error","OFFLINE_LEASE_EXPIRED");return false}
+ const copy=structuredClone(data),before=new Map(this.baseline.map(r=>[r.kind+":"+r.key,r.payload]));
+ // Image bytes are immutable per photo ID; replacement creates a new ID and tombstones the previous one.
+ for(let i=0;i<copy.photos.length;i++){const p=copy.photos[i];if(!p.id||(before.has("photo:"+p.id)&&(this.baselinePhotos[p.id]??undefined)!==p.src)){const id=crypto.randomUUID();p.id=id;data.photos[i].id=id;}}
+ let next:ReturnType<typeof flatten>;try{next=flatten(copy)}catch{this.status("error","Données invalides");return false}
+ const edits=diffRecords(this.baseline,next.records),generation=this.stageGeneration;
+ this.baseline=next.records;this.baselinePhotos=next.photos;this.staged++;
+ let ok=false;
+ try{await this.serial(async()=>{
+  this.assertOpen();if(generation!==this.stageGeneration)throw Error("STAGE_INVALIDATED");
+  let j=this.j;
+  for(const e of edits){const key=e.kind+":"+e.key,old=before.get(key)??null,current=visible(j).get(key)??null;if(current===e.payload)continue;
+   if(current!==old){const remote=j.records.find(r=>r.kind===e.kind&&r.key===e.key);if(!remote)throw Error("LOCAL_STAGE_CONFLICT");j={...j,conflicts:[...j.conflicts,{local:{...e,base:remote.revision},remote}]};continue}
+   j=queueEdit(j,e);
+  }
+  j={...j,photoSources:{...j.photoSources,...next.photos}};
+  try{await this.persist(j)}catch(e){this.stageGeneration++;throw e}
+  this.device=structuredClone(copy.prefs);
+ });ok=true}catch{if(generation===this.stageGeneration)this.stageGeneration++;}finally{this.staged--;this.publish()}
+ if(!ok){this.status("error","Écriture locale impossible — modification non enregistrée");return false}
+ this.status(this.online()?"syncing":"offline");void this.kick();return true;
+ }
+ async kick(){if(this.closed||!this.opened)return;if(this.running){this.rerun=true;return;}if(!this.online()){this.status(this.expired()?"error":"offline",this.expired()?"OFFLINE_LEASE_EXPIRED":undefined);return;}this.running=true;try{this.status("syncing");await this.pull();for(let n=0;n<100&&!this.closed&&this.canWrite;n++){const edits=await this.serial(async()=>structuredClone(this.j.pending.slice(0,20)));if(!edits.length)break;
  for(const e of edits)if(e.kind==="photo"&&e.payload!==null&&JSON.parse(e.payload).hasImage){const src=this.j.photoSources?.[e.key];if(!src)throw Error("PHOTO_SOURCE_MISSING");await this.transport.upload(e.key,src);}
  this.assertOpen();const result=await this.transport.commit(crypto.randomUUID(),edits);this.assertOpen();if(!result.ok){await this.pull();break;}
  await this.serial(async()=>{this.assertOpen();await this.persist(acknowledge(this.j,edits,result.revision));this.publish();});await this.pull();}
- if(!this.closed)this.status(this.j.pending.length?"syncing":"ready");}catch(e){if(!this.closed)this.status(this.online()?"error":"offline",e instanceof Error?e.message:"Synchronisation interrompue");}finally{this.running=false;if(this.rerun&&!this.closed){this.rerun=false;void this.kick()}}}
- async initialize(data:JournyData){this.assertOpen();if(!this.canWrite||!this.online())throw Error("Connexion et droits nécessaires");this.j=await this.disk.read()??emptyJournal();if(!this.j.migration){const plan=migrationPlan(data);const records=plan.records.map(r=>({...r,base:0}));await this.persist({...this.j,migration:{operation:crypto.randomUUID(),records},photoSources:{...plan.photos}});}const m=this.j.migration!;for(const e of m.records)if(e.kind==="photo"&&e.payload!==null&&JSON.parse(e.payload).hasImage){const src=this.j.photoSources?.[e.key];if(!src)throw Error("PHOTO_SOURCE_MISSING");await this.transport.upload(e.key,src);}const result=await this.transport.commit(m.operation,m.records,true);if(!result.ok)throw Error("Migration refusée : espace déjà modifié");await this.persist({...acknowledge(this.j,m.records,result.revision),migration:undefined});}
- async resolve(index:number,keepLocal:boolean){if(!this.canWrite)throw Error("READ_ONLY");await this.serial(async()=>{await this.persist(resolveConflict(this.j,index,keepLocal));this.publish()});void this.kick()}
+ if(!this.closed)this.status(this.j.pending.length?"syncing":"ready");}catch(e){if(!this.closed)this.status(this.expired()?"error":this.online()?"error":"offline",this.expired()?"OFFLINE_LEASE_EXPIRED":e instanceof Error?e.message:"Synchronisation interrompue");}finally{this.running=false;if(this.rerun&&!this.closed){this.rerun=false;void this.kick()}}}
+ async initialize(data:JournyData){this.assertOpen();if(!this.canWrite||!this.online())throw Error("Connexion et droits nécessaires");await this.transport.changes(Number.MAX_SAFE_INTEGER);this.assertOpen();this.j=await this.disk.read()??emptyJournal();if(!this.j.migration){const plan=migrationPlan(data);const records=plan.records.map(r=>({...r,base:0}));await this.persist({...this.j,migration:{operation:crypto.randomUUID(),records},photoSources:{...plan.photos}});}const m=this.j.migration!;for(const e of m.records)if(e.kind==="photo"&&e.payload!==null&&JSON.parse(e.payload).hasImage){const src=this.j.photoSources?.[e.key];if(!src)throw Error("PHOTO_SOURCE_MISSING");await this.transport.upload(e.key,src);}const result=await this.transport.commit(m.operation,m.records,true);if(!result.ok)throw Error("Migration refusée : espace déjà modifié");await this.persist({...acknowledge(this.j,m.records,result.revision),migration:undefined});}
+ async resolve(index:number,keepLocal:boolean){if(!this.canWrite)throw Error("READ_ONLY");this.assertOpen();if(!this.opened||this.expired())throw Error("SESSION_EXPIRED");await this.serial(async()=>{this.assertOpen();await this.persist(resolveConflict(this.j,index,keepLocal));this.publish()});void this.kick()}
  conflicts(){return structuredClone(this.j.conflicts)}
  close(){this.closed=true;this.opened=false;this.status("closed")}
 }

@@ -4,11 +4,12 @@ import type {Edit,RecordValue} from "./sync-core";
 import {compressSharedPhoto} from "./sync-photo";
 export type CommitResult={ok:true;revision:number;replayed?:boolean}|{ok:false;conflict:RecordValue};
 export interface Transport {changes(after:number):Promise<RecordValue[]>;commit(operation:string,changes:Edit[],initialize?:boolean):Promise<CommitResult>;upload(key:string,src:string):Promise<void>;download(key:string):Promise<string>}
-export function deploymentUrl(input:unknown):string|null{if(typeof input!=="string")return null;try{const u=new URL(input);if(u.protocol!=="https:"||!/^[-a-z0-9]+\.convex\.cloud$/.test(u.hostname)||u.port||u.username||u.password||u.pathname!=="/"||u.search||u.hash)return null;return u.origin}catch{return null}}
+const localPreview=(import.meta as ImportMeta&{env?:Record<string,unknown>}).env?.VITE_JOURNY_LOCAL_TEST==="true"&&typeof location!=="undefined"&&location.origin==="http://127.0.0.1:4173";
+export function deploymentUrl(input:unknown):string|null{if(typeof input!=="string")return null;try{const u=new URL(input);if(localPreview&&u.href==="http://127.0.0.1:3210/")return u.origin;if(u.protocol!=="https:"||!/^[-a-z0-9]+\.convex\.cloud$/.test(u.hostname)||u.port||u.username||u.password||u.pathname!=="/"||u.search||u.hash)return null;return u.origin}catch{return null}}
 export const convexUrl=deploymentUrl((import.meta as ImportMeta&{env?:Record<string,unknown>}).env?.VITE_CONVEX_URL);
 export function createTransport(url:string,family:string,token:()=>string|null):Transport{
  const exact=deploymentUrl(url);if(!exact)throw Error("Configuration Convex invalide");
- const site=exact.replace(/\.cloud$/,".site");
+ const site=localPreview&&exact==="http://127.0.0.1:3210"?"http://127.0.0.1:3211":exact.replace(/\.cloud$/,".site");
  const auth=()=>{const t=token();if(!t)throw Error("AUTH_REQUIRED");return t};
  const client=()=>{const c=new ConvexHttpClient(exact);c.setAuth(auth());return c};
  const photoUrl=(key:string)=>{const u=new URL("/photo",site);u.searchParams.set("family",family);u.searchParams.set("key",key);return u.href};

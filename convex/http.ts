@@ -1,6 +1,7 @@
 import {httpRouter,httpActionGeneric as httpAction,makeFunctionReference} from "convex/server";
 const router=httpRouter();
-const allowed=new Set(["https://journy-beta.onrender.com"]);
+declare const process:{env:Record<string,string|undefined>};
+const allowed=new Set(["https://journy-beta.onrender.com",...(process.env.JOURNY_LOCAL_TEST==="true"?["http://127.0.0.1:4173"]:[])]);
 const cors=(r:Request)=>{const origin=r.headers.get("Origin")||"";return allowed.has(origin)?{"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization,content-type","Access-Control-Allow-Methods":"GET,POST,OPTIONS","Vary":"Origin"}:{};};
 const authorize=makeFunctionReference<"query">("family:authorizePhoto");
 const bind=makeFunctionReference<"mutation">("family:bindPhoto");

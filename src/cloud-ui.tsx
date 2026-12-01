@@ -5,7 +5,7 @@ import {useSignInWithUsernamePassword,useSignUpWithUsernamePassword} from "@conv
 import {anyApi} from "convex/server";
 import {convexUrl,createTransport} from "./sync-transport";
 import {SyncSession,type Status} from "./sync-session";
-import {readJournal,saveJournal} from "./sync-journal";
+import {acquireJournal,purgeRevokedJournals,type JournalLease} from "./sync-journal";
 import {cloudBridge} from "./cloud-bridge";
 import {migrationPlan} from "./sync-records";
 import {readBackup,BACKUP_LIMIT} from "./backup";
@@ -19,23 +19,26 @@ const C=React.createContext<Context|null>(null);
 const idle:Status={state:"closed",pending:0,conflicts:0};
 function Manager({children}:{children:React.ReactNode}){
  const {isAuthenticated,isLoading}=useConvexAuth(),token=useAuthToken(),tokenRef=React.useRef(token);tokenRef.current=token;
- const session=React.useRef<SyncSession|null>(null),[active,setActive]=React.useState<Family|null>(null),[status,setStatus]=React.useState<Status>(idle);
- const families=useQuery(api.family.myFamilies,isAuthenticated?{}:"skip") as Family[]|undefined;
+ const session=React.useRef<SyncSession|null>(null),lease=React.useRef<JournalLease|null>(null),opening=React.useRef(false),epoch=React.useRef(0),[active,setActive]=React.useState<Family|null>(null),[status,setStatus]=React.useState<Status>(idle);
+ const accessList=useQuery(api.family.myAccess,isAuthenticated?{}:"skip") as {subject:string;families:Family[]}|null|undefined;
+ const families=accessList?.families;
  const hasAccess=!!active&&!!families?.some(f=>f.id===active.id&&f.subject===active.subject&&f.role===active.role);
- const head=useQuery(api.family.head,isAuthenticated&&active&&hasAccess?{family:active.id}:"skip");
- const close=React.useCallback(()=>{const s=session.current;session.current=null;s?.close();try{cloudBridge().close()}catch{}setActive(null);setStatus(idle)},[]);
+ const head=useQuery(api.family.accessState,isAuthenticated&&active?{family:active.id}:"skip") as {role:string;revision:number}|null|undefined;
+ const close=React.useCallback((purge=false)=>{epoch.current++;const s=session.current,l=lease.current;session.current=null;lease.current=null;s?.close();if(l)void l.close(purge).catch(()=>setStatus({state:"error",pending:0,conflicts:0,error:"Stockage privé inaccessible"}));try{cloudBridge().close()}catch{}setActive(null);setStatus(idle)},[]);
  React.useEffect(()=>{if(!isLoading&&!isAuthenticated&&navigator.onLine)close()},[isLoading,isAuthenticated,close]);
- React.useEffect(()=>{if(active&&families&&!families.some(f=>f.id===active.id&&f.subject===active.subject&&f.role===active.role))close()},[families,active,close]);
- React.useEffect(()=>{if(active&&head!==undefined)void session.current?.kick()},[head,active]);
+ React.useEffect(()=>{if(active&&families&&!families.some(f=>f.id===active.id&&f.subject===active.subject&&f.role===active.role))close(true)},[families,active,close]);
+ React.useEffect(()=>{if(active&&head!==undefined){if(!head||head.role!==active.role)close(true);else void session.current?.kick()}},[head,active,close]);
+ React.useEffect(()=>{if(accessList&&navigator.onLine)void purgeRevokedJournals(accessList.subject,accessList.families.map(f=>f.id)).catch(()=>{});},[accessList]);
  React.useEffect(()=>{const run=()=>void session.current?.kick();window.addEventListener("online",run);window.addEventListener("offline",run);const timer=window.setInterval(run,15000);return()=>{window.removeEventListener("online",run);window.removeEventListener("offline",run);clearInterval(timer)}},[]);
  async function open(f:Family,initial?:JournyData){
   if(!navigator.onLine||!isAuthenticated||!families?.some(x=>x.id===f.id&&x.subject===f.subject&&x.role===f.role))throw Error("Connexion et autorisation requises");
-  if(session.current)throw Error("Fermez d’abord l’espace ouvert");
+  if(session.current||opening.current)throw Error("Fermez d’abord l’espace ouvert");
   if(initial&&f.role!=="owner")throw Error("Seul l’administrateur peut importer");
-  const key=f.subject+":"+f.id,bridge=cloudBridge(),device=bridge.read().prefs;
-  const s=new SyncSession(createTransport(convexUrl!,f.id,()=>tokenRef.current),{read:()=>readJournal(key),write:j=>saveJournal(key,j)},device,d=>{if(session.current!==s)return;if(!bridge.active())bridge.open(d,data=>s.stage(data),f.role);else bridge.apply(d);},next=>{if(session.current===s)setStatus(next);if(next.state==="error"&&/ACCESS_DENIED|AUTH_REQUIRED|PHOTO_ACCESS_DENIED/.test(next.error||""))close()},()=>navigator.onLine,f.role!=="reader");
+  const key=f.subject+":"+f.id,bridge=cloudBridge(),device=bridge.read().prefs,startEpoch=epoch.current;
+  opening.current=true;let acquired:JournalLease;try{acquired=await acquireJournal(key)}finally{opening.current=false}if(startEpoch!==epoch.current){await acquired.close();throw Error("SESSION_CLOSED")}lease.current=acquired;
+  const s=new SyncSession(createTransport(convexUrl!,f.id,()=>tokenRef.current),acquired,device,d=>{if(session.current!==s)return;if(!bridge.active())bridge.open(d,data=>s.stage(data),f.role);else bridge.apply(d);},next=>{if(session.current===s)setStatus(next);if(session.current===s&&next.state==="error"){if(/ACCESS_DENIED|PHOTO_ACCESS_DENIED/.test(next.error||""))close(true);else if(/AUTH_REQUIRED|OFFLINE_LEASE_EXPIRED/.test(next.error||""))close()}},()=>navigator.onLine,f.role!=="reader");
   session.current=s;
-  try{if(initial)await s.initialize(initial);await s.open();if(session.current!==s)throw Error("Accès interrompu");setActive(f)}catch(e){if(session.current===s)close();throw e}
+  try{if(initial)await s.initialize(initial);await s.open();if(session.current!==s)throw Error("Accès interrompu");setActive(f)}catch(e){if(session.current===s)close(e instanceof Error&&/ACCESS_DENIED|PHOTO_ACCESS_DENIED/.test(e.message));throw e}
  }
  return <C.Provider value={{active,status,open,close,resolve:(i,l)=>session.current?.resolve(i,l)??Promise.reject(Error("Session fermée")),conflicts:()=>session.current?.conflicts()??[]}}>{children}</C.Provider>;
 }
@@ -47,7 +50,7 @@ async function hash(code:string){const bytes=await crypto.subtle.digest("SHA-256
 function Workspace(){const context=React.useContext(C)!;const {signOut}=useAuthActions();const list=useQuery(api.family.myFamilies,{}) as Family[]|undefined;const create=useMutation(api.family.create),join=useMutation(api.family.join),invite=useMutation(api.family.invite),revoke=useMutation(api.family.revoke);const [message,setMessage]=React.useState(""),[busy,setBusy]=React.useState(false),[code,setCode]=React.useState(""),[plan,setPlan]=React.useState<{family:Family;data:JournyData;counts:ReturnType<typeof migrationPlan>["counts"]}|null>(null),[role,setRole]=React.useState<"editor"|"reader">("editor");
  const owner=context.active?.role==="owner"?context.active:null;
  const access=useQuery(api.family.members,owner?{family:owner.id}:"skip") as {subject:string;role:string}[]|undefined;
- async function act(fn:()=>Promise<unknown>){if(busy)return;setBusy(true);setMessage("");try{await fn()}catch(e){setMessage("Action interrompue : "+(e instanceof Error&&/MIGRATION_PENDING|MIGRATION_REQUIRES_EMPTY_FAMILY/.test(e.message)?"migration à reprendre ou famille non vide":"vérifiez la connexion et les droits"));}finally{setBusy(false)}}
+ async function act(fn:()=>Promise<unknown>){if(busy)return;setBusy(true);setMessage("");try{await fn()}catch(e){setMessage("Action interrompue : "+(e instanceof Error&&/MIGRATION_PENDING|MIGRATION_REQUIRES_EMPTY_FAMILY/.test(e.message)?"migration à reprendre ou famille non vide":"vérifiez la connexion et les droits (ou fermez l’autre onglet)"));}finally{setBusy(false)}}
  function prepare(f:Family,d:JournyData){const p=migrationPlan(d);setPlan({family:f,data:p.normalized,counts:p.counts})}
  return <><p role="status">{context.active?({offline:"Hors connexion",syncing:"Synchronisation…",ready:"Synchronisé",error:"Synchronisation interrompue",closed:"Local"}[context.status.state])+" · "+context.status.pending+" modification(s) en attente · "+context.status.conflicts+" conflit(s)":"Aucun espace ouvert. Vos données locales restent inchangées."}</p>
  {context.active?<><h3>{context.active.name}</h3><button type="button" onClick={()=>{if(context.status.pending&&!confirm("Les modifications en attente restent dans le journal de cet appareil. Fermer ?"))return;setCode("");setPlan(null);context.close()}}>Fermer l’espace familial</button>
