@@ -127,13 +127,27 @@ def run(browser, name):
     print(name,"PASS altered ciphertext rejected from real IndexedDB",flush=True)
     # Load the actual production-built app and verify its local-preview UI is available.
     app_context=browser.new_context()
-    fixture=call(second,"journy.fixture()")
-    fixture["prefs"]["automatic"]=False
-    app_context.add_init_script("if (!localStorage.getItem('journy-beta-v091')) localStorage.setItem('journy-beta-v091',"+json.dumps(json.dumps(fixture))+")")
     app=app_context.new_page();app.goto(ROOT+"/")
     app.wait_for_selector("#startup",state="detached",timeout=30000)
-    app.get_by_role("button",name="Famille",exact=True).click()
+    # A real demo reminder can appear during CI. Acknowledge it through the UI
+    # rather than making inert elements clickable or injecting invalid storage.
+    def enter_family():
+        for _ in range(8):
+            reminder=app.get_by_role("dialog",name="Rappel de rendez-vous")
+            if reminder.is_visible():
+                reminder.get_by_role("button",name="J’ai bien compris").click(timeout=5000)
+            try:
+                app.get_by_role("button",name="Famille",exact=True).click(timeout=2000)
+                return
+            except Exception:
+                if not reminder.is_visible():
+                    raise
+        raise AssertionError("Could not dismiss demo reminders")
+    enter_family()
     app.get_by_role("button",name="Paramètres",exact=True).click()
+    auto=app.get_by_label("Rappels automatiques en mode senior",exact=True)
+    auto.uncheck()
+    assert not auto.is_checked()
     app.get_by_role("heading",name="Espace familial synchronisé").wait_for(timeout=15000)
     ui_code=call(second,"journy.invite(x,'reader')",family)
     app.get_by_role("button",name="Créer un compte",exact=True).click()
@@ -166,7 +180,7 @@ def run(browser, name):
     app.get_by_role("button",name="Masquer la phrase",exact=True).click()
     app.get_by_role("button",name="Déverrouiller hors connexion",exact=True).click()
     app.get_by_role("dialog",name="Ouvrir mon agenda hors connexion").wait_for(state="hidden",timeout=30000)
-    app.get_by_role("button",name="Famille",exact=True).click()
+    enter_family()
     app.get_by_role("button",name="Paramètres",exact=True).click()
     app.get_by_text("Consultation hors connexion · lecture seule.",exact=True).wait_for(timeout=30000)
     app.screenshot(path=str(PROOF/(name+"-offline.png")),full_page=True)
