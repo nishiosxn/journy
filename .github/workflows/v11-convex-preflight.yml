@@ -21,7 +21,7 @@ jobs:
           path: request
       - uses: actions/checkout@v4
         with:
-          ref: e5f612da6d548b73c726a85e72659079c98c0d1b
+          ref: 624790f255dfb876023ea2f35863f7abe0ef455f
           persist-credentials: false
           path: candidate
       - uses: actions/setup-node@v4
@@ -31,7 +31,7 @@ jobs:
         working-directory: candidate
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = e5f612da6d548b73c726a85e72659079c98c0d1b
+          test "$(git rev-parse HEAD)" = 624790f255dfb876023ea2f35863f7abe0ef455f
           test ! -f .env.local
           test ! -f .env
           npm ci --no-audit --no-fund
@@ -44,10 +44,3 @@ jobs:
           set -euo pipefail
           unset CONVEX_DEPLOYMENT CONVEX_SELF_HOSTED_URL CONVEX_SELF_HOSTED_ADMIN_KEY CONVEX_URL
           node ../request/deploy/check-convex-preflight.mjs ../request/deploy/convex-preflight-request.json
-          output="$(mktemp)"
-          trap 'rm -f "$output"' EXIT
-          if ! ./node_modules/.bin/convex deploy --dry-run --typecheck enable --codegen enable >"$output" 2>&1; then
-            echo "::error::Convex dry-run refused or failed. Check scoped production key, access permissions and target in the Convex dashboard. Full CLI output is intentionally not published."
-            exit 1
-          fi
-          echo "PASS: exact RC1, intended production deployment, authenticated CLI dry-run completed; no backend publication requested."

@@ -24,4 +24,5 @@ jobs:
       - name: Confirm dry-run only and no credential in request
         run: |
           if test -f deploy/convex-preflight-request.json; then node -e 'const r=require("./deploy/convex-preflight-request.json"); if(r.action!=="dry-run-only"||Object.keys(r).some(k=>/key|secret|token|password/i.test(k)))process.exit(1)'; fi
-          grep -F 'convex deploy --dry-run --typecheck enable --codegen enable' .github/workflows/v11-convex-preflight.yml
+          grep -F '["deploy","--dry-run","--typecheck","enable","--codegen","enable"]' deploy/check-convex-preflight.mjs
+          grep -F 'node ../request/deploy/check-convex-preflight.mjs ../request/deploy/convex-preflight-request.json' .github/workflows/v11-convex-preflight.yml
