@@ -8,3 +8,5 @@ Pinned application RC1 e5f612da6d548b73c726a85e72659079c98c0d1b (CI 46726367473 
 4. After the simulation, separately authorize the real backend and Render publication. Until then no actual deploy, env write, account bootstrap, or real family data migration. Delete/revoke the temporary key when verification is complete, or replace it for a separately authorized deployment. Do not approve the Render plan yet. Do not put credentials in the public frontend build.
 
 Official docs: https://docs.convex.dev/cli/deploy-key-types, https://docs.convex.dev/cli/reference/deploy, https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments.
+
+2026-12-02 diagnostic: production key passed exact target validation. CLI reported missing generated files/dependencies. Before the cloud dry-run, the workflow now generates the bindings on a disposable accountless loopback backend, with no production key available, removes .env.local and .convex, and retains only generated bindings in the temporary checkout. The real cloud command is still strictly deploy --dry-run. No live cloud publish or changes to the pinned candidate or Render plan.
