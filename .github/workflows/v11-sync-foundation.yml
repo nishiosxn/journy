@@ -15,7 +15,7 @@ jobs:
           node-version: '22'
       - run: npm ci --no-audit --no-fund
       - run: npm install --ignore-scripts --no-audit --no-fund --save-exact convex@1.51.0 @convex-dev/auth@2.1.0
-      - run: node --experimental-strip-types --experimental-specifier-resolution=node --test tests/sync-core.test.mjs tests/sync-records.test.mjs
+      - run: node --experimental-strip-types --experimental-specifier-resolution=node --test tests/sync-core.test.mjs tests/sync-records.test.mjs tests/sync-session.test.mjs
       - run: npm run build
       - name: Validate Convex backend types in disposable CI workspace
         run: |

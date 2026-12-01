@@ -1,2 +1,4 @@
-import { defineConfig } from 'vite';
-export default defineConfig({base:'./'});
+import { defineConfig,loadEnv } from 'vite';
+export default defineConfig(({mode})=>{const env=loadEnv(mode,'.','VITE_'),raw=env.VITE_CONVEX_URL||'',enable=env.VITE_JOURNY_SYNC_PREVIEW==='true';let origin='';
+ if(enable){const u=new URL(raw);if(u.protocol!=='https:'||!/^[-a-z0-9]+\.convex\.cloud$/.test(u.hostname)||u.pathname!=='/'||u.port||u.username||u.password||u.search||u.hash)throw Error('Invalid Convex deployment URL');origin=u.origin}
+ return {base:'./',plugins:[{name:'journy-exact-sync-csp',transformIndexHtml(html){if(!origin)return html;const site=origin.replace(/\.cloud$/,'.site');return html.replace("connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com;","connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com "+origin+" "+origin.replace('https:','wss:')+" "+site+";")}}]};});
