@@ -67,7 +67,7 @@ const photo=(u,k,method="GET")=>fetch(photoUrl(k),{method,headers:{...(u?{Author
 assert.equal((await photo(reader,key,"POST")).status,403);
 assert.equal((await photo(owner,key,"POST")).status,200);
 assert.equal((await photo(reader,key)).status,404);
-assert.equal((await photo(editor,key,"POST")).status,403);
+assert.equal((await photo(editor,key,"POST")).status,409);
 const meta={kind:"photo",key,base:0,payload:JSON.stringify({id:key,title:"Fixture",names:"Fictional",hasImage:true})};
 await deny("uncommitted photo cannot be claimed by another editor",()=>commit(editor,[meta]),"PHOTO_UPLOAD_OWNER_REQUIRED");
 assert.equal((await commit(owner,[meta])).ok,true);

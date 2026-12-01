@@ -1,5 +1,6 @@
 import * as React from "react";
 import {ConvexReactClient,useConvexAuth,useMutation,useQuery} from "convex/react";
+import {ConvexHttpClient} from "convex/browser";
 import {ConvexAuthProvider,useAuthActions,useAuthToken} from "@convex-dev/auth/react";
 import {useSignInWithUsernamePassword,useSignUpWithUsernamePassword} from "@convex-dev/auth/methods/username-password/react";
 import {anyApi} from "convex/server";
@@ -22,13 +23,13 @@ function Manager({children}:{children:React.ReactNode}){
  const session=React.useRef<SyncSession|null>(null),lease=React.useRef<JournalLease|null>(null),opening=React.useRef(false),epoch=React.useRef(0),[active,setActive]=React.useState<Family|null>(null),[status,setStatus]=React.useState<Status>(idle);
  const accessList=useQuery(api.family.myAccess,isAuthenticated?{}:"skip") as {subject:string;families:Family[]}|null|undefined;
  const families=accessList?.families;
- const hasAccess=!!active&&!!families?.some(f=>f.id===active.id&&f.subject===active.subject&&f.role===active.role);
+ 
  const head=useQuery(api.family.accessState,isAuthenticated&&active?{family:active.id}:"skip") as {role:string;revision:number}|null|undefined;
- const close=React.useCallback((purge=false)=>{epoch.current++;const s=session.current,l=lease.current;session.current=null;lease.current=null;s?.close();if(l)void l.close(purge).catch(()=>setStatus({state:"error",pending:0,conflicts:0,error:"Stockage privé inaccessible"}));try{cloudBridge().close()}catch{}setActive(null);setStatus(idle)},[]);
+ const close=React.useCallback((purge=false,reason?:string)=>{epoch.current++;const s=session.current,l=lease.current;session.current=null;lease.current=null;s?.close();if(l)void l.close(purge).catch(()=>setStatus({state:"error",pending:0,conflicts:0,error:"Stockage privé inaccessible"}));try{cloudBridge().close(reason)}catch{}setActive(null);setStatus(idle)},[]);
  React.useEffect(()=>{if(!isLoading&&!isAuthenticated&&navigator.onLine)close()},[isLoading,isAuthenticated,close]);
- React.useEffect(()=>{if(active&&families&&!families.some(f=>f.id===active.id&&f.subject===active.subject&&f.role===active.role))close(true)},[families,active,close]);
- React.useEffect(()=>{if(active&&head!==undefined){if(!head||head.role!==active.role)close(true);else void session.current?.kick()}},[head,active,close]);
- React.useEffect(()=>{if(accessList&&navigator.onLine)void purgeRevokedJournals(accessList.subject,accessList.families.map(f=>f.id)).catch(()=>{});},[accessList]);
+ React.useEffect(()=>{if(active&&families&&!families.some(f=>f.id===active.id&&f.subject===active.subject&&f.role===active.role))close(true,"Accès familial révoqué.")},[families,active,close]);
+ React.useEffect(()=>{if(active&&head!==undefined){if(!head||head.role!==active.role)close(true,"Accès familial révoqué.");else void session.current?.kick()}},[head,active,close]);
+ React.useEffect(()=>{if(!accessList||!navigator.onLine||!tokenRef.current)return;const t=tokenRef.current;const http=new ConvexHttpClient(convexUrl!);http.setAuth(t);let cancelled=false;void http.query(api.family.myAccess,{}).then((fresh:any)=>{if(!cancelled&&t===tokenRef.current&&fresh?.subject===accessList.subject)return purgeRevokedJournals(fresh.subject,fresh.families.map((f:Family)=>f.id))}).catch(()=>{});return()=>{cancelled=true}},[accessList]);
  React.useEffect(()=>{const run=()=>void session.current?.kick();window.addEventListener("online",run);window.addEventListener("offline",run);const timer=window.setInterval(run,15000);return()=>{window.removeEventListener("online",run);window.removeEventListener("offline",run);clearInterval(timer)}},[]);
  async function open(f:Family,initial?:JournyData){
   if(!navigator.onLine||!isAuthenticated||!families?.some(x=>x.id===f.id&&x.subject===f.subject&&x.role===f.role))throw Error("Connexion et autorisation requises");
@@ -36,9 +37,9 @@ function Manager({children}:{children:React.ReactNode}){
   if(initial&&f.role!=="owner")throw Error("Seul l’administrateur peut importer");
   const key=f.subject+":"+f.id,bridge=cloudBridge(),device=bridge.read().prefs,startEpoch=epoch.current;
   opening.current=true;let acquired:JournalLease;try{acquired=await acquireJournal(key)}finally{opening.current=false}if(startEpoch!==epoch.current){await acquired.close();throw Error("SESSION_CLOSED")}lease.current=acquired;
-  const s=new SyncSession(createTransport(convexUrl!,f.id,()=>tokenRef.current),acquired,device,d=>{if(session.current!==s)return;if(!bridge.active())bridge.open(d,data=>s.stage(data),f.role);else bridge.apply(d);},next=>{if(session.current===s)setStatus(next);if(session.current===s&&next.state==="error"){if(/ACCESS_DENIED|PHOTO_ACCESS_DENIED/.test(next.error||""))close(true);else if(/AUTH_REQUIRED|OFFLINE_LEASE_EXPIRED/.test(next.error||""))close()}},()=>navigator.onLine,f.role!=="reader");
+  const s=new SyncSession(createTransport(convexUrl!,f.id,()=>tokenRef.current),acquired,device,d=>{if(session.current!==s)return;if(!bridge.active())bridge.open(d,data=>s.stage(data),f.role);else bridge.apply(d);},next=>{if(session.current===s)setStatus(next);if(session.current===s&&next.state==="error"){if((next.error||"").includes("PHOTO_ACCESS_DENIED")){ /* periodic membership verification will decide whether to purge */ }else if((next.error||"").includes("ACCESS_DENIED"))close(true,"Accès familial révoqué.");else if(/AUTH_REQUIRED|OFFLINE_LEASE_EXPIRED/.test(next.error||""))close(false,"Connexion nécessaire pour vérifier votre accès familial.")}},()=>navigator.onLine,f.role!=="reader");
   session.current=s;
-  try{if(initial)await s.initialize(initial);await s.open();if(session.current!==s)throw Error("Accès interrompu");setActive(f)}catch(e){if(session.current===s)close(e instanceof Error&&/ACCESS_DENIED|PHOTO_ACCESS_DENIED/.test(e.message));throw e}
+  try{if(initial)await s.initialize(initial);await s.open();if(session.current!==s)throw Error("Accès interrompu");setActive(f)}catch(e){if(session.current===s)close(e instanceof Error&&!e.message.includes("PHOTO_ACCESS_DENIED")&&e.message.includes("ACCESS_DENIED"));throw e}
  }
  return <C.Provider value={{active,status,open,close,resolve:(i,l)=>session.current?.resolve(i,l)??Promise.reject(Error("Session fermée")),conflicts:()=>session.current?.conflicts()??[]}}>{children}</C.Provider>;
 }
