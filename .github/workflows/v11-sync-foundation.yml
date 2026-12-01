@@ -18,11 +18,11 @@ jobs:
       - run: npm run build
       - name: Verify configured production build without network or deployment
         run: |
-          JOURNY_PLAN=free JOURNY_REGION=aws-eu-west-1 JOURNY_NO_PAYMENT_METHOD=confirmed JOURNY_STATIC_HOST=render-free JOURNY_RC_SHA="$GITHUB_SHA" JOURNY_APP_ORIGIN=https://journy-v11-fixture.onrender.com VITE_JOURNY_SYNC_PREVIEW=true VITE_CONVEX_URL=https://journy-rc-fixture.convex.cloud npm run build:rc1
+          JOURNY_PLAN=free JOURNY_REGION=aws-eu-west-1 JOURNY_NO_PAYMENT_METHOD=confirmed JOURNY_STATIC_HOST=render-free JOURNY_RC_SHA="$GITHUB_SHA" JOURNY_APP_ORIGIN=https://journy-v11-fixture.onrender.com VITE_JOURNY_SYNC_PREVIEW=true VITE_CONVEX_URL=https://journy-rc-fixture.eu-west-1.convex.cloud npm run build:rc1
           test ! -f dist/tests/browser-sync.html
-          grep -q 'https://journy-rc-fixture.convex.cloud' dist/index.html
-          grep -q 'wss://journy-rc-fixture.convex.cloud' dist/index.html
-          grep -q 'https://journy-rc-fixture.convex.site' dist/index.html
+          grep -q 'https://journy-rc-fixture.eu-west-1.convex.cloud' dist/index.html
+          grep -q 'wss://journy-rc-fixture.eu-west-1.convex.cloud' dist/index.html
+          grep -q 'https://journy-rc-fixture.eu-west-1.convex.site' dist/index.html
           if grep -q '127.0.0.1:3210' dist/index.html; then exit 1; fi
           echo "PASS production build CSP exact, local test entry absent, no deployment"
       - name: Validate Convex backend types in disposable CI workspace

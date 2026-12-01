@@ -15,7 +15,7 @@ export function validateConfig(env,commit){
  must(/^https:\/\/journy-v11-[a-z0-9]+(?:-[a-z0-9]+)*\.onrender\.com$/.test(frontend),'Use a separate journy-v11-* Render origin, not public RC3.4');
  if(env.RENDER_EXTERNAL_URL)must(env.RENDER_EXTERNAL_URL===frontend,'Render origin mismatch');
  const backend=env.VITE_CONVEX_URL??'';
- must(/^https:\/\/[a-z0-9]+(?:-[a-z0-9]+)*\.convex\.cloud$/.test(backend),'Use exact approved Convex HTTPS deployment origin');
+ must(/^https:\/\/[a-z0-9]+(?:-[a-z0-9]+)*\.eu-west-1\.convex\.cloud$/.test(backend),'Use exact approved Ireland Convex HTTPS deployment origin');
  // The strings above are local assertions, not a billing API or proof of account state.
  return {frontend,backend,site:backend.replace(/\.cloud$/,'.site'),commit,plan:'free',region:'aws-eu-west-1',deploy:false};
 }

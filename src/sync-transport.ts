@@ -5,7 +5,7 @@ import {compressSharedPhoto} from "./sync-photo";
 export type CommitResult={ok:true;revision:number;replayed?:boolean}|{ok:false;conflict:RecordValue};
 export interface Transport {changes(after:number):Promise<RecordValue[]>;commit(operation:string,changes:Edit[],initialize?:boolean):Promise<CommitResult>;upload(key:string,src:string):Promise<void>;download(key:string):Promise<string>}
 const localPreview=(import.meta as ImportMeta&{env?:Record<string,unknown>}).env?.VITE_JOURNY_LOCAL_TEST==="true"&&typeof location!=="undefined"&&location.origin==="http://127.0.0.1:4173";
-export function deploymentUrl(input:unknown):string|null{if(typeof input!=="string")return null;try{const u=new URL(input);if(localPreview&&u.href==="http://127.0.0.1:3210/")return u.origin;if(u.protocol!=="https:"||!/^[-a-z0-9]+\.convex\.cloud$/.test(u.hostname)||u.port||u.username||u.password||u.pathname!=="/"||u.search||u.hash)return null;return u.origin}catch{return null}}
+export function deploymentUrl(input:unknown):string|null{if(typeof input!=="string")return null;try{const u=new URL(input);if(localPreview&&u.href==="http://127.0.0.1:3210/")return u.origin;if(u.protocol!=="https:"||!/^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.eu-west-1)?\.convex\.cloud$/.test(u.hostname)||u.port||u.username||u.password||u.pathname!=="/"||u.search||u.hash)return null;return u.origin}catch{return null}}
 export const convexUrl=deploymentUrl((import.meta as ImportMeta&{env?:Record<string,unknown>}).env?.VITE_CONVEX_URL);
 export function createTransport(url:string,family:string,token:()=>string|null):Transport{
  const exact=deploymentUrl(url);if(!exact)throw Error("Configuration Convex invalide");
