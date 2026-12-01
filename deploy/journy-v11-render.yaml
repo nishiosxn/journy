@@ -1,0 +1,34 @@
+# Draft only. Apply only after explicit user publication approval.
+services:
+  - type: web
+    runtime: static
+    name: journy-v11-rc1
+    repo: https://github.com/nishiosxn/journy
+    branch: work/v1.1-convex-sync
+    autoDeployTrigger: 'off'
+    buildCommand: >-
+      test "$(git rev-parse HEAD)" = e5f612da6d548b73c726a85e72659079c98c0d1b &&
+      npm ci --no-audit --no-fund &&
+      npm run build:rc1
+    staticPublishPath: ./dist
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: SKIP_INSTALL_DEPS
+        value: 'true'
+      - key: JOURNY_PLAN
+        value: free
+      - key: JOURNY_REGION
+        value: aws-eu-west-1
+      - key: JOURNY_STATIC_HOST
+        value: render-free
+      - key: JOURNY_RC_SHA
+        value: e5f612da6d548b73c726a85e72659079c98c0d1b
+      - key: JOURNY_NO_PAYMENT_METHOD
+        sync: false
+      - key: JOURNY_APP_ORIGIN
+        sync: false
+      - key: VITE_JOURNY_SYNC_PREVIEW
+        value: 'true'
+      - key: VITE_CONVEX_URL
+        sync: false
