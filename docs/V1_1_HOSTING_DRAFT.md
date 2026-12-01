@@ -28,3 +28,11 @@ Configuration draft only; no new Convex account, no Render site, no backend depl
 
 ## Invitation-only initialization (RC1 follow-up)
 After the dedicated production backend is explicitly authorized and deployed, use the authenticated Convex Dashboard internal function admission:issueOwnerCode with SHA-256 digest of a locally generated random 24-byte hexadecimal code. Never publish or log the raw code. It expires in 24 h and is consumed transactionally at successful registration. The first owner can create one family; new relatives use owner-issued one-time codes at signup and immediately receive the invited role. Existing accounts can join by raw code. No public owner grant endpoint. Limits: 50 lifetime accounts per deployment, 12 active members per family, 10 invitations per rolling 24 h per family, 4 memberships per existing account, 8 administrator-issued bootstrap grants. Password library retains its rate limiting. These do not prevent arbitrary network requests or denial of service; inspect quotas and disable exposure if abuse occurs. The adapter uses the pinned Convex mutation _handler to wrap signup in the same transaction, with tests before upgrades. Existing preview accounts retain memberships; no automatic owner grant to old standalone accounts. No actual code issued to cloud.
+
+To generate the bootstrap code locally (not in CI or chat), run Node 22:
+
+```sh
+node --input-type=module -e 'import {randomBytes,createHash} from "node:crypto";const c=randomBytes(24).toString("hex");console.log("Code privé:",c);console.log("Digest:",createHash("sha256").update(c).digest("hex"))'
+```
+
+Keep the code privately; pass only the digest to the internal dashboard function. Remove any copied raw code from shared clipboard/history after enrollment. Registration UI forwards the invitation at account creation; a relative does not need to join again. Owner-only family creation is hidden for other accounts. After the first owner creates the family, invite each relative with the desired role.

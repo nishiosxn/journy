@@ -19,7 +19,9 @@ export const signUpWithUsernamePassword=mutation({args:{username:v.string(),pass
  if(!a.code||a.username.length<3||a.username.length>60||a.password.length<12||a.password.length>128)throw Error("INVITATION_REQUIRED");
  const grant=await admit(ctx,a.code);
  if((await ctx.db.query("users").take(MAX_ACCOUNTS)).length>=MAX_ACCOUNTS)throw Error("ACCOUNT_LIMIT");
- const result=await methods.signUpWithUsernamePassword._handler(ctx,{username:a.username,password:a.password});
+ const handler=(methods.signUpWithUsernamePassword as unknown as {_handler?:(ctx:unknown,args:{username:string;password:string})=>Promise<any>})._handler;
+ if(typeof handler!=="function")throw Error("SIGNUP_ADAPTER_UNAVAILABLE");
+ const result=await handler(ctx,{username:a.username,password:a.password});
  if(result.status!=="complete")return result;
  const who=String(result.tokens.userId);
  if(grant.owner){await ctx.db.patch(result.tokens.userId as any,{ownerGrant:true});await ctx.db.patch(grant.owner._id,{used:true})}
