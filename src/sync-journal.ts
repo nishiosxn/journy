@@ -1,27 +1,38 @@
 import type {Journal} from "./sync-core";
-// Independent cache: never deletes or replaces the RC3.4 family database.
+import {derive,seal,unseal,isEnvelope,checkSecret,permitValid,now,type Envelope,type VaultData,type Permit} from "./sync-vault";
 const DB="journy-v11-sync";
 function open(){return new Promise<IDBDatabase>((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore("journals");r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error("Stockage bloqué"));});}
-export async function readJournal(family:string):Promise<Journal|undefined>{const db=await open();try{return await new Promise((ok,fail)=>{const r=db.transaction("journals").objectStore("journals").get(family);r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error)})}finally{db.close()}}
-export async function saveJournal(family:string,journal:Journal){const db=await open();try{await new Promise<void>((ok,fail)=>{const t=db.transaction("journals","readwrite");t.objectStore("journals").put(journal,family);t.oncomplete=()=>ok();t.onerror=()=>fail(t.error);t.onabort=()=>fail(t.error)})}finally{db.close()}}
-
+export async function readRawJournal(id:string):Promise<unknown>{const db=await open();try{return await new Promise((ok,fail)=>{const r=db.transaction("journals").objectStore("journals").get(id);r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error)})}finally{db.close()}}
+async function put(id:string,envelope:Envelope){const db=await open();try{await new Promise<void>((ok,fail)=>{const t=db.transaction("journals","readwrite");t.objectStore("journals").put(envelope,id);t.oncomplete=()=>ok();t.onerror=()=>fail(t.error);t.onabort=()=>fail(t.error)})}finally{db.close()}}
 export async function deleteJournal(key:string){const db=await open();try{await new Promise<void>((ok,fail)=>{const t=db.transaction("journals","readwrite");t.objectStore("journals").delete(key);t.oncomplete=()=>ok();t.onerror=()=>fail(t.error);t.onabort=()=>fail(t.error)})}finally{db.close()}}
-export async function journalKeys(subject:string):Promise<string[]>{const db=await open();try{return await new Promise((ok,fail)=>{const r=db.transaction("journals").objectStore("journals").getAllKeys();r.onsuccess=()=>ok(r.result.filter((k):k is string=>typeof k==="string"&&k.startsWith(subject+":")));r.onerror=()=>fail(r.error)})}finally{db.close()}}
-export type JournalLease={read:()=>Promise<Journal|undefined>;write:(j:Journal)=>Promise<void>;close:(purge?:boolean)=>Promise<void>};
-// An exclusive Web Lock is shared across tabs of this origin. Unsupported
-// browsers fail closed, rather than silently permitting two writers.
-export async function acquireJournal(key:string):Promise<JournalLease>{
+export async function journalKeys(subject?:string):Promise<string[]>{const db=await open();try{return await new Promise((ok,fail)=>{const r=db.transaction("journals").objectStore("journals").getAllKeys();r.onsuccess=()=>ok(r.result.filter((k):k is string=>typeof k==="string"&&(!subject||k.startsWith(subject+":"))));r.onerror=()=>fail(r.error)})}finally{db.close()}}
+export async function offlineKeys(){const keys=await journalKeys();const found=await Promise.all(keys.map(async k=>isEnvelope(await readRawJournal(k))?k:null));return found.filter((k):k is string=>k!==null)}
+export async function readJournal(id:string,secret:string):Promise<Journal|undefined>{const raw=await readRawJournal(id);if(raw===undefined)return undefined;if(!isEnvelope(raw))throw Error("VAULT_LEGACY_LOCKED");return (await unseal(id,await derive(secret,raw.salt),raw)).journal}
+export type JournalLease={read:()=>Promise<Journal|undefined>;write:(j:Journal)=>Promise<void>;authorize:(permit:Permit)=>Promise<void>;offline:(clock?:number)=>Promise<{journal:Journal;permit:Permit}>;close:(purge?:boolean)=>Promise<void>};
+export async function acquireJournal(id:string,secret?:string,onlineAuthorized=false):Promise<JournalLease>{
  if(!navigator.locks)throw Error("JOURNAL_LOCK_UNSUPPORTED");
  return new Promise<JournalLease>((resolve,reject)=>{
-  void navigator.locks.request("journy-v11:"+key,{ifAvailable:true},async lock=>{
+  void navigator.locks.request("journy-v11:"+id,{ifAvailable:true},async lock=>{
    if(!lock){reject(Error("JOURNAL_IN_USE"));return}
    let closed=false,tail:Promise<unknown>=Promise.resolve(),release!:()=>void;
    const held=new Promise<void>(ok=>{release=ok});
    const enqueue=<T,>(fn:()=>Promise<T>):Promise<T>=>{if(closed)return Promise.reject(Error("JOURNAL_CLOSED"));const task=tail.then(fn);tail=task.catch(()=>{});return task};
-   let ending:Promise<void>|undefined;
-   resolve({read:()=>enqueue(()=>readJournal(key)),write:j=>enqueue(()=>saveJournal(key,j)),close:(purge=false)=>{
+   let ending:Promise<void>|undefined,key:CryptoKey|undefined,salt:Uint8Array<ArrayBuffer>|undefined,data:VaultData={};
+   try{
+    if(secret!==undefined){checkSecret(secret);const raw=await readRawJournal(id);
+     if(raw!==undefined&&!isEnvelope(raw)&&(!onlineAuthorized||typeof raw!=="object"||raw===null||"version" in raw||!Array.isArray((raw as Journal).records)||!Array.isArray((raw as Journal).pending)))throw Error("VAULT_LEGACY_LOCKED");
+     if(raw===undefined&&!onlineAuthorized)throw Error("VAULT_NOT_FOUND");
+     salt=isEnvelope(raw)?raw.salt:crypto.getRandomValues(new Uint8Array(16));key=await derive(secret,salt);
+     data=isEnvelope(raw)?await unseal(id,key,raw):{journal:raw as Journal|undefined};
+     // Atomic replacement of the prior cleartext format, only after online authorization.
+     if(!isEnvelope(raw))await put(id,await seal(id,key,salt,data));
+    }
+   }catch(e){reject(e);return}
+   const required=()=>{if(!key||!salt)throw Error("VAULT_LOCKED");return {key,salt}};
+   const persist=async(next:VaultData)=>{const k=required();await put(id,await seal(id,k.key,k.salt,next));data=next};
+   resolve({read:()=>enqueue(async()=>{required();return structuredClone(data.journal)}),write:j=>enqueue(()=>persist({...data,journal:structuredClone(j)})),authorize:p=>enqueue(async()=>{if(!onlineAuthorized||p.subject+":"+p.family!==id)throw Error("ACCESS_DENIED");await persist({...data,permit:p,lastSeen:Math.max(p.issuedAt,now())})}),offline:(clock=now())=>enqueue(async()=>{required();if(!permitValid(id,data,clock))throw Error("OFFLINE_PERMIT_EXPIRED");await persist({...data,lastSeen:Math.max(data.lastSeen??0,clock)});return {journal:structuredClone(data.journal!),permit:structuredClone(data.permit!)}}),close:(purge=false)=>{
     if(ending)return ending;
-    closed=true;ending=(async()=>{try{await tail;if(purge)await deleteJournal(key)}finally{release()}})();return ending;
+    closed=true;ending=(async()=>{try{await tail;if(purge)await deleteJournal(id)}finally{key=undefined;data={};release()}})();return ending;
    }});
    await held;
   }).catch(reject);
