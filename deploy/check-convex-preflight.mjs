@@ -42,7 +42,16 @@ export function classifyFailure(result){
  add("PUSH_VALIDATION_FAILURE",/start_push|startPush|schema validation|push failed|failed to push/i);
  add("RATE_LIMIT",/429|rate limit|quota exceeded/i);
  const ts=[...new Set(out.match(/\bTS[0-9]{4}\b/g)??[])].slice(0,8);
- return (categories.length?categories.join(","):"UNCLASSIFIED")+(ts.length?" "+ts.join(","):"");
+ add("INTERACTIVE_PROMPT",/non.interactive|cannot prompt|prompt.*(?:terminal|input)|not a tty|confirmation required/i);
+ add("DRY_RUN_LIMITATION",/dry.run.{0,100}(?:not supported|unsupported|cannot|not allowed)|(?:cannot|unsupported).{0,100}dry.run/i);
+ add("GENERATED_FILE_REQUIRED",/generated (?:files?|code|bindings)|_generated|generate.*(?:first|before)|missing.*(?:api|dataModel)/i);
+ add("AUTH_CONFIG",/auth config|auth\.config|jwt|issuer|jwks|authentication configuration/i);
+ add("MISSING_DEPENDENCY",/cannot find module|module not found|missing dependency|not installed|not found in package/i);
+ add("CLI_VERSION",/version.{0,80}(?:unsupported|update|required|upgrade|too old)|upgrade.{0,40}convex/i);
+ // Fixed vocabulary only: never emit arbitrary CLI strings, tokens, paths, or URLs.
+ const safeWords=new Set("error failed failure unable cannot could not missing invalid unsupported required expected found exists unknown recognized expired deploy deployment key production preview project team access token auth authentication authorization permission denied forbidden server client request response api command option argument config configuration environment variable variables value file directory module package dependency dependencies typescript typecheck codegen generated bindings component components schema bundle bundling push upload uploading validation validate validating dry run simulation interactive terminal tty prompt confirmation yes no local remote cloud version upgrade update install installed read write fetch network timeout connection refused status name region url https dev secret usage limit billing account stdout stderr need must use set enable disable enabled disabled before after while during check checking prepare preparing functions function skipped unsupported supported empty new existing current deploymenttype keytype expired revoked verify verification parsing parse json syntax error unexpected check".split(" "));
+ const evidence=out.split(/\r?\n/).filter(line=>/error|fail|cannot|unable|missing|invalid|unsupported|not |required|prompt|denied/i.test(line)).slice(-8).map(line=>(line.toLowerCase().match(/[a-z]+/g)??[]).filter(w=>safeWords.has(w)).slice(0,20).join(" ")).filter(Boolean);
+ return (categories.length?categories.join(","):"UNCLASSIFIED")+(ts.length?" "+ts.join(","):"")+(categories.length===0&&evidence.length?" | fixed vocabulary: "+evidence.join(" / "):"");
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  try{
