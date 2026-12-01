@@ -23,6 +23,27 @@ export function validateRequest(request, raw){
  if(!key.slice(divider+1).trim()||/\s/.test(key)||key.slice(divider+1).includes("|"))fail("KEY_PAYLOAD_INVALID");
  return true;
 }
+export function classifyFailure(result){
+ const out=String(result.stdout??"")+"\n"+String(result.stderr??"");
+ const categories=[];
+ const add=(name,pattern)=>{if(pattern.test(out))categories.push(name)};
+ if(result.error)categories.push(result.error.code==="ETIMEDOUT"?"PROCESS_TIMEOUT":"PROCESS_ERROR");
+ add("MISSING_ENVIRONMENT_VARIABLE",/missing (?:required )?environment variable|environment variable .{0,180}(?:not set|not defined|is missing|must be set)|MissingEnvironmentVariable/i);
+ add("PERMISSION_DENIED",/403|permission denied|not authorized|unauthorized|forbidden|insufficient (?:scope|permission)|does not have permission/i);
+ add("AUTHENTICATION_FAILURE",/401|invalid (?:deploy key|token|credentials)|authentication failed|expired (?:token|key)|Unauthenticated/i);
+ add("TYPECHECK_FAILURE",/typecheck(?:ing)? (?:failed|error)|error TS\d+|TypeScript errors/i);
+ add("CODEGEN_FAILURE",/codegen (?:failed|error)|(?:failed|unable) to generate|_generated.*(?:not found|cannot find)/i);
+ add("COMPONENT_FAILURE",/component.{0,80}(?:failed|not found|invalid)|(?:failed|unable) to (?:install|resolve|load) component/i);
+ add("BUNDLE_FAILURE",/bundl(?:ing|e) (?:failed|error)|could not resolve|esbuild/i);
+ add("NETWORK_FAILURE",/fetch failed|ECONN|ENOTFOUND|ETIMEDOUT|network error|502|503|504/i);
+ add("CLI_OPTION_ERROR",/unknown option|invalid option|unexpected argument/i);
+ add("CONFIGURATION_ERROR",/invalid configuration|convex\.json|could not find.*convex|project config/i);
+ add("DEPLOYMENT_NOT_FOUND",/deployment.{0,80}(?:not found|does not exist)|DeploymentNotFound/i);
+ add("PUSH_VALIDATION_FAILURE",/start_push|startPush|schema validation|push failed|failed to push/i);
+ add("RATE_LIMIT",/429|rate limit|quota exceeded/i);
+ const ts=[...new Set(out.match(/\bTS[0-9]{4}\b/g)??[])].slice(0,8);
+ return (categories.length?categories.join(","):"UNCLASSIFIED")+(ts.length?" "+ts.join(","):"");
+}
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  try{
   const request=JSON.parse(readFileSync(process.argv[2],"utf8"));
@@ -32,8 +53,8 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   const env={...process.env,CONVEX_DEPLOY_KEY:key};
   for(const name of ["CONVEX_DEPLOYMENT","CONVEX_SELF_HOSTED_URL","CONVEX_SELF_HOSTED_ADMIN_KEY","CONVEX_URL"])delete env[name];
   // Never emit any credential or unfiltered CLI output into public logs.
-  const result=spawnSync("./node_modules/.bin/convex",["deploy","--dry-run","--typecheck","enable","--codegen","enable"],{env,stdio:"ignore",timeout:180000});
-  if(result.status!==0)throw Error("CLI_DRY_RUN_FAILED");
+  const result=spawnSync("./node_modules/.bin/convex",["deploy","--dry-run","--typecheck","enable","--codegen","enable"],{env,encoding:"utf8",stdio:["ignore","pipe","pipe"],timeout:180000,maxBuffer:8*1024*1024});
+  if(result.status!==0){console.error("CLI diagnostic: "+classifyFailure(result));throw Error("CLI_DRY_RUN_FAILED");}
   console.log("PASS: pinned Ireland-compatible RC1 authenticated CLI dry-run completed; no real backend deploy or publication requested.");
  }catch(e){const allowed=["REQUEST_INVALID","URL_INVALID","SECRET_MISSING","PRODUCTION_KEY_FORMAT_MISMATCH","PRODUCTION_KEY_INCOMPLETE","DEVELOPMENT_KEY_REFUSED","PREVIEW_KEY_REFUSED","ADMIN_KEY_REFUSED","DEPLOYMENT_NAME_MISMATCH","KEY_PAYLOAD_INVALID","CLI_DRY_RUN_FAILED"];console.error("Refused: "+(allowed.includes(e?.message)?e.message:"PREFLIGHT_ERROR")+". No credential printed.");process.exitCode=1}
 }
