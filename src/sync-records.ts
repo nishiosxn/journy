@@ -1,7 +1,7 @@
 import type {JournyData,Memory} from "./types.ts";
 import {sharedPrefs,validRecord,type Kind} from "../shared/sync-validation.ts";
 import type {Edit,Journal} from "./sync-core.ts";
-import {visible} from "./sync-core";
+import {visible} from "./sync-core.ts";
 export type LocalRecord=Omit<Edit,"base">;
 export function normalizePhotoIds(d:JournyData):JournyData{const copy=structuredClone(d);const used=new Set<string>();copy.photos=copy.photos.map((p:Memory)=>{let id=p.id;if(!id||used.has(id))id=crypto.randomUUID();used.add(id);return {...p,id}});return copy}
 export function flatten(d:JournyData){const result:LocalRecord[]=[];const photos:Record<string,string>={};
