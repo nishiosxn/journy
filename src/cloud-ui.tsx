@@ -29,7 +29,7 @@ function Manager({children}:{children:React.ReactNode}){
  React.useEffect(()=>{if(active&&head!==undefined)void session.current?.kick()},[head,active]);
  React.useEffect(()=>{const run=()=>void session.current?.kick();window.addEventListener("online",run);window.addEventListener("offline",run);const timer=window.setInterval(run,15000);return()=>{window.removeEventListener("online",run);window.removeEventListener("offline",run);clearInterval(timer)}},[]);
  async function open(f:Family,initial?:JournyData){
-  if(!navigator.onLine||!isAuthenticated||!families?.some(x=>x.id===f.id&&x.subject===f.subject))throw Error("Connexion et autorisation requises");
+  if(!navigator.onLine||!isAuthenticated||!families?.some(x=>x.id===f.id&&x.subject===f.subject&&x.role===f.role))throw Error("Connexion et autorisation requises");
   if(session.current)throw Error("Fermez d’abord l’espace ouvert");
   if(initial&&f.role!=="owner")throw Error("Seul l’administrateur peut importer");
   const key=f.subject+":"+f.id,bridge=cloudBridge(),device=bridge.read().prefs;

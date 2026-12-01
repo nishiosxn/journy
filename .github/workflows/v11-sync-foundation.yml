@@ -27,3 +27,36 @@ jobs:
           path: |
             package.json
             package-lock.json
+
+  local-backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm install --ignore-scripts --no-audit --no-fund --save-exact convex@1.51.0 @convex-dev/auth@2.1.0
+      - name: Accountless local Convex integration (fictional data only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset CONVEX_DEPLOY_KEY CONVEX_DEPLOYMENT CONVEX_SELF_HOSTED_URL CONVEX_SELF_HOSTED_ADMIN_KEY CONVEX_URL
+          export HOME="$RUNNER_TEMP/journy-anonymous-home"
+          mkdir -p "$HOME"
+          test ! -f .env.local
+          npx convex dev --once
+          grep -Eq '^(VITE_)?CONVEX_URL=http://(127\.0\.0\.1|localhost):[0-9]+/?$' .env.local
+          npx convex dev > "$RUNNER_TEMP/journy-convex.log" 2>&1 &
+          BACKEND=$!
+          trap 'kill "$BACKEND" 2>/dev/null || true' EXIT
+          node --experimental-transform-types tests/convex-local.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v11-local-backend-log
+          path: ${{ runner.temp }}/journy-convex.log
+          if-no-files-found: ignore
