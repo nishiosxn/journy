@@ -1,0 +1,27 @@
+name: Journy V1.1 preflight guard verification (fictional only)
+on:
+  push:
+    branches: ['work/v1.1-convex-connect']
+    paths:
+      - 'deploy/check-convex-preflight.mjs'
+      - 'deploy/check-convex-preflight.test.mjs'
+      - '.github/workflows/v11-convex-preflight-verify.yml'
+      - '.github/workflows/v11-convex-preflight.yml'
+permissions:
+  contents: read
+jobs:
+  guard-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test deploy/check-convex-preflight.test.mjs
+      - name: Confirm no actual deployment or credential request file
+        run: |
+          test ! -f deploy/convex-preflight-request.json
+          grep -F 'convex deploy --dry-run --typecheck enable --codegen enable' .github/workflows/v11-convex-preflight.yml
