@@ -1,0 +1,15 @@
+{
+  "action": "publish-backend",
+  "rcSha": "624790f255dfb876023ea2f35863f7abe0ef455f",
+  "preflightRun": 46769330523,
+  "plan": "free",
+  "region": "aws-eu-west-1",
+  "url": "https://brainy-armadillo-433.eu-west-1.convex.cloud",
+  "frontend": "https://journy-v11-rc1-f2p2.onrender.com",
+  "blueprint": "exs-dc7kskuq1p3s738btntg",
+  "renderSync": "exe-dc7l2sbm8hqs73823tdg",
+  "noPaymentMethod": true,
+  "billingConfirmed": true,
+  "corsConfigured": true,
+  "explicitUserAuthorization": true
+}
