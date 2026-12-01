@@ -15,7 +15,7 @@ let session:SyncSession|undefined,lease:Awaited<ReturnType<typeof acquireJournal
 let advance=0,net=true,failWrite=false;
 const assert=(ok:unknown,msg:string)=>{if(!ok)throw Error(msg)};
 const client=(token?:string)=>{const c=new ConvexHttpClient(url);if(token)c.setAuth(token);return c};
-const auth=async(name:string,signup=true)=>{const c=client(),credentials={username:name,password:"Fictional-test-2026-password!"+name};if(signup){const r:any=await c.mutation(api.auth.signUpWithUsernamePassword,credentials);assert(r.status==="complete","signup failed")}const r:any=await c.mutation(api.auth.signInWithUsernamePassword,credentials);assert(r.status==="complete","signin failed");state.user={token:r.tokens.accessToken,subject:r.tokens.userId};return state.user};
+const auth=async(name:string,signup=true)=>{await wait(async()=>{try{await client().query(api.auth.isAuthenticated,{});return true}catch{return false}});const c=client(),credentials={username:name,password:"Fictional-test-2026-password!"+name};if(signup){const r:any=await c.mutation(api.auth.signUpWithUsernamePassword,credentials);assert(r.status==="complete","signup failed")}const r:any=await c.mutation(api.auth.signInWithUsernamePassword,credentials);assert(r.status==="complete","signin failed");state.user={token:r.tokens.accessToken,subject:r.tokens.userId};return state.user};
 const q=(name:string,args:any={})=>client(state.user?.token).query((api.family as any)[name],args);
 const m=(name:string,args:any={})=>client(state.user?.token).mutation((api.family as any)[name],args);
 const key=()=>state.user.subject+":"+state.family;

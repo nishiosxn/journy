@@ -1,4 +1,5 @@
 import json
+import sys
 from pathlib import Path
 from uuid import uuid4
 from playwright.sync_api import sync_playwright
@@ -115,7 +116,7 @@ def run(browser, name):
     print(name,"PASS actual Journy UI login, private workspace and revocation purge",flush=True)
     for c in (owner_context,editor_context,reader_context,app_context): c.close()
 with sync_playwright() as p:
-    for name in ("chromium","webkit"):
+    for name in (sys.argv[1:] or ("chromium","webkit")):
         browser=getattr(p,name).launch()
         try: run(browser,name)
         finally: browser.close()

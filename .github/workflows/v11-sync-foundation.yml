@@ -60,6 +60,10 @@ jobs:
           if-no-files-found: ignore
 
   browser-sync:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -74,7 +78,7 @@ jobs:
           python-version: '3.12'
       - run: npm ci --no-audit --no-fund
       - run: pip install playwright==1.65.2
-      - run: python -m playwright install --with-deps chromium webkit
+      - run: python -m playwright install --with-deps ${{ matrix.browser }}
       - name: Local-only browser test build and backend
         shell: bash
         run: |
@@ -94,11 +98,12 @@ jobs:
           npx vite preview --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/browser-vite.log" 2>&1 &
           SERVER=$!
           for i in {1..60}; do if curl -fsS http://127.0.0.1:4173/tests/browser-sync.html >/dev/null; then break; fi; sleep 1; done
-          python tests/browser-sync.py
+          node --input-type=module -e 'import {ConvexHttpClient} from "convex/browser";import {anyApi} from "convex/server";const c=new ConvexHttpClient("http://127.0.0.1:3210");for(let i=0;i<60;i++){try{await c.query(anyApi.auth.isAuthenticated,{});console.log("Local backend ready");process.exit(0)}catch{await new Promise(r=>setTimeout(r,1000))}}process.exit(1)'
+          python tests/browser-sync.py "${{ matrix.browser }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v11-browser-proof
+          name: v11-browser-proof-${{ matrix.browser }}
           path: |
             browser-proof/
             ${{ runner.temp }}/browser-convex.log
