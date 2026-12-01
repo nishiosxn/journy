@@ -1,4 +1,5 @@
 import json
+import os
 import sys
 from pathlib import Path
 from uuid import uuid4
@@ -23,14 +24,15 @@ def run(browser, name):
     assert call(owner,"journy.privacy()")=={"weather":True,"voice":True,"dictation":True}
     print(name,"PASS private weather memory isolation, no-store, aborted request, local-only voice and dictation policy (mock provider/audio)",flush=True)
     suffix=uuid4().hex[:8]
-    ou=call(owner,"journy.auth(x)","owner_"+suffix)
-    eu=call(editor,"journy.auth(x)","editor_"+suffix)
-    ru=call(reader,"journy.auth(x)","reader_"+suffix)
+    codes=os.environ["JOURNY_FIXTURE_OWNER_CODES"].split(",")
+    assert call(owner,"journy.auth(x).then(()=>false,e=>String(e).includes('INVITATION_REQUIRED'))","denied_"+suffix)
+    ou=call(owner,"journy.auth(x[0],true,x[1])",["owner_"+suffix,codes[0]])
     family=call(owner,"journy.create()")
     invite=call(owner,"journy.invite(x,'editor')",family)
-    call(editor,"journy.join(x)",invite)
+    eu=call(editor,"journy.auth(x[0],true,x[1])",["editor_"+suffix,invite])
     invite=call(owner,"journy.invite(x,'reader')",family)
-    call(reader,"journy.join(x)",invite)
+    ru=call(reader,"journy.auth(x[0],true,x[1])",["reader_"+suffix,invite])
+    print(name,"PASS invite-only account registration and automatic family membership",flush=True)
     call(owner,"journy.seedLegacy(x)",family)
     assert call(owner,"journy.unlock(x).then(()=>false,e=>e.message==='VAULT_LEGACY_LOCKED')",family)
     call(owner,"journy.open(x,'owner',journy.fixture())",family)
@@ -124,7 +126,11 @@ def run(browser, name):
     assert call(editor,"journy.unlock(x).then(()=>false,e=>e.message==='VAULT_UNLOCK_FAILED')",family)
     print(name,"PASS altered ciphertext rejected from real IndexedDB",flush=True)
     # Load the actual production-built app and verify its local-preview UI is available.
-    app_context=browser.new_context();app=app_context.new_page();app.goto(ROOT+"/")
+    app_context=browser.new_context()
+    fixture=call(second,"journy.fixture()")
+    fixture["prefs"]["automatic"]=False
+    app_context.add_init_script("if (!localStorage.getItem('journy-beta-v091')) localStorage.setItem('journy-beta-v091',"+json.dumps(json.dumps(fixture))+")")
+    app=app_context.new_page();app.goto(ROOT+"/")
     app.wait_for_selector("#startup",state="detached",timeout=30000)
     app.get_by_role("button",name="Famille",exact=True).click()
     app.get_by_role("button",name="Paramètres",exact=True).click()

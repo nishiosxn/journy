@@ -1,4 +1,7 @@
 import {anyApi,componentsGeneric} from "convex/server";
+import {v} from "convex/values";
+import {mutation} from "./typed";
+import {admit,MAX_ACCOUNTS} from "./admission";
 import {setupConvexAuth} from "@convex-dev/auth/server";
 import {setupUsernamePassword} from "@convex-dev/auth/methods/username-password/server";
 // Generic references allow the isolated build before an authorized cloud deployment.
@@ -8,4 +11,18 @@ const c=componentsGeneric() as any;
 // Five minutes reduces refresh overhead while keeping short-lived access credentials.
 const auth=setupConvexAuth({component:c.auth,accessTokenTtlSeconds:300});
 export const {signOut,refreshSession,isAuthenticated}=auth;
-export const {signUpWithUsernamePassword,signInWithUsernamePassword,changePassword}=setupUsernamePassword(auth,{component:c.authPassword,usernameComponent:c.authUsername}).attachUserCallbacks({createUser:anyApi.users.createUser as any});
+const methods=setupUsernamePassword(auth,{component:c.authPassword,usernameComponent:c.authUsername}).attachUserCallbacks({createUser:anyApi.users.createUser as any});
+
+// Only the guarded handler is exported; pinned library mutation handler is exercised by CI.
+export const {signInWithUsernamePassword,changePassword}=methods;
+export const signUpWithUsernamePassword=mutation({args:{username:v.string(),password:v.string(),code:v.optional(v.string())},handler:async(ctx,a)=>{
+ if(!a.code||a.username.length<3||a.username.length>60||a.password.length<12||a.password.length>128)throw Error("INVITATION_REQUIRED");
+ const grant=await admit(ctx,a.code);
+ if((await ctx.db.query("users").take(MAX_ACCOUNTS)).length>=MAX_ACCOUNTS)throw Error("ACCOUNT_LIMIT");
+ const result=await methods.signUpWithUsernamePassword._handler(ctx,{username:a.username,password:a.password});
+ if(result.status!=="complete")return result;
+ const who=String(result.tokens.userId);
+ if(grant.owner){await ctx.db.patch(result.tokens.userId as any,{ownerGrant:true});await ctx.db.patch(grant.owner._id,{used:true})}
+ else if(grant.invite){await ctx.db.insert("access",{family:grant.invite.family,subject:who,role:grant.invite.role});await ctx.db.patch(grant.invite._id,{used:true})}
+ return result;
+}});

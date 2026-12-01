@@ -24,3 +24,7 @@
 
 ## State
 Configuration draft only; no new Convex account, no Render site, no backend deployment, no card, no spending. Actual dashboard verification and remote end-to-end testing pending.
+
+
+## Invitation-only initialization (RC1 follow-up)
+After the dedicated production backend is explicitly authorized and deployed, use the authenticated Convex Dashboard internal function admission:issueOwnerCode with SHA-256 digest of a locally generated random 24-byte hexadecimal code. Never publish or log the raw code. It expires in 24 h and is consumed transactionally at successful registration. The first owner can create one family; new relatives use owner-issued one-time codes at signup and immediately receive the invited role. Existing accounts can join by raw code. No public owner grant endpoint. Limits: 50 lifetime accounts per deployment, 12 active members per family, 10 invitations per rolling 24 h per family, 4 memberships per existing account, 8 administrator-issued bootstrap grants. Password library retains its rate limiting. These do not prevent arbitrary network requests or denial of service; inspect quotas and disable exposure if abuse occurs. The adapter uses the pinned Convex mutation _handler to wrap signup in the same transaction, with tests before upgrades. Existing preview accounts retain memberships; no automatic owner grant to old standalone accounts. No actual code issued to cloud.

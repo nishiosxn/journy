@@ -19,7 +19,7 @@ let session:SyncSession|undefined,lease:Awaited<ReturnType<typeof acquireJournal
 let advance=0,net=true,failWrite=false;
 const assert=(ok:unknown,msg:string)=>{if(!ok)throw Error(msg)};
 const client=(token?:string)=>{const c=new ConvexHttpClient(url);if(token)c.setAuth(token);return c};
-const auth=async(name:string,signup=true)=>{await wait(async()=>{try{await client().query(api.auth.isAuthenticated,{});return true}catch{return false}});const c=client(),credentials={username:name,password:"Fictional-test-2026-password!"+name};if(signup){const r:any=await c.mutation(api.auth.signUpWithUsernamePassword,credentials);assert(r.status==="complete","signup failed")}const r:any=await c.mutation(api.auth.signInWithUsernamePassword,credentials);assert(r.status==="complete","signin failed");state.user={token:r.tokens.accessToken,subject:r.tokens.userId};return state.user};
+const auth=async(name:string,signup=true,code?:string)=>{await wait(async()=>{try{await client().query(api.auth.isAuthenticated,{});return true}catch{return false}});const c=client(),credentials={username:name,password:"Fictional-test-2026-password!"+name};if(signup){const r:any=await c.mutation(api.auth.signUpWithUsernamePassword,{...credentials,...(code?{code}:{})});assert(r.status==="complete","signup failed")}const r:any=await c.mutation(api.auth.signInWithUsernamePassword,credentials);assert(r.status==="complete","signin failed");state.user={token:r.tokens.accessToken,subject:r.tokens.userId};return state.user};
 const q=(name:string,args:any={})=>client(state.user?.token).query((api.family as any)[name],args);
 const m=(name:string,args:any={})=>client(state.user?.token).mutation((api.family as any)[name],args);
 const key=()=>state.user.subject+":"+state.family;
@@ -46,8 +46,8 @@ const pixels=async(src:string)=>{const i=new Image();i.src=src;await i.decode();
 (window as any).journy={
  auth,use:(user:any)=>state.user=user,q,m,open,stop,fixture,source,newPhoto,privacy:()=>privacyChecks(prefs),
  create:async()=>await m("create",{name:"Fictional family"}),
- invite:async(family:string,role:string)=>{const bytes=crypto.getRandomValues(new Uint8Array(32));const digest=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");await m("invite",{family,digest,role});return digest},
- join:async(digest:string)=>m("join",{digest}),
+ invite:async(family:string,role:string)=>{const bytes=crypto.getRandomValues(new Uint8Array(24));const code=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(code))),b=>b.toString(16).padStart(2,"0")).join("");await m("invite",{family,digest,role});return code},
+ join:async(code:string)=>m("join",{code}),
  status:()=>state.status,data:()=>state.data,read:()=>readJournal(key(),secret),raw:()=>readRawJournal(key()),keys:()=>journalKeys(state.user.subject),
  net:(v:boolean)=>net=v,advance:(ms:number)=>advance+=ms,grace:OFFLINE_GRACE_MS,
  kick:()=>session?.kick(),failWrite:()=>failWrite=true,

@@ -26,10 +26,11 @@ const deny = async (label, fn, reason) => {
   await assert.rejects(fn, error => String(error).includes(reason),label);
   console.log("PASS",label);
 };
-async function user(role){
+const codes=process.env.JOURNY_FIXTURE_OWNER_CODES.split(",");
+async function user(role,code=codes.shift()){
   const c=new ConvexHttpClient(url.origin);
   const credentials={username:"journy_"+role+"_"+randomBytes(4).toString("hex"),password:randomBytes(24).toString("base64url")+"aA9!"};
-  const signup=await c.mutation(api.auth.signUpWithUsernamePassword,credentials);
+  const signup=await c.mutation(api.auth.signUpWithUsernamePassword,{...credentials,code});
   assert.equal(signup.status,"complete","Fictional account creation failed");
   const signin=await c.mutation(api.auth.signInWithUsernamePassword,credentials);
   assert.equal(signin.status,"complete","Fictional login failed");
@@ -42,14 +43,15 @@ const family=await owner.c.mutation(api.family.create,{name:"Fictional family"})
 const other=await reader.c.mutation(api.family.create,{name:"Other fictional family"});
 const head=(u,f=family)=>u.c.query(api.family.head,{family:f});
 const commit=(u,changes,initialize=false)=>u.c.mutation(api.family.commit,{family,operation:randomUUID(),changes,initialize});
-const invitation=()=>createHash("sha256").update(randomBytes(24)).digest("hex");
-async function invite(u,role){const digest=invitation();await owner.c.mutation(api.family.invite,{family,digest,role});await u.c.mutation(api.family.join,{digest});return digest;}
+const invitation=()=>randomBytes(24).toString("hex");
+const digestOf=code=>createHash("sha256").update(code).digest("hex");
+async function invite(u,role){const code=invitation();await owner.c.mutation(api.family.invite,{family,digest:digestOf(code),role});await u.c.mutation(api.family.join,{code});return code;}
 await deny("unauthenticated query",()=>unauth.query(api.family.head,{family}),"AUTH_REQUIRED");
 await deny("outsider cannot read",()=>head(editor),"ACCESS_DENIED");
 await deny("other family isolated",()=>head(owner,other),"ACCESS_DENIED");
 const used=await invite(editor,"editor");await invite(reader,"reader");
-await deny("invitation cannot be reused",()=>reader.c.mutation(api.family.join,{digest:used}),"INVITE_EXPIRED");
-await deny("editor cannot invite",()=>editor.c.mutation(api.family.invite,{family,digest:invitation(),role:"reader"}),"ACCESS_DENIED");
+await deny("invitation cannot be reused",()=>reader.c.mutation(api.family.join,{code:used}),"INVITATION_REQUIRED");
+await deny("editor cannot invite",()=>editor.c.mutation(api.family.invite,{family,digest:digestOf(invitation()),role:"reader"}),"ACCESS_DENIED");
 const ev=(key,title,base=0)=>({kind:"event",key,base,payload:JSON.stringify({id:key,title,date:"2026-12-01",time:"10:00",cat:"Autre",author:"Fixture",reminder:true})});
 assert.equal((await commit(owner,[ev("legacy","Imported fixture")],true)).ok,true);
 await deny("initialization cannot overwrite populated family",()=>commit(owner,[ev("extra","Invalid import")],true),"MIGRATION_REQUIRES_EMPTY_FAMILY");
@@ -154,3 +156,18 @@ assert.equal(await revoked.c.query(api.auth.isAuthenticated,{}),false);
 await deny("signed-out live JWT cannot read family",()=>head(revoked,signedOutFamily),"AUTH_REQUIRED");
 await deny("signed-out live JWT cannot renew permit",()=>revoked.c.mutation(api.family.offlinePermit,{family:signedOutFamily}),"AUTH_REQUIRED");
 console.log("PASS server logout invalidates still-unexpired JWT for protected operations");
+
+const invalid={username:"no_invitation_fixture",password:"Fictional-strong-password!123"};
+await deny("direct API signup without invite",()=>unauth.mutation(api.auth.signUpWithUsernamePassword,invalid),"INVITATION_REQUIRED");
+await deny("direct API signup with invalid invite",()=>unauth.mutation(api.auth.signUpWithUsernamePassword,{...invalid,code:"a".repeat(48)}),"INVITATION_REQUIRED");
+const freshCode=invitation();await owner.c.mutation(api.family.invite,{family,digest:digestOf(freshCode),role:"reader"});
+const invited=await user("invited",freshCode);
+assert.equal((await invited.c.query(api.family.accessState,{family})).role,"reader");
+await deny("invited reader cannot create another family",()=>invited.c.mutation(api.family.create,{name:"Forbidden"}),"OWNER_GRANT_REQUIRED");
+await deny("consumed code cannot register again",()=>unauth.mutation(api.auth.signUpWithUsernamePassword,{...invalid,code:freshCode}),"INVITATION_REQUIRED");
+const raceCode=invitation();await owner.c.mutation(api.family.invite,{family,digest:digestOf(raceCode),role:"editor"});
+const race=await Promise.allSettled([user("race_a",raceCode),user("race_b",raceCode)]);
+assert.equal(race.filter(x=>x.status==="fulfilled").length,1);assert.equal(race.filter(x=>x.status==="rejected").length,1);
+console.log("PASS direct signup protected, automatic family role, one-time code and concurrent redemption");
+for(let i=0;i<6;i++)await owner.c.mutation(api.family.invite,{family,digest:digestOf(invitation()),role:"reader"});
+await deny("owner daily invitation cap",()=>owner.c.mutation(api.family.invite,{family,digest:digestOf(invitation()),role:"reader"}),"INVITE_RATE_LIMIT");
