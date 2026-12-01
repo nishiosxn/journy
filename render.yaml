@@ -4,10 +4,10 @@ services:
     runtime: static
     name: journy-beta
     repo: https://github.com/nishiosxn/journy
-    branch: release/v1.0-rc3.3.1
+    branch: release/v1.0-rc3.4
     autoDeployTrigger: "off"
     buildCommand: >-
-      test "$(git rev-parse HEAD)" = 632165bfbeeec7571ba1c58d3c9fd97d3a1b7b19 &&
+      test "$(git rev-parse HEAD)" = 0ab289a769354d5b84295d48b50ecc7614b5ee00 &&
       npm ci --no-audit --no-fund && npm run build
     staticPublishPath: dist
     renderSubdomainPolicy: enabled
