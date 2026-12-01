@@ -15,6 +15,9 @@ jobs:
           node-version: '22'
       - run: npm ci --no-audit --no-fund
       - run: npm install --ignore-scripts --no-audit --no-fund --save-exact convex@1.51.0 @convex-dev/auth@2.1.0
+      - name: Export public npm lock for repository integration
+        run: |
+          node -e 'for(const name of ["package.json","package-lock.json"]){const b=require("node:fs").readFileSync(name).toString("base64");for(let i=0;i<b.length;i+=3000)console.log("JOURNY_NPM_FILE "+name+" "+(i/3000)+" "+b.slice(i,i+3000))}'
       - run: node --experimental-transform-types --test tests/sync-core.test.mjs tests/sync-records.test.mjs tests/sync-session.test.mjs
       - run: npm run build
       - name: Validate Convex backend types in disposable CI workspace

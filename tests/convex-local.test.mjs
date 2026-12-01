@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync, renameSync, mkdtempSync, rmSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { SyncSession } from "../src/sync-session.ts";
+import { readBackup } from "../src/backup.ts";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { ConvexHttpClient } from "convex/browser";
+import { ConvexHttpClient, ConvexClient } from "convex/browser";
 import { anyApi as api } from "convex/server";
 
 const env = readFileSync(".env.local", "utf8");
@@ -70,8 +74,47 @@ assert.equal((await commit(owner,[meta])).ok,true);
 const got=await photo(reader,key);assert.equal(got.status,200);assert.deepEqual(Buffer.from(await got.arrayBuffer()),jpeg);
 assert.equal((await photo(null,key)).status,403);
 console.log("PASS actual authenticated HTTP photo transfer; bytes equal");
+const live=new ConvexClient(url.origin);live.setAuth(async()=>editor.token);
+let unsubscribe;
+try {
+  let firstResolve, secondResolve;
+  const first=new Promise(r=>{firstResolve=r}),second=new Promise(r=>{secondResolve=r});
+  const initial=await head(editor);
+  const timeout=(p)=>Promise.race([p,new Promise((_,reject)=>{const t=setTimeout(()=>reject(Error("Realtime subscription timeout")),15000);t.unref?.()})]);
+  unsubscribe=live.onUpdate(api.family.head,{family},rev=>{if(rev===initial)firstResolve();if(rev===initial+1)secondResolve();});
+  await timeout(first);
+  assert.equal((await commit(owner,[ev("live","Reactive fixture")])).ok,true);
+  await timeout(second);
+  console.log("PASS actual authenticated WebSocket subscription updates");
+} finally { unsubscribe?.(); await live.close(); }
 await owner.c.mutation(api.family.revoke,{family,subject:reader.subject});
 await deny("revoked reader cannot read",()=>head(reader),"ACCESS_DENIED");
 assert.equal((await photo(reader,key)).status,403);
 console.log("PASS revoked reader cannot download");
 console.log("PASS local real Convex backend smoke suite; no cloud, no personal data");
+
+const prefs={seniorName:"Fictional senior",theme:"dark",scale:"1",palette:"forest",tomorrowHour:18,volume:50,quietStart:"22:00",quietEnd:"07:00",leadTimes:[15,60],photos:true,voice:true,messages:true,visits:false,tomorrow:true,weather:false,read:true,automatic:true,quietEnabled:true,wallMode:false,weatherPlace:null};
+const fixture={events:[JSON.parse(ev("saved-event","Legacy fixture").payload)],birthdays:[{id:"saved-birthday",name:"Fictional birthday",date:"2000-01-01"}],messages:[{id:"saved-message",text:"Fictional message",author:"Fixture",date:"2026-12-01"}],members:[{id:"saved-member",name:"Fixture A",role:"Administrateur"},{name:"Legacy fixture without id",role:"Proche"}],photos:[{title:"Saved photo",names:"Fixture",src:"data:image/jpeg;base64,"+jpeg.toString("base64")}],prefs};
+const backup=JSON.stringify({format:"journy-local",schema:1,data:fixture});
+const legacy=readBackup(backup);
+const snapshot=structuredClone(legacy);
+const tmp=mkdtempSync(join(tmpdir(),"journy-local-test-")),path=join(tmp,"journal.json");
+const disk={read:async()=>existsSync(path)?JSON.parse(readFileSync(path,"utf8")):undefined,write:async j=>{writeFileSync(path+".tmp",JSON.stringify(j));renameSync(path+".tmp",path)}};
+const imageUrl=key=>{const u=new URL("/photo",site);u.searchParams.set("family",other);u.searchParams.set("key",key);return u;};
+const transport={changes:after=>reader.c.query(api.family.changes,{family:other,after}),commit:(operation,changes,initialize=false)=>reader.c.mutation(api.family.commit,{family:other,operation,changes,initialize}),upload:async(key,src)=>{const r=await fetch(imageUrl(key),{method:"POST",headers:{Authorization:"Bearer "+reader.token,"Content-Type":"image/jpeg"},body:Buffer.from(src.split(",")[1],"base64")});assert.equal(r.status,200)},download:async key=>{const r=await fetch(imageUrl(key),{headers:{Authorization:"Bearer "+reader.token}});assert.equal(r.status,200);return "data:image/jpeg;base64,"+Buffer.from(await r.arrayBuffer()).toString("base64")}};
+let online=true,display,status,session;
+const make=()=>new SyncSession(transport,disk,{...prefs,theme:"light"},d=>display=d,s=>status=s,()=>online);
+const until=async f=>{for(let i=0;i<200;i++){if(await f())return;await sleep(25)}throw Error("Session test timeout")};
+try{
+ session=make();await session.initialize(legacy);assert.deepEqual(legacy,snapshot);
+ await session.open();await until(()=>status.state==="ready");
+ assert.equal(display.events[0].id,"saved-event");assert.equal(display.birthdays[0].id,"saved-birthday");assert.equal(display.messages[0].id,"saved-message");assert.ok(display.members.some(m=>m.id==="saved-member"));assert.equal(display.members.length,2);assert.ok(display.members.every(m=>m.id));assert.equal(display.photos.length,1);assert.equal(display.photos[0].src,fixture.photos[0].src);assert.equal(display.prefs.theme,"light");
+ const rows=await transport.changes(0);assert.equal(rows.filter(r=>r.kind==="member").length,2);assert.equal(rows.filter(r=>r.kind==="photo").length,1);assert.ok(rows.every(r=>r.kind!=="pref"||r.key!=="theme"));
+ console.log("PASS actual migration of a schema-1 JSON backup including legacy member and photo ids, bytes, birthdays, local prefs and unchanged source");
+ online=false;display.events[0].title="Offline persisted edit";assert.equal(await session.stage(display),true);assert.equal((await disk.read()).pending.length,1);session.close();
+ session=make();await assert.rejects(()=>session.open(),/Connexion nécessaire/);assert.equal((await disk.read()).pending.length,1);session.close();
+ console.log("PASS offline cold open fails closed; pending journal survives session destruction");
+ online=true;session=make();await session.open();await until(async()=>!(await disk.read()).pending.length);
+ const latest=(await transport.changes(0)).find(r=>r.kind==="event"&&r.key==="saved-event");assert.equal(JSON.parse(latest.payload).title,"Offline persisted edit");
+ console.log("PASS pending edit persisted on disk and uploaded to real backend after authorized restart");
+}finally{session?.close();rmSync(tmp,{recursive:true,force:true});}

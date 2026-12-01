@@ -1,6 +1,6 @@
 import type { JournyData } from './types';
-import {validBirthday} from './birthdays';
-import {validPlace} from './weather';
+import {validBirthday} from './birthdays.ts';
+import {validPlace} from './weather.ts';
 const obj=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const str=(x:unknown,max:number):x is string=>typeof x==='string'&&x.length<=max;
 const id=(x:unknown)=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x);

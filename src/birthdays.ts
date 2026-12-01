@@ -1,5 +1,5 @@
 import type {Birthday,CalendarEvent,Preferences} from './types';
-import {localDate,type DueReminder} from './reminders';
+import {localDate,type DueReminder} from './reminders.ts';
 export function validBirthday(b:unknown):b is Birthday {
  if(!b||typeof b!=='object')return false;
  const x=b as Birthday;
