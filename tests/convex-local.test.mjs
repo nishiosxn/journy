@@ -34,7 +34,7 @@ async function user(role){
   const signin=await c.mutation(api.auth.signInWithUsernamePassword,credentials);
   assert.equal(signin.status,"complete","Fictional login failed");
   const token=signin.tokens.accessToken;c.setAuth(token);
-  return {c,token,subject:signin.tokens.userId};
+  return {c,token,refreshToken:signin.tokens.refreshToken,subject:signin.tokens.userId};
 }
 const owner=await user("owner"),editor=await user("editor"),reader=await user("reader");
 console.log("PASS three actual username/password accounts");
@@ -130,3 +130,27 @@ assert.ok(cleaned,"Actual scheduled orphan deletion did not release quota");
 const kept=await photo(owner,key);assert.equal(kept.status,200);assert.deepEqual(Buffer.from(await kept.arrayBuffer()),jpeg);
 assert.equal((await photo(editor,orphan,"POST")).status,200);
 console.log("PASS actual scheduled orphan cleanup released quota, retained committed image, and allowed reuse of abandoned key");
+
+const firstPermit=await owner.c.mutation(api.family.offlinePermit,{family});
+await sleep(50);
+const refreshedPermit=await owner.c.mutation(api.family.offlinePermit,{family});
+assert.ok(refreshedPermit.issuedAt>firstPermit.issuedAt);
+assert.equal(refreshedPermit.expiresAt-refreshedPermit.issuedAt,86400000);
+assert.equal(refreshedPermit.subject,owner.subject);assert.equal(refreshedPermit.role,"owner");
+await deny("revoked member cannot renew offline permit",()=>reader.c.mutation(api.family.offlinePermit,{family}),"ACCESS_DENIED");
+console.log("PASS fresh server-issued permit renewal and revoked-member denial");
+const corsOrigin=async origin=>fetch(photoUrl(key),{method:"OPTIONS",headers:{Origin:origin,"Access-Control-Request-Method":"GET","Access-Control-Request-Headers":"authorization"}});
+assert.equal((await corsOrigin("https://journy-beta.onrender.com")).status,403);
+assert.equal((await corsOrigin("https://unrelated.invalid")).status,403);
+const localCors=await corsOrigin("http://127.0.0.1:4173");
+assert.equal(localCors.status,204);assert.equal(localCors.headers.get("access-control-allow-origin"),"http://127.0.0.1:4173");
+console.log("PASS CORS denies public RC3.4 and unrelated origins, permits test loopback only");
+const revoked=await user("signout");
+const signedOutFamily=await revoked.c.mutation(api.family.create,{name:"Fictional logout"});
+assert.equal(await revoked.c.query(api.auth.isAuthenticated,{}),true);
+assert.equal(typeof revoked.refreshToken,"string");
+await revoked.c.mutation(api.auth.signOut,{refreshToken:revoked.refreshToken});
+assert.equal(await revoked.c.query(api.auth.isAuthenticated,{}),false);
+await deny("signed-out live JWT cannot read family",()=>head(revoked,signedOutFamily),"AUTH_REQUIRED");
+await deny("signed-out live JWT cannot renew permit",()=>revoked.c.mutation(api.family.offlinePermit,{family:signedOutFamily}),"AUTH_REQUIRED");
+console.log("PASS server logout invalidates still-unexpired JWT for protected operations");

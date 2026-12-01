@@ -16,6 +16,15 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: node --experimental-transform-types --test tests/sync-core.test.mjs tests/sync-records.test.mjs tests/sync-session.test.mjs tests/sync-vault.test.mjs
       - run: npm run build
+      - name: Verify configured production build without network or deployment
+        run: |
+          VITE_JOURNY_SYNC_PREVIEW=true VITE_CONVEX_URL=https://journy-rc-fixture.convex.cloud npm run build
+          test ! -f dist/tests/browser-sync.html
+          grep -q 'https://journy-rc-fixture.convex.cloud' dist/index.html
+          grep -q 'wss://journy-rc-fixture.convex.cloud' dist/index.html
+          grep -q 'https://journy-rc-fixture.convex.site' dist/index.html
+          if grep -q '127.0.0.1:3210' dist/index.html; then exit 1; fi
+          echo "PASS production build CSP exact, local test entry absent, no deployment"
       - name: Validate Convex backend types in disposable CI workspace
         run: |
           npx tsc --noEmit --target es2022 --module esnext --moduleResolution bundler --skipLibCheck --lib es2022,dom convex/schema.ts convex/family.ts convex/http.ts convex/auth.ts convex/auth.config.ts convex/convex.config.ts convex/users.ts

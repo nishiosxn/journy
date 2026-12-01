@@ -1,3 +1,9 @@
+# Journy V1.1 RC1 — candidat isolé, non publié
+
+[Configuration Convex Free et conditions de mise en service](docs/V1_1_RC1.md) · [Architecture et validations](docs/V1_1_CONVEX.md)
+
+La RC3.4 publique reste intacte. Aucune synchronisation distante n'est activée par défaut. Ne pas déployer cette branche sans validation explicite.
+
 # Journy V0.9.1 — Bêta isolée
 
 [Correctifs et validation](docs/BETA_V0_9_1.md)

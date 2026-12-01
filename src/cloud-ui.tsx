@@ -10,7 +10,7 @@ import {acquireJournal,offlineKeys,purgeRevokedJournals,type JournalLease} from 
 import {now,checkSecret,type Permit} from "./sync-vault";
 import {heartbeatDue,permitRefreshDue} from "./sync-policy";
 import {memoryTokenStorage} from "./auth-memory";
-const authStorage=memoryTokenStorage();
+const authStorage=memoryTokenStorage(key=>{try{localStorage.removeItem(key)}catch{}try{sessionStorage.removeItem(key)}catch{}});
 import {cloudBridge} from "./cloud-bridge";
 import {migrationPlan,project} from "./sync-records";
 import {readBackup,BACKUP_LIMIT} from "./backup";
@@ -41,7 +41,7 @@ function Manager({children}:{children:React.ReactNode}){
  if(!heartbeatDue(last,clock,urgent))return;last=clock;void s.kick();
  if(navigator.onLine&&l&&permit&&tokenRef.current&&!renewing.current&&permitRefreshDue(permit.issuedAt,clock)&&heartbeatDue(lastRenewAttempt,clock)){
   lastRenewAttempt=clock;renewing.current=true;const e=epoch.current,t=tokenRef.current,http=new ConvexHttpClient(convexUrl!);http.setAuth(t);
-  void http.query(api.family.offlinePermit,{family:permit.family}).then(async(fresh:Permit)=>{if(e!==epoch.current||lease.current!==l)return;if(fresh.family!==permit.family||fresh.subject!==permit.subject||fresh.role!==permit.role){close(true,"Accès familial révoqué.");return}await l.authorize(fresh);if(e===epoch.current)onlinePermit.current=fresh}).catch(err=>{if(e===epoch.current&&/ACCESS_DENIED/.test(String(err)))close(true,"Accès familial révoqué.")}).finally(()=>{renewing.current=false});
+  void http.mutation(api.family.offlinePermit,{family:permit.family}).then(async(fresh:Permit)=>{if(e!==epoch.current||lease.current!==l)return;if(fresh.family!==permit.family||fresh.subject!==permit.subject||fresh.role!==permit.role){close(true,"Accès familial révoqué.");return}await l.authorize(fresh);if(e===epoch.current)onlinePermit.current=fresh}).catch(err=>{if(e===epoch.current&&/ACCESS_DENIED/.test(String(err)))close(true,"Accès familial révoqué.")}).finally(()=>{renewing.current=false});
  }
  };window.addEventListener("online",run);window.addEventListener("offline",run);document.addEventListener("visibilitychange",run);const timer=window.setInterval(run,1000);return()=>{window.removeEventListener("online",run);window.removeEventListener("offline",run);document.removeEventListener("visibilitychange",run);clearInterval(timer)}},[close]);
  async function open(f:Family,secret:string,initial?:JournyData){
@@ -49,7 +49,7 @@ function Manager({children}:{children:React.ReactNode}){
   if(session.current||lease.current||opening.current)throw Error("Fermez d’abord l’espace ouvert");
   if(initial&&f.role!=="owner")throw Error("Seul l’administrateur peut importer");
   const key=f.subject+":"+f.id,bridge=cloudBridge(),device=bridge.read().prefs,startEpoch=epoch.current;
-  checkSecret(secret);opening.current=true;let acquired:JournalLease;let permit:Permit;try{const http=new ConvexHttpClient(convexUrl!);if(!tokenRef.current)throw Error("AUTH_REQUIRED");http.setAuth(tokenRef.current);permit=await http.query(api.family.offlinePermit,{family:f.id});if(permit.subject!==f.subject||permit.role!==f.role||permit.family!==f.id)throw Error("ACCESS_DENIED");acquired=await acquireJournal(key,secret,true)}finally{opening.current=false}if(startEpoch!==epoch.current){await acquired.close();throw Error("SESSION_CLOSED")}lease.current=acquired;
+  checkSecret(secret);opening.current=true;let acquired:JournalLease;let permit:Permit;try{const http=new ConvexHttpClient(convexUrl!);if(!tokenRef.current)throw Error("AUTH_REQUIRED");http.setAuth(tokenRef.current);permit=await http.mutation(api.family.offlinePermit,{family:f.id});if(permit.subject!==f.subject||permit.role!==f.role||permit.family!==f.id)throw Error("ACCESS_DENIED");acquired=await acquireJournal(key,secret,true)}finally{opening.current=false}if(startEpoch!==epoch.current){await acquired.close();throw Error("SESSION_CLOSED")}lease.current=acquired;
   const s=new SyncSession(createTransport(convexUrl!,f.id,()=>tokenRef.current),acquired,device,d=>{if(session.current!==s)return;if(!bridge.active())bridge.open(d,data=>s.stage(data),f.role);else bridge.apply(d);},next=>{if(session.current===s)setStatus(next);if(session.current===s&&next.state==="error"){if((next.error||"").includes("PHOTO_ACCESS_DENIED")){ /* periodic membership verification will decide whether to purge */ }else if((next.error||"").includes("ACCESS_DENIED"))close(true,"Accès familial révoqué.");else if(/AUTH_REQUIRED|OFFLINE_LEASE_EXPIRED/.test(next.error||""))close(false,"Connexion nécessaire pour vérifier votre accès familial.")}},()=>navigator.onLine,f.role!=="reader");
   session.current=s;
   try{if(initial)await s.initialize(initial);await s.open();if(session.current!==s)throw Error("Accès interrompu");await acquired.authorize(permit);if(session.current!==s)throw Error("Accès interrompu");onlinePermit.current=permit;setActive(f)}catch(e){if(session.current===s)close(e instanceof Error&&!e.message.includes("PHOTO_ACCESS_DENIED")&&e.message.includes("ACCESS_DENIED"));throw e}

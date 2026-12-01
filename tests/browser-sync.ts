@@ -29,7 +29,7 @@ const open=async(family:string,role:string,initial?:JournyData)=>{
  state.family=family;state.status=null;state.data=undefined;
  if(!net||!navigator.onLine)throw Error("Connexion nécessaire pour ouvrir un espace privé");
  const a:any=await q("accessState",{family});assert(a?.role===role,"ACCESS_DENIED");
- const permit:any=await q("offlinePermit",{family});lease=await acquireJournal(key(),secret,true);const l=lease;
+ const permit:any=await m("offlinePermit",{family});lease=await acquireJournal(key(),secret,true);const l=lease;
  const t=createTransport(url,family,()=>state.user.token);
  const s=new SyncSession(t,{read:l.read,write:async j=>{if(failWrite){failWrite=false;throw Error("Injected IndexedDB write failure")}await l.write(j)}},prefs,d=>state.data=d,s=>{state.status=s;document.querySelector("#status")!.textContent=s.state;if(s.state==="error"&&/ACCESS_DENIED|PHOTO_ACCESS_DENIED|OFFLINE_LEASE_EXPIRED/.test(s.error??""))void stop(/ACCESS_DENIED|PHOTO_ACCESS_DENIED/.test(s.error??""))},()=>net&&navigator.onLine,role!=="reader",()=>performance.now()+advance);
  session=s;

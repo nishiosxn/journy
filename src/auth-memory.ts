@@ -1,5 +1,7 @@
-// No authentication token is persisted by the V1.1 candidate.
-export function memoryTokenStorage(){
+// Explicit volatile storage. Only the exact keys requested by the auth provider
+// are scrubbed from old local/session storage; no other Journy data is touched.
+export function memoryTokenStorage(scrub:(key:string)=>void=()=>{}){
  const entries=new Map<string,string>();
- return {getItem:(key:string)=>entries.get(key)??null,setItem:(key:string,value:string)=>{entries.set(key,value)},removeItem:(key:string)=>{entries.delete(key)}};
+ const clean=(key:string)=>{try{scrub(key)}catch{/* storage can be disabled */}};
+ return {getItem:(key:string)=>{clean(key);return entries.get(key)??null},setItem:(key:string,value:string)=>{clean(key);entries.set(key,value)},removeItem:(key:string)=>{clean(key);entries.delete(key)}};
 }

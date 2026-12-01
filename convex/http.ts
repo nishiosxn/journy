@@ -1,7 +1,10 @@
 import {httpRouter,httpActionGeneric as httpAction,makeFunctionReference} from "convex/server";
 const router=httpRouter();
 declare const process:{env:Record<string,string|undefined>};
-const allowed=new Set(["https://journy-beta.onrender.com",...(process.env.JOURNY_LOCAL_TEST==="true"?["http://127.0.0.1:4173"]:[])]);
+// Explicit, dedicated frontend origin. Never default to the public RC3.4 site.
+function exactOrigin(raw:string|undefined){try{if(!raw)return null;const u=new URL(raw);return u.protocol==="https:"&&u.origin===raw&&!u.username&&!u.password&&!u.port?u.origin:null}catch{return null}}
+const configured=exactOrigin(process.env.JOURNY_APP_ORIGIN);
+const allowed=new Set([...(configured?[configured]:[]),...(process.env.JOURNY_LOCAL_TEST==="true"?["http://127.0.0.1:4173"]:[])]);
 const cors=(r:Request)=>{const origin=r.headers.get("Origin")||"";return allowed.has(origin)?{"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization,content-type","Access-Control-Allow-Methods":"GET,POST,OPTIONS","Vary":"Origin"}:{};};
 const authorize=makeFunctionReference<"query">("family:authorizePhoto");
 const bind=makeFunctionReference<"mutation">("family:bindPhoto");
