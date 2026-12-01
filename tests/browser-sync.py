@@ -1,0 +1,114 @@
+import json
+from pathlib import Path
+from uuid import uuid4
+from playwright.sync_api import sync_playwright
+ROOT="http://127.0.0.1:4173"
+PROOF=Path("browser-proof")
+PROOF.mkdir(exist_ok=True)
+def call(page, expr, arg=None):
+    return page.evaluate("(x)=>"+expr, arg)
+def wait(page, expr):
+    page.wait_for_function(expr, timeout=30000)
+def tab(context):
+    p=context.new_page()
+    p.goto(ROOT+"/tests/browser-sync.html")
+    wait(p,"()=>!!window.journy")
+    return p
+def run(browser, name):
+    owner_context=browser.new_context()
+    editor_context=browser.new_context()
+    reader_context=browser.new_context()
+    owner=tab(owner_context); editor=tab(editor_context); reader=tab(reader_context)
+    suffix=uuid4().hex[:8]
+    ou=call(owner,"journy.auth(x)","owner_"+suffix)
+    eu=call(editor,"journy.auth(x)","editor_"+suffix)
+    ru=call(reader,"journy.auth(x)","reader_"+suffix)
+    family=call(owner,"journy.create()")
+    invite=call(owner,"journy.invite(x,'editor')",family)
+    call(editor,"journy.join(x)",invite)
+    invite=call(owner,"journy.invite(x,'reader')",family)
+    call(reader,"journy.join(x)",invite)
+    call(owner,"journy.open(x,'owner',journy.fixture())",family)
+    call(editor,"journy.open(x,'editor')",family)
+    call(reader,"journy.open(x,'reader')",family)
+    for p in (owner,editor,reader): call(p,"journy.ready()")
+    photo=call(owner,"journy.data().photos[0].id")
+    assert call(reader,"journy.data().photos[0].id")==photo
+    compressed=call(reader,"journy.photoBytes(x)",photo)
+    assert compressed["size"]<=500000 and compressed["type"]=="image/jpeg"
+    pixels=call(reader,"journy.pixels(journy.data().photos[0].src)")
+    assert pixels["width"]<=1600 and pixels["height"]<=1600
+    assert call(owner,"journy.compress()")["type"]=="image/jpeg"
+    print(name,"PASS actual cross-context image upload/compression/download",flush=True)
+    # A same-account second tab cannot acquire the existing journal.
+    second=tab(owner_context);call(second,"journy.use(x)",ou)
+    assert call(second,"journy.acquire(x).then(()=>false,e=>e.message==='JOURNAL_IN_USE')",family)
+    assert call(reader,"journy.addEvent(x)","reader-denied")==False
+    assert call(editor,"journy.m('commit',{family:x,operation:crypto.randomUUID(),changes:[{kind:'pref',key:'seniorName',base:0,payload:JSON.stringify('Forbidden')}] }).then(()=>false,e=>String(e).includes('OWNER_REQUIRED'))",family)
+    assert call(owner,"journy.addEvent(x)","owner-edit")
+    assert call(editor,"journy.addEvent(x)","editor-edit")
+    wait(reader,"()=>journy.data()?.events.some(e=>e.id==='owner-edit')&&journy.data()?.events.some(e=>e.id==='editor-edit')")
+    print(name,"PASS real multi-context reactive edits and same-account tab lock",flush=True)
+    # Hold a persistent edit while physically offline, then close the tab.
+    call(owner,"journy.ready()")
+    owner_context.set_offline(True)
+    call(owner,"journy.net(false)")
+    assert call(owner,"journy.setTitle(x)","Offline edit")
+    assert call(owner,"journy.read().then(j=>j.pending.length)")==1
+    owner.close()
+    # Existing second tab remains alive and can read the durable journal.
+    assert call(second,"journy.read().then(j=>j.pending.length)")==1
+    assert call(second,"journy.offlineOpen(x,'owner')",family)
+    assert call(second,"journy.data()") is None
+    owner_context.set_offline(False)
+    call(second,"journy.net(true)")
+    call(second,"journy.open(x,'owner')",family)
+    call(second,"journy.ready()")
+    wait(reader,"()=>journy.data()?.events.find(e=>e.id==='initial')?.title==='Offline edit'")
+    print(name,"PASS IndexedDB restart persistence and fail-closed offline cold-open",flush=True)
+    # Disk failure must not acknowledge or silently lose a retried change.
+    call(second,"journy.net(false)");call(second,"journy.failWrite()")
+    assert not call(second,"journy.setTitle(x)","Retry fixture")
+    assert call(second,"journy.data().events.find(e=>e.id==='initial').title")=="Offline edit"
+    assert call(second,"journy.setTitle(x)","Retry fixture")
+    call(second,"journy.net(true)");call(second,"journy.kick()");call(second,"journy.ready()")
+    wait(reader,"()=>journy.data()?.events.find(e=>e.id==='initial')?.title==='Retry fixture'")
+    print(name,"PASS injected journal failure, durable rollback and retry",flush=True)
+    assert call(second,"journy.replacePhoto()")
+    call(second,"journy.ready()")
+    wait(reader,"()=>journy.data()?.photos.length===1&&journy.data().photos[0].id!=="+json.dumps(photo))
+    new_id=call(reader,"journy.data().photos[0].id")
+    assert call(reader,"journy.photoResponse(x)",photo)==404
+    assert call(reader,"journy.photoResponse(x)",new_id)==200
+    assert call(second,"journy.deletePhoto()")
+    call(second,"journy.ready()")
+    wait(reader,"()=>journy.data()?.photos.length===0")
+    assert call(reader,"journy.photoResponse(x)",new_id)==404
+    assert call(reader,"journy.read().then(j=>Object.keys(j.photoSources||{}).length)")==0
+    print(name,"PASS immutable replacement, deletion, inaccessible previous bytes and cache cleanup",flush=True)
+    # Revocation via real backend subscription.
+    call(second,"journy.m('revoke',{family:x.family,subject:x.subject})",{"family":family,"subject":ru["subject"]})
+    wait(reader,"()=>!journy.data()")
+    wait(reader,"()=>true")
+    reader.wait_for_function("()=>journy.read().then(j=>j===undefined)",timeout=30000)
+    assert call(reader,"journy.q('accessState',{family:x})",family) is None
+    print(name,"PASS real online revocation closes session and purges IndexedDB",flush=True)
+    # Simulated time, real offline browser, policy closes the active cache.
+    editor_context.set_offline(True);call(editor,"journy.net(false)")
+    call(editor,"journy.advance(journy.grace+1000)");call(editor,"journy.kick()")
+    wait(editor,"()=>!journy.data()")
+    print(name,"PASS bounded offline session grace (clock advanced)",flush=True)
+    # Load the actual production-built app and verify its local-preview UI is available.
+    app=owner_context.new_page();app.goto(ROOT+"/")
+    app.wait_for_selector("#startup",state="detached",timeout=30000)
+    app.get_by_role("button",name="Famille",exact=True).click()
+    app.get_by_role("button",name="Paramètres",exact=True).click()
+    app.get_by_role("heading",name="Espace familial synchronisé").wait_for(timeout=15000)
+    app.screenshot(path=str(PROOF/(name+"-settings.png")),full_page=True)
+    print(name,"PASS actual Journy UI and private workspace settings rendered",flush=True)
+    for c in (owner_context,editor_context,reader_context): c.close()
+with sync_playwright() as p:
+    for name in ("chromium","webkit"):
+        browser=getattr(p,name).launch()
+        try: run(browser,name)
+        finally: browser.close()

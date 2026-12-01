@@ -58,3 +58,49 @@ jobs:
           name: v11-local-backend-log
           path: ${{ runner.temp }}/journy-convex.log
           if-no-files-found: ignore
+
+  browser-sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --no-audit --no-fund
+      - run: pip install playwright==1.65.2
+      - run: python -m playwright install --with-deps chromium webkit
+      - name: Local-only browser test build and backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset CONVEX_DEPLOY_KEY CONVEX_DEPLOYMENT CONVEX_SELF_HOSTED_URL CONVEX_SELF_HOSTED_ADMIN_KEY CONVEX_URL
+          export HOME="$RUNNER_TEMP/journy-browser-home"
+          mkdir -p "$HOME"
+          export PLAYWRIGHT_BROWSERS_PATH=/home/runner/.cache/ms-playwright
+          test ! -f .env.local
+          npx convex dev --once
+          grep -Eq '^(VITE_)?CONVEX_URL=http://(127\.0\.0\.1|localhost):3210/?$' .env.local
+          npx convex env set JOURNY_LOCAL_TEST true
+          npx convex dev > "$RUNNER_TEMP/browser-convex.log" 2>&1 &
+          BACKEND=$!
+          trap 'kill "$BACKEND" ${SERVER:-} 2>/dev/null || true' EXIT
+          VITE_JOURNY_LOCAL_TEST=true VITE_JOURNY_SYNC_PREVIEW=true VITE_CONVEX_URL=http://127.0.0.1:3210 npm run build
+          npx vite preview --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/browser-vite.log" 2>&1 &
+          SERVER=$!
+          for i in {1..60}; do if curl -fsS http://127.0.0.1:4173/tests/browser-sync.html >/dev/null; then break; fi; sleep 1; done
+          python tests/browser-sync.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v11-browser-proof
+          path: |
+            browser-proof/
+            ${{ runner.temp }}/browser-convex.log
+            ${{ runner.temp }}/browser-vite.log
+          if-no-files-found: warn
