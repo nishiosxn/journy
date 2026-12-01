@@ -51,7 +51,10 @@ jobs:
           test -f convex/_generated/server.d.ts
           test -f convex/_generated/dataModel.d.ts
           ./node_modules/.bin/tsc --noEmit --target es2022 --module esnext --moduleResolution bundler --skipLibCheck --lib es2022,dom convex/schema.ts convex/family.ts convex/http.ts convex/auth.ts convex/auth.config.ts convex/convex.config.ts convex/users.ts
-          echo "PASS: explicit backend TypeScript verification with generated bindings."
+          # Full independent backend project typecheck, including generated files.
+          cp ../request/deploy/convex-preflight-tsconfig.json convex/tsconfig.json
+          ./node_modules/.bin/tsc --project convex/tsconfig.json --noEmit
+          echo "PASS: explicit backend and generated-binding project TypeScript checks."
           rm -f .env.local
           rm -rf .convex
           test ! -f .env.local

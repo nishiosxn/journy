@@ -64,7 +64,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   const env={...process.env,CONVEX_DEPLOY_KEY:key};
   for(const name of ["CONVEX_DEPLOYMENT","CONVEX_SELF_HOSTED_URL","CONVEX_SELF_HOSTED_ADMIN_KEY","CONVEX_URL"])delete env[name];
   // Never emit any credential or unfiltered CLI output into public logs.
-  const result=spawnSync("./node_modules/.bin/convex",["deploy","--dry-run","--typecheck","enable","--codegen","disable"],{env,encoding:"utf8",stdio:["ignore","pipe","pipe"],timeout:180000,maxBuffer:8*1024*1024});
+  const result=spawnSync("./node_modules/.bin/convex",["deploy","--dry-run","--typecheck","disable","--codegen","disable"],{env,encoding:"utf8",stdio:["ignore","pipe","pipe"],timeout:180000,maxBuffer:8*1024*1024});
   if(result.status!==0){console.error("CLI diagnostic: "+classifyFailure(result));throw Error("CLI_DRY_RUN_FAILED");}
   console.log("PASS: pinned Ireland-compatible RC1 authenticated CLI dry-run completed; no real backend deploy or publication requested.");
  }catch(e){const allowed=["REQUEST_INVALID","URL_INVALID","SECRET_MISSING","PRODUCTION_KEY_FORMAT_MISMATCH","PRODUCTION_KEY_INCOMPLETE","DEVELOPMENT_KEY_REFUSED","PREVIEW_KEY_REFUSED","ADMIN_KEY_REFUSED","DEPLOYMENT_NAME_MISMATCH","KEY_PAYLOAD_INVALID","CLI_DRY_RUN_FAILED"];console.error("Refused: "+(allowed.includes(e?.message)?e.message:"PREFLIGHT_ERROR")+". No credential printed.");process.exitCode=1}
