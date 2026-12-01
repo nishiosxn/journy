@@ -1,0 +1,53 @@
+name: Journy V1.1 Convex connection preflight (no deployment)
+on:
+  push:
+    branches: ['work/v1.1-convex-connect']
+    paths: ['deploy/convex-preflight-request.json']
+permissions:
+  contents: read
+concurrency:
+  group: journy-v11-convex-preflight
+  cancel-in-progress: false
+jobs:
+  dry-run:
+    if: github.repository == 'nishiosxn/journy' && github.ref == 'refs/heads/work/v1.1-convex-connect'
+    environment: journy-v11-preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: request
+      - uses: actions/checkout@v4
+        with:
+          ref: e5f612da6d548b73c726a85e72659079c98c0d1b
+          persist-credentials: false
+          path: candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install only locked dependencies (no cloud credential)
+        working-directory: candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = e5f612da6d548b73c726a85e72659079c98c0d1b
+          test ! -f .env.local
+          test ! -f .env
+          npm ci --no-audit --no-fund
+      - name: Check target and run ONLY Convex deployment simulation
+        working-directory: candidate
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.JOURNY_CONVEX_DEPLOY_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset CONVEX_DEPLOYMENT CONVEX_SELF_HOSTED_URL CONVEX_SELF_HOSTED_ADMIN_KEY CONVEX_URL
+          node ../request/deploy/check-convex-preflight.mjs ../request/deploy/convex-preflight-request.json
+          output="$(mktemp)"
+          trap 'rm -f "$output"' EXIT
+          if ! ./node_modules/.bin/convex deploy --dry-run --typecheck enable --codegen enable >"$output" 2>&1; then
+            echo "::error::Convex dry-run refused or failed. Check scoped production key, access permissions and target in the Convex dashboard. Full CLI output is intentionally not published."
+            exit 1
+          fi
+          echo "PASS: exact RC1, intended production deployment, authenticated CLI dry-run completed; no backend publication requested."
