@@ -1,6 +1,7 @@
 import {BirthdayDialog} from './birthday-dialog';
 import {birthdayNotices} from './birthdays';
 import {VERSION} from './version';
+import {SeniorUnlock} from "./cloud-ui";
 import * as React from 'react';
 import type { Dispatch, ViewSnapshot } from './types';
 import {FamilyAgenda,FamilyMembers,FamilyPhotos} from './family';
@@ -56,7 +57,7 @@ function toReact(node:Node,dispatch:Dispatch,key:string):React.ReactNode {
   return React.createElement(tag,props,...Array.from(node.childNodes).map((child,i)=>toReact(child,dispatch,key+'.'+i)));
 }
 export function Template({html,dispatch}:{html:string;dispatch:Dispatch}){const nodes=React.useMemo(()=>{const template=document.createElement('template');template.innerHTML=html;return Array.from(template.content.childNodes).map((node,i)=>toReact(node,dispatch,String(i)))},[html,dispatch]);return <div style={{display:"contents"}}>{nodes}</div>;}
-function Header({view}:{view:ViewSnapshot}){const wall=view.mode==='senior'&&view.prefs.wallMode;return <header className="bar"><div className="brand"><span className="mark" aria-hidden="true">♡</span>journy</div><div className="actions" style={{margin:0}}>{wall?<button type="button" onClick={e=>view.dispatch('pref',['wallMode',false],e)}>Quitter le mode mural</button>: (['senior','family'] as const).map(mode=><button key={mode} type="button" className={view.mode===mode?'active':''} onClick={e=>view.dispatch('switchMode',[mode],e)}>{mode==='senior'?'Senior':'Famille'}</button>)}</div></header>;}
+function Header({view}:{view:ViewSnapshot}){const wall=view.mode==='senior'&&view.prefs.wallMode;return <header className="bar"><div className="brand"><span className="mark" aria-hidden="true">♡</span>journy</div><div className="actions" style={{margin:0}}>{view.mode==="senior"&&<SeniorUnlock/>}{wall?<button type="button" onClick={e=>view.dispatch('pref',['wallMode',false],e)}>Quitter le mode mural</button>: (['senior','family'] as const).map(mode=><button key={mode} type="button" className={view.mode===mode?'active':''} onClick={e=>view.dispatch('switchMode',[mode],e)}>{mode==='senior'?'Senior':'Famille'}</button>)}</div></header>;}
 function SeniorNavigation({view}:{view:ViewSnapshot}){const links=[['today','Aujourd’hui'],['week','Ma semaine'],['add','＋ Ajouter']] as const;return <nav className="nav" aria-label="Navigation senior">{links.map(([page,label])=><button key={page} type="button" className={view.page===page?'active':''} aria-current={view.page===page?'page':undefined} onClick={e=>view.dispatch('go',[page],e)}>{label}</button>)}</nav>;}
 function SoundIcon({active=false}:{active?:boolean}){return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{active?<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/>:<><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></>}</svg>}
 function CakeIcon(){return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M4 13h16v8H4zM4 16q2 3 4 0 2 3 4 0 2 3 4 0 2 3 4 0M8 13V9m4 4V9m4 4V9M8 6V5m4 1V5m4 1V5"/></svg>}

@@ -301,3 +301,6 @@ body[data-theme=high] .weather-redesign .weather-copy small{color:#000}
  .senior .rc32-today .weather-redesign .weather-copy .weather-condition{font-size:12px}
  .weather-redesign .weather-asset{max-height:82px}
 }
+
+/* V1.1: optional senior offline unlock only, no RC3.4 layout changes. */
+.senior-unlock,.senior-unlock-dialog button{min-height:44px;font-size:1.05rem}.senior-unlock-dialog{width:min(92vw,480px);max-height:90dvh;overflow:auto;border:1px solid currentColor;border-radius:20px;padding:24px;color:inherit;background:Canvas;box-shadow:0 12px 48px #0003}.senior-unlock-dialog::backdrop{background:#0007}.senior-unlock-dialog h2{margin-top:0}.senior-unlock-dialog input{min-height:52px;font-size:1.2rem;width:100%}.senior-unlock-dialog button{margin-top:8px;width:100%}
