@@ -29,7 +29,11 @@ def run(browser, name):
     call(editor,"journy.join(x)",invite)
     invite=call(owner,"journy.invite(x,'reader')",family)
     call(reader,"journy.join(x)",invite)
+    call(owner,"journy.seedLegacy(x)",family)
+    assert call(owner,"journy.unlock(x).then(()=>false,e=>e.message==='VAULT_LEGACY_LOCKED')",family)
     call(owner,"journy.open(x,'owner',journy.fixture())",family)
+    assert call(owner,"journy.raw().then(r=>r.version)")==2
+    print(name,"PASS legacy plaintext journal denied offline and atomically migrated after online authorization",flush=True)
     call(editor,"journy.open(x,'editor')",family)
     call(reader,"journy.open(x,'reader')",family)
     for p in (owner,editor,reader): call(p,"journy.ready()")
@@ -65,7 +69,7 @@ def run(browser, name):
     assert raw["version"]==2 and set(raw["keys"])=={"version","salt","iv","ciphertext"} and raw["bytes"]>0
     assert call(second,"journy.unlock(x,'Wrong-device-password').then(()=>false,e=>e.message==='VAULT_UNLOCK_FAILED')",family)
     unlocked=call(second,"journy.unlock(x)",family)
-    assert unlocked["pending"]==1 and unlocked["data"]["events"][0]["title"]=="Offline edit"
+    assert unlocked["pending"]==1 and next(e for e in unlocked["data"]["events"] if e["id"]=="initial")["title"]=="Offline edit"
     assert call(second,"journy.unlock(x,undefined,journy.permitMs+1000).then(()=>false,e=>e.message==='OFFLINE_PERMIT_EXPIRED')",family)
     assert call(second,"journy.unlock(x,undefined,-600000).then(()=>false,e=>e.message==='OFFLINE_PERMIT_EXPIRED')",family)
     print(name,"PASS encrypted IndexedDB, wrong secret, offline unlock after tab restart, expiry and clock rollback",flush=True)
@@ -106,6 +110,9 @@ def run(browser, name):
     call(editor,"journy.advance(journy.grace+1000)");call(editor,"journy.kick()")
     wait(editor,"()=>!journy.data()")
     print(name,"PASS bounded offline session grace (clock advanced)",flush=True)
+    call(editor,"journy.tamper()")
+    assert call(editor,"journy.unlock(x).then(()=>false,e=>e.message==='VAULT_UNLOCK_FAILED')",family)
+    print(name,"PASS altered ciphertext rejected from real IndexedDB",flush=True)
     # Load the actual production-built app and verify its local-preview UI is available.
     app_context=browser.new_context();app=app_context.new_page();app.goto(ROOT+"/")
     app.wait_for_selector("#startup",state="detached",timeout=30000)

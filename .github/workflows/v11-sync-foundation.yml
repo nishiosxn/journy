@@ -14,7 +14,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --no-audit --no-fund
-      - run: node --experimental-transform-types --test tests/sync-core.test.mjs tests/sync-records.test.mjs tests/sync-session.test.mjs
+      - run: node --experimental-transform-types --test tests/sync-core.test.mjs tests/sync-records.test.mjs tests/sync-session.test.mjs tests/sync-vault.test.mjs
       - run: npm run build
       - name: Validate Convex backend types in disposable CI workspace
         run: |

@@ -1,0 +1,30 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {derive,seal,unseal,permitValid,OFFLINE_PERMIT_MS} from "../src/sync-vault.ts";
+const secret="Fictional-test-device-only-passphrase";
+const id="test-user:test-family",salt=crypto.getRandomValues(new Uint8Array(16));
+const start=1_800_000_000_000;
+const permit={subject:"test-user",family:"test-family",role:"owner",issuedAt:start,expiresAt:start+OFFLINE_PERMIT_MS};
+const data={journal:{cursor:0,records:[],pending:[],conflicts:[],photoSources:{"fixture":"data:image/jpeg;base64,FICTIONAL"}},permit,lastSeen:start};
+test("AES-GCM vault hides content, uses new IV, rejects wrong phrase, tampering and another account/family",async()=>{
+ const key=await derive(secret,salt);
+ assert.equal(key.extractable,false);
+ const first=await seal(id,key,salt,data),second=await seal(id,key,salt,data);
+ assert.notDeepEqual(first.iv,second.iv);
+ assert.notDeepEqual(new Uint8Array(first.ciphertext),new Uint8Array(second.ciphertext));
+ assert.deepEqual(await unseal(id,key,first),data);
+ const wrong=await derive("different-fictional-passphrase",salt);
+ await assert.rejects(()=>unseal(id,wrong,first),/VAULT_UNLOCK_FAILED/);
+ await assert.rejects(()=>unseal("test-user:other-family",key,first),/VAULT_UNLOCK_FAILED/);
+ const corrupted=structuredClone(first);new Uint8Array(corrupted.ciphertext)[0]^=1;
+ await assert.rejects(()=>unseal(id,key,corrupted),/VAULT_UNLOCK_FAILED/);
+});
+test("temporary authorization is bounded, bound to account/family, rejects rollback and unfinished migration",()=>{
+ assert.ok(permitValid(id,data,start+1000));
+ assert.ok(!permitValid(id,data,start+OFFLINE_PERMIT_MS));
+ assert.ok(!permitValid(id,data,start-600000));
+ assert.ok(!permitValid(id,{...data,lastSeen:start+100000},start+1000));
+ assert.ok(!permitValid("another:test-family",data,start+1000));
+ assert.ok(!permitValid(id,{...data,permit:{...permit,expiresAt:permit.expiresAt+1}},start+1000));
+ assert.ok(!permitValid(id,{...data,journal:{...data.journal,migration:{operation:"incomplete",records:[]}}},start+1000));
+});
