@@ -48,6 +48,8 @@ jobs:
           test ! -f .env.local
           npx convex dev --once
           grep -Eq '^(VITE_)?CONVEX_URL=http://(127\.0\.0\.1|localhost):[0-9]+/?$' .env.local
+          npx convex env set JOURNY_LOCAL_TEST true
+          npx convex env set JOURNY_ORPHAN_TEST true
           npx convex dev > "$RUNNER_TEMP/journy-convex.log" 2>&1 &
           BACKEND=$!
           trap 'kill "$BACKEND" 2>/dev/null || true' EXIT

@@ -17,7 +17,7 @@ export async function acquireJournal(id:string,secret?:string,onlineAuthorized=f
    let closed=false,tail:Promise<unknown>=Promise.resolve(),release!:()=>void;
    const held=new Promise<void>(ok=>{release=ok});
    const enqueue=<T,>(fn:()=>Promise<T>):Promise<T>=>{if(closed)return Promise.reject(Error("JOURNAL_CLOSED"));const task=tail.then(fn);tail=task.catch(()=>{});return task};
-   let ending:Promise<void>|undefined,key:CryptoKey|undefined,salt:Uint8Array<ArrayBuffer>|undefined,data:VaultData={};
+   let ending:Promise<void>|undefined,key:CryptoKey|undefined,salt:Uint8Array|undefined,data:VaultData={};
    try{
     if(secret!==undefined){checkSecret(secret);const raw=await readRawJournal(id);
      if(raw!==undefined&&!isEnvelope(raw)&&(!onlineAuthorized||typeof raw!=="object"||raw===null||"version" in raw||!Array.isArray((raw as Journal).records)||!Array.isArray((raw as Journal).pending)))throw Error("VAULT_LEGACY_LOCKED");

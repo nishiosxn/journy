@@ -118,3 +118,15 @@ try{
  const latest=(await transport.changes(0)).find(r=>r.kind==="event"&&r.key==="saved-event");assert.equal(JSON.parse(latest.payload).title,"Offline persisted edit");
  console.log("PASS pending edit persisted on disk and uploaded to real backend after authorized restart");
 }finally{session?.close();rmSync(tmp,{recursive:true,force:true});}
+
+const usage=()=>owner.c.query(api.family.photoUsage,{family});
+const before=await usage();const orphan="orphan-"+randomUUID();
+assert.equal((await photo(owner,orphan,"POST")).status,200);
+assert.equal(await usage(),before+jpeg.length);
+assert.equal((await photo(editor,orphan,"POST")).status,409);
+let cleaned=false;
+for(let i=0;i<60;i++){if(await usage()===before){cleaned=true;break}await sleep(500)}
+assert.ok(cleaned,"Actual scheduled orphan deletion did not release quota");
+const kept=await photo(owner,key);assert.equal(kept.status,200);assert.deepEqual(Buffer.from(await kept.arrayBuffer()),jpeg);
+assert.equal((await photo(editor,orphan,"POST")).status,200);
+console.log("PASS actual scheduled orphan cleanup released quota, retained committed image, and allowed reuse of abandoned key");

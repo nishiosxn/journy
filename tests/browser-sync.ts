@@ -1,13 +1,16 @@
 import {ConvexHttpClient,ConvexClient} from "convex/browser";
 import {anyApi as api} from "convex/server";
 import {createTransport,convexUrl} from "../src/sync-transport";
-import {acquireJournal,readJournal,journalKeys,purgeRevokedJournals} from "../src/sync-journal";
+import {acquireJournal,readJournal,readRawJournal,journalKeys,purgeRevokedJournals} from "../src/sync-journal";
+import {project} from "../src/sync-records";
+import {OFFLINE_PERMIT_MS,now} from "../src/sync-vault";
 import {SyncSession,OFFLINE_GRACE_MS} from "../src/sync-session";
 import {compressSharedPhoto} from "../src/sync-photo";
 import {readBackup} from "../src/backup";
 import type {JournyData} from "../src/types";
 if(location.origin!=="http://127.0.0.1:4173"||convexUrl!=="http://127.0.0.1:3210")throw Error("Local test only");
 const url=convexUrl;
+const secret="Fictional-device-secret-2026";
 const prefs={seniorName:"Senior fictif",theme:"light",scale:"1",palette:"forest",tomorrowHour:18,volume:50,quietStart:"22:00",quietEnd:"07:00",leadTimes:[15,60],photos:true,voice:true,messages:true,visits:false,tomorrow:true,weather:false,read:true,automatic:true,quietEnabled:true,wallMode:false,weatherPlace:null} as JournyData["prefs"];
 const wait=async(f:()=>boolean|Promise<boolean>)=>{for(let i=0;i<300;i++){if(await f())return;await new Promise(r=>setTimeout(r,30))}throw Error("Condition timeout")};
 const state:any={};
@@ -26,11 +29,11 @@ const open=async(family:string,role:string,initial?:JournyData)=>{
  state.family=family;state.status=null;state.data=undefined;
  if(!net||!navigator.onLine)throw Error("Connexion nécessaire pour ouvrir un espace privé");
  const a:any=await q("accessState",{family});assert(a?.role===role,"ACCESS_DENIED");
- lease=await acquireJournal(key());const l=lease;
+ const permit:any=await q("offlinePermit",{family});lease=await acquireJournal(key(),secret,true);const l=lease;
  const t=createTransport(url,family,()=>state.user.token);
  const s=new SyncSession(t,{read:l.read,write:async j=>{if(failWrite){failWrite=false;throw Error("Injected IndexedDB write failure")}await l.write(j)}},prefs,d=>state.data=d,s=>{state.status=s;document.querySelector("#status")!.textContent=s.state;if(s.state==="error"&&/ACCESS_DENIED|PHOTO_ACCESS_DENIED|OFFLINE_LEASE_EXPIRED/.test(s.error??""))void stop(/ACCESS_DENIED|PHOTO_ACCESS_DENIED/.test(s.error??""))},()=>net&&navigator.onLine,role!=="reader",()=>performance.now()+advance);
  session=s;
- try{if(initial)await s.initialize(initial);await s.open()}catch(e){await stop();throw e}
+ try{if(initial)await s.initialize(initial);await s.open();await l.authorize(permit)}catch(e){await stop();throw e}
  live=new ConvexClient(url);live.setAuth(async()=>state.user.token);
  unsub=live.onUpdate(api.family.accessState,{family},(a:any)=>{if(!a||a.role!==role){void stop(true);return}void session?.kick()});
 };
@@ -44,7 +47,7 @@ const pixels=async(src:string)=>{const i=new Image();i.src=src;await i.decode();
  create:async()=>await m("create",{name:"Fictional family"}),
  invite:async(family:string,role:string)=>{const bytes=crypto.getRandomValues(new Uint8Array(32));const digest=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");await m("invite",{family,digest,role});return digest},
  join:async(digest:string)=>m("join",{digest}),
- status:()=>state.status,data:()=>state.data,read:()=>readJournal(key()),keys:()=>journalKeys(state.user.subject),
+ status:()=>state.status,data:()=>state.data,read:()=>readJournal(key(),secret),raw:()=>readRawJournal(key()),keys:()=>journalKeys(state.user.subject),
  net:(v:boolean)=>net=v,advance:(ms:number)=>advance+=ms,grace:OFFLINE_GRACE_MS,
  kick:()=>session?.kick(),failWrite:()=>failWrite=true,
  setTitle:(title:string)=>edit(d=>d.events.find(e=>e.id==="initial")!.title=title),
@@ -57,5 +60,8 @@ const pixels=async(src:string)=>{const i=new Image();i.src=src;await i.decode();
  acquire:async(family:string)=>{state.family=family;lease=await acquireJournal(key());return true},
  purge:async()=>{const access:any=await q("myAccess");await purgeRevokedJournals(access.subject,access.families.map((f:any)=>f.id))},
  offlineOpen:async(family:string,role:string)=>{net=false;try{await open(family,role);return false}catch{return true}},
+ unlock:async(family:string,password=secret,offset=0)=>{state.family=family;const l=await acquireJournal(key(),password,false);try{const cached=await l.offline(now()+offset);return {data:project(cached.journal,prefs,cached.journal.photoSources??{}),permit:cached.permit,pending:cached.journal.pending.length}}finally{await l.close()}},
+ tamper:async()=>{const id=key(),raw:any=await readRawJournal(id),bytes=new Uint8Array(raw.ciphertext);bytes[0]^=1;const db=await new Promise<IDBDatabase>((ok,fail)=>{const r=indexedDB.open("journy-v11-sync",1);r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error)});await new Promise<void>((ok,fail)=>{const tx=db.transaction("journals","readwrite");tx.objectStore("journals").put(raw,id);tx.oncomplete=()=>ok();tx.onerror=()=>fail(tx.error)});db.close()},
+ permitMs:OFFLINE_PERMIT_MS,
  ready:()=>wait(()=>state.status?.state==="ready"&&state.status.pending===0),
 };
