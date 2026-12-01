@@ -1,0 +1,35 @@
+name: Journy V1.1 remote smoke checks (public endpoints, no credentials)
+on:
+  push:
+    branches: ['work/v1.1-convex-connect']
+    paths: ['deploy/remote-smoke-request.json']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: request
+      - uses: actions/checkout@v4
+        with:
+          ref: 624790f255dfb876023ea2f35863f7abe0ef455f
+          persist-credentials: false
+          path: candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned client dependencies
+        working-directory: candidate
+        run: npm ci --no-audit --no-fund
+      - name: Verify exact deployment and frontend without secret
+        working-directory: candidate
+        run: |
+          set -euo pipefail
+          test -z "${CONVEX_DEPLOY_KEY:-}"
+          node -e 'const r=require("../request/deploy/remote-smoke-request.json");if(r.action!=="verify-published-rc1"||r.rcSha!=="624790f255dfb876023ea2f35863f7abe0ef455f")process.exit(1)'
+          cp ../request/deploy/remote-smoke.mjs .journy-remote-smoke.mjs
+          node .journy-remote-smoke.mjs full

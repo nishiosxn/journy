@@ -69,3 +69,11 @@ jobs:
           set -euo pipefail
           unset CONVEX_DEPLOYMENT CONVEX_SELF_HOSTED_URL CONVEX_SELF_HOSTED_ADMIN_KEY CONVEX_URL
           node ../request/deploy/release-convex.mjs ../request/deploy/convex-release-request.json
+      - name: Verify live backend without privileged credential or real family data
+        working-directory: candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${CONVEX_DEPLOY_KEY:-}"
+          cp ../request/deploy/remote-smoke.mjs .journy-remote-smoke.mjs
+          node .journy-remote-smoke.mjs backend

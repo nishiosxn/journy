@@ -2,7 +2,7 @@ name: Journy V1.1 release preparation checks (no deployment)
 on:
   push:
     branches: ['work/v1.1-convex-connect']
-    paths: ['deploy/release-convex.mjs','deploy/release-convex.test.mjs','.github/workflows/v11-convex-release.yml','.github/workflows/v11-release-verify.yml','deploy/remote-smoke.mjs']
+    paths: ['deploy/release-convex.mjs','deploy/release-convex.test.mjs','.github/workflows/v11-convex-release.yml','.github/workflows/v11-release-verify.yml','deploy/remote-smoke.mjs','.github/workflows/v11-remote-smoke.yml']
 permissions:
   contents: read
 jobs:
@@ -19,4 +19,6 @@ jobs:
       - run: node --test deploy/release-convex.test.mjs
       - run: node --check deploy/remote-smoke.mjs
       - name: Ensure no release request exists during preparation
-        run: test ! -f deploy/convex-release-request.json
+        run: |
+          test ! -f deploy/convex-release-request.json
+          test ! -f deploy/remote-smoke-request.json
