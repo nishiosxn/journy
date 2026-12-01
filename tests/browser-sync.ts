@@ -8,6 +8,7 @@ import {SyncSession,OFFLINE_GRACE_MS} from "../src/sync-session";
 import {compressSharedPhoto} from "../src/sync-photo";
 import {readBackup} from "../src/backup";
 import type {JournyData} from "../src/types";
+import {privacyChecks} from "./browser-privacy";
 if(location.origin!=="http://127.0.0.1:4173"||convexUrl!=="http://127.0.0.1:3210")throw Error("Local test only");
 const url=convexUrl;
 const secret="Fictional-device-secret-2026";
@@ -43,7 +44,7 @@ const fixture=()=>readBackup(JSON.stringify({format:"journy-local",schema:1,data
 const photoResponse=async(id:string)=>fetch("http://127.0.0.1:3211/photo?family="+encodeURIComponent(state.family)+"&key="+encodeURIComponent(id),{headers:{Authorization:"Bearer "+state.user.token}});
 const pixels=async(src:string)=>{const i=new Image();i.src=src;await i.decode();const c=document.createElement("canvas");c.width=c.height=1;const g=c.getContext("2d")!;g.drawImage(i,0,0);return {width:i.naturalWidth,height:i.naturalHeight,rgba:Array.from(g.getImageData(0,0,1,1).data)}};
 (window as any).journy={
- auth,use:(user:any)=>state.user=user,q,m,open,stop,fixture,source,newPhoto,
+ auth,use:(user:any)=>state.user=user,q,m,open,stop,fixture,source,newPhoto,privacy:()=>privacyChecks(prefs),
  create:async()=>await m("create",{name:"Fictional family"}),
  invite:async(family:string,role:string)=>{const bytes=crypto.getRandomValues(new Uint8Array(32));const digest=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");await m("invite",{family,digest,role});return digest},
  join:async(digest:string)=>m("join",{digest}),

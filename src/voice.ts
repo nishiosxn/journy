@@ -17,7 +17,7 @@ export function stopVoice(){stopNatural();generation++;try{window.speechSynthesi
 export function speakVoice(text:string,p:Preferences,onEnd:()=>void=()=>{},onError:(reason:string)=>void=()=>{},onFallback:(name:string)=>void=()=>{}){
  stopVoice();const token=generation;
  const native=()=>{if(token!==generation)return; speakNative(text,p,onEnd,onError,onFallback,token)};
- if(speakNatural(text,p.volume/100,p.voiceRate??.9,onEnd,reason=>{onFallback('voix système ('+reason+')');native()}))return;native()
+ if(speakNatural(text,p.volume/100,p.voiceRate??.9,()=>{if(token===generation)onEnd()},reason=>{if(token!==generation)return;onFallback('voix système ('+reason+')');native()}))return;native()
 }
 function speakNative(text:string,p:Preferences,onEnd:()=>void,onError:(reason:string)=>void,onFallback:(name:string)=>void,token:number){
  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){onError('Synthèse vocale indisponible sur cet appareil.');return}

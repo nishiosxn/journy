@@ -20,6 +20,8 @@ def run(browser, name):
     editor_context=browser.new_context()
     reader_context=browser.new_context()
     owner=tab(owner_context); editor=tab(editor_context); reader=tab(reader_context)
+    assert call(owner,"journy.privacy()")=={"weather":True,"voice":True,"dictation":True}
+    print(name,"PASS private weather memory isolation, no-store, aborted request, local-only voice and dictation policy (mock provider/audio)",flush=True)
     suffix=uuid4().hex[:8]
     ou=call(owner,"journy.auth(x)","owner_"+suffix)
     eu=call(editor,"journy.auth(x)","editor_"+suffix)
