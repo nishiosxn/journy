@@ -59,10 +59,12 @@ jobs:
           grep -Eq '^(VITE_)?CONVEX_URL=http://(127\.0\.0\.1|localhost):[0-9]+/?$' .env.local
           npx convex env set JOURNY_LOCAL_TEST true
           npx convex env set JOURNY_ORPHAN_TEST true
+          JOURNY_FIXTURE_OWNER_CODES="$(node scripts/seed-v11-ci-owners.mjs)"
+          export JOURNY_FIXTURE_OWNER_CODES
           npx convex dev > "$RUNNER_TEMP/journy-convex.log" 2>&1 &
           BACKEND=$!
           trap 'kill "$BACKEND" 2>/dev/null || true' EXIT
-          export JOURNY_FIXTURE_OWNER_CODES="$(node scripts/seed-v11-ci-owners.mjs)"
+          trap 'tail -n 40 "$RUNNER_TEMP/journy-convex.log" || true' ERR
           node --experimental-transform-types tests/convex-local.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
@@ -103,15 +105,17 @@ jobs:
           npx convex dev --once
           grep -Eq '^(VITE_)?CONVEX_URL=http://(127\.0\.0\.1|localhost):3210/?$' .env.local
           npx convex env set JOURNY_LOCAL_TEST true
+          JOURNY_FIXTURE_OWNER_CODES="$(node scripts/seed-v11-ci-owners.mjs)"
+          export JOURNY_FIXTURE_OWNER_CODES
           npx convex dev > "$RUNNER_TEMP/browser-convex.log" 2>&1 &
           BACKEND=$!
           trap 'kill "$BACKEND" ${SERVER:-} 2>/dev/null || true' EXIT
+          trap 'tail -n 40 "$RUNNER_TEMP/browser-convex.log" || true' ERR
           VITE_JOURNY_LOCAL_TEST=true VITE_JOURNY_SYNC_PREVIEW=true VITE_CONVEX_URL=http://127.0.0.1:3210 npm run build
           npx vite preview --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/browser-vite.log" 2>&1 &
           SERVER=$!
           for i in {1..60}; do if curl -fsS http://127.0.0.1:4173/tests/browser-sync.html >/dev/null; then break; fi; sleep 1; done
           node --input-type=module -e 'import {ConvexHttpClient} from "convex/browser";import {anyApi} from "convex/server";const c=new ConvexHttpClient("http://127.0.0.1:3210");for(let i=0;i<60;i++){try{await c.query(anyApi.auth.isAuthenticated,{});console.log("Local backend ready");process.exit(0)}catch{await new Promise(r=>setTimeout(r,1000))}}process.exit(1)'
-          export JOURNY_FIXTURE_OWNER_CODES="$(node scripts/seed-v11-ci-owners.mjs)"
           python tests/browser-sync.py "${{ matrix.browser }}"
       - uses: actions/upload-artifact@v4
         if: always()
