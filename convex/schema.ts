@@ -1,0 +1,12 @@
+import {defineSchema,defineTable} from "convex/server";
+import {v} from "convex/values";
+export const role=v.union(v.literal("owner"),v.literal("editor"),v.literal("reader"));
+export const kind=v.union(v.literal("event"),v.literal("birthday"),v.literal("message"),v.literal("photo"),v.literal("member"),v.literal("pref"));
+export default defineSchema({
+ families:defineTable({name:v.string(),revision:v.number(),createdBy:v.string()}),
+ access:defineTable({family:v.id("families"),subject:v.string(),role}).index("by_family_subject",["family","subject"]).index("by_subject",["subject"]),
+ invitations:defineTable({family:v.id("families"),digest:v.string(),role:v.union(v.literal("editor"),v.literal("reader")),expires:v.number(),used:v.boolean()}).index("by_digest",["digest"]),
+ records:defineTable({family:v.id("families"),kind,key:v.string(),payload:v.union(v.string(),v.null()),revision:v.number()}).index("by_record",["family","kind","key"]).index("by_revision",["family","revision"]),
+ receipts:defineTable({family:v.id("families"),subject:v.string(),operation:v.string(),revision:v.number()}).index("by_operation",["family","subject","operation"]),
+ images:defineTable({family:v.id("families"),key:v.string(),storage:v.id("_storage"),bytes:v.number(),subject:v.string()}).index("by_photo",["family","key"]),
+});
