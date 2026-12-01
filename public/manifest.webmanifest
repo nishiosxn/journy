@@ -1,7 +1,7 @@
 {
-  "id": "./?channel=beta",
-  "name": "Journy Bêta",
-  "short_name": "Journy Bêta",
+  "id": "./?channel=v11-rc1",
+  "name": "Journy V1.1",
+  "short_name": "Journy V1.1",
   "description": "Agenda familial accessible, hors connexion.",
   "lang": "fr",
   "start_url": "./",

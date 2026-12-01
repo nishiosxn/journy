@@ -3,7 +3,7 @@ export const OFFLINE_PERMIT_MS=24*60*60*1000;
 const ITERATIONS=600_000;
 const enc=new TextEncoder(),dec=new TextDecoder();
 export type Permit={subject:string;family:string;role:"owner"|"editor"|"reader";issuedAt:number;expiresAt:number};
-export type VaultData={journal?:Journal;permit?:Permit;lastSeen?:number};
+export type VaultData={journal?:Journal;permit?:Permit;lastSeen?:number;reminders?:Record<string,number>};
 export type Envelope={version:2;salt:Uint8Array;iv:Uint8Array;ciphertext:ArrayBuffer};
 export const now=()=>Math.max(Date.now(),performance.timeOrigin+performance.now());
 export const isEnvelope=(v:unknown):v is Envelope=>!!v&&typeof v==="object"&&(v as Envelope).version===2&&(v as Envelope).salt instanceof Uint8Array&&(v as Envelope).salt.length===16&&(v as Envelope).iv instanceof Uint8Array&&(v as Envelope).iv.length===12&&(v as Envelope).ciphertext instanceof ArrayBuffer;

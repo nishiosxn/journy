@@ -11,7 +11,8 @@ function rankFrenchVoices(voices:SpeechSynthesisVoice[]){
 export function selectedFrenchVoice(p:Preferences,voices=localFrenchVoices()){return voices.find(v=>v.voiceURI===p.voiceURI)||rankFrenchVoices(voices)[0]}
 export function utterance(text:string,p:Preferences,selected=selectedFrenchVoice(p)){const u=new SpeechSynthesisUtterance(text);u.pitch=1; if(selected){u.voice=selected;u.lang=selected.lang}else u.lang='fr-FR';u.rate=p.voiceRate??.9;u.volume=p.volume/100;return u}
 
-let generation=0;
+let generation=0,privateVoice=false;
+export function setPrivateVoice(active:boolean){stopVoice();privateVoice=active;}
 export function stopVoice(){stopNatural();generation++;try{window.speechSynthesis?.cancel()}catch{}}
 export function speakVoice(text:string,p:Preferences,onEnd:()=>void=()=>{},onError:(reason:string)=>void=()=>{},onFallback:(name:string)=>void=()=>{}){
  stopVoice();const token=generation;
@@ -21,6 +22,7 @@ export function speakVoice(text:string,p:Preferences,onEnd:()=>void=()=>{},onErr
 function speakNative(text:string,p:Preferences,onEnd:()=>void,onError:(reason:string)=>void,onFallback:(name:string)=>void,token:number){
  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){onError('Synthèse vocale indisponible sur cet appareil.');return}
  const voices=rankFrenchVoices(localFrenchVoices()),chosen=selectedFrenchVoice(p,voices);
+ if(privateVoice&&!chosen){onError('Aucune voix française locale disponible.');return}
  const candidates:(SpeechSynthesisVoice|undefined)[]=chosen?[chosen,...voices.filter(v=>v.voiceURI!==chosen.voiceURI)]:[undefined];
  let i=0,finished=false;
  function attempt(){

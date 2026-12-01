@@ -56,6 +56,9 @@ def run(browser, name):
     print(name,"PASS real multi-context reactive edits and same-account tab lock",flush=True)
     # Hold a persistent edit while physically offline, then close the tab.
     call(owner,"journy.ready()")
+    reminder_key="fixture-private-reminder:2026-12-01:10:00"
+    assert call(owner,"journy.claimReminder(x)",reminder_key)
+    assert not call(owner,"journy.claimReminder(x)",reminder_key)
     owner_context.set_offline(True)
     call(owner,"journy.net(false)")
     assert call(owner,"journy.setTitle(x)","Offline edit")
@@ -77,6 +80,11 @@ def run(browser, name):
     call(second,"journy.net(true)")
     call(second,"journy.open(x,'owner')",family)
     call(second,"journy.ready()")
+    assert not call(second,"journy.claimReminder(x)",reminder_key)
+    call(second,"journy.releaseReminder(x)",reminder_key)
+    assert call(second,"journy.claimReminder(x)",reminder_key)
+    assert not call(second,"Object.keys(localStorage).some(k=>k.includes(x))",reminder_key)
+    print(name,"PASS reminder dedup survives restart in encrypted vault without plaintext key",flush=True)
     wait(reader,"()=>journy.data()?.events.find(e=>e.id==='initial')?.title==='Offline edit'")
     print(name,"PASS IndexedDB restart persistence and fail-closed offline cold-open",flush=True)
     # Disk failure must not acknowledge or silently lose a retried change.
