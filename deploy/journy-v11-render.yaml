@@ -4,10 +4,10 @@ services:
     runtime: static
     name: journy-v11-rc1
     repo: https://github.com/nishiosxn/journy
-    branch: work/v1.1-convex-sync
+    branch: work/v1.1-simple-appointments
     autoDeployTrigger: 'off'
     buildCommand: >-
-      test "$(git rev-parse HEAD)" = 624790f255dfb876023ea2f35863f7abe0ef455f &&
+      test "$(git rev-parse HEAD)" = 120aa327c1fbb4d072e6bd91ab67b143e76802f5 &&
       npm ci --no-audit --no-fund &&
       npm run build:rc1
     staticPublishPath: ./dist
@@ -23,7 +23,7 @@ services:
       - key: JOURNY_STATIC_HOST
         value: render-free
       - key: JOURNY_RC_SHA
-        value: 624790f255dfb876023ea2f35863f7abe0ef455f
+        value: 120aa327c1fbb4d072e6bd91ab67b143e76802f5
       - key: JOURNY_NO_PAYMENT_METHOD
         sync: false
       - key: JOURNY_APP_ORIGIN
