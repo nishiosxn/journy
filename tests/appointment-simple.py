@@ -27,8 +27,10 @@ with sync_playwright() as p:
   ed.get_by_role("button",name="Calendrier",exact=True).click()
   ed.locator(".editor-days").get_by_role("button",name="mardi 1 décembre",exact=True).click()
   assert ed.locator("#date").input_value()=="2026-12-01"
+  assert ed.locator("#appointment-date-text").inner_text()=="mardi 1 décembre 2026"
+  assert ed.evaluate("e=>{const r=e.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth+1 && r.top>=0 && r.bottom<=innerHeight+1}")
   page.screenshot(path=str(ROOT/"tests"/f"appointment-{BROWSER}-{w}-date.png"))
-  if w<650 or h<480: ed.get_by_role("button",name="Durée et lieu ›").click()
+  if w<650 or h<720: ed.get_by_role("button",name="Durée et lieu ›").click()
   ed.get_by_role("button",name="1 h 30",exact=True).click()
   assert ed.locator("#duration").input_value()=="90" and not ed.locator("#duration").is_visible()
   ed.get_by_role("button",name="Personnalisée",exact=True).click()
@@ -41,6 +43,8 @@ with sync_playwright() as p:
   assert ed.get_by_role("button",name="Enregistrer",exact=True).is_visible()
   assert ed.get_by_role("button",name="Supprimer ce rendez-vous",exact=True).is_visible()
   assert ed.evaluate("e=>e.scrollWidth<=e.clientWidth+2")
+  assert ed.locator("h2").evaluate("e=>e.getBoundingClientRect().top>=0")
+  assert ed.locator(".editor-grid").evaluate("e=>e.getBoundingClientRect().bottom<=e.closest('.event-editor').querySelector('.editor-footer').getBoundingClientRect().top+1")
   page.screenshot(path=str(ROOT/"tests"/f"appointment-{BROWSER}-{w}-duration.png"))
   ed.get_by_role("button",name="Retour",exact=True).click()
   assert not ed.is_visible()
