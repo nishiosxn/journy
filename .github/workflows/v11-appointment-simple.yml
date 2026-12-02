@@ -1,0 +1,52 @@
+name: Journy V1.1 simplified appointment editor (isolated)
+on:
+  push:
+    branches: ['work/v1.1-simple-appointments']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: node --experimental-transform-types --test tests/sync-core.test.mjs tests/sync-records.test.mjs tests/sync-session.test.mjs tests/sync-vault.test.mjs tests/v11-config.test.mjs
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: pip install playwright==1.65.2
+      - run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Test production build locally, fictional data only
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort >/tmp/journy-preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          JOURNY_TEST_URL=http://127.0.0.1:4173/ JOURNY_BROWSER=${{ matrix.browser }} python tests/appointment-simple.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: appointment-${{ matrix.browser }}-screens
+          path: tests/appointment-*.png
+          if-no-files-found: warn
