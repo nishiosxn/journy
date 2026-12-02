@@ -29,6 +29,13 @@ with sync_playwright() as p:
   assert ed.locator("#date").input_value()=="2026-12-01"
   assert ed.locator("#appointment-date-text").inner_text()=="mardi 1 décembre 2026"
   assert ed.evaluate("e=>{const r=e.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth+1 && r.top>=0 && r.bottom<=innerHeight+1}")
+  if w==1305:
+   assert ed.get_by_role("button",name="Autres options ＋",exact=True).evaluate("e=>e.getBoundingClientRect().bottom<=e.closest('.editor-grid').getBoundingClientRect().bottom+1")
+   page.evaluate("document.body.dataset.theme='dark'")
+   page.screenshot(path=str(ROOT/"tests"/f"appointment-{BROWSER}-{w}-dark.png"))
+   page.evaluate("document.body.dataset.theme='high'")
+   page.screenshot(path=str(ROOT/"tests"/f"appointment-{BROWSER}-{w}-high.png"))
+   page.evaluate("document.body.dataset.theme='light'")
   page.screenshot(path=str(ROOT/"tests"/f"appointment-{BROWSER}-{w}-date.png"))
   if w<650 or h<720: ed.get_by_role("button",name="Durée et lieu ›").click()
   ed.get_by_role("button",name="1 h 30",exact=True).click()
