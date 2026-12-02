@@ -3,6 +3,7 @@ import {v} from "convex/values";
 export const role=v.union(v.literal("owner"),v.literal("editor"),v.literal("reader"));
 export const kind=v.union(v.literal("event"),v.literal("birthday"),v.literal("message"),v.literal("photo"),v.literal("member"),v.literal("pref"));
 export default defineSchema({
+ inviteAttemptBudget:defineTable({key:v.string(),window:v.number(),day:v.number(),attempts:v.number(),dayAttempts:v.number()}).index("by_key",["key"]),
  users:defineTable({ownerGrant:v.optional(v.boolean())}),
  ownerCodes:defineTable({digest:v.string(),expires:v.number(),used:v.boolean()}).index("by_digest",["digest"]),
  families:defineTable({name:v.string(),revision:v.number(),createdBy:v.string(),photoBytes:v.optional(v.number())}),

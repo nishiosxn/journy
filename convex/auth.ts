@@ -1,7 +1,8 @@
 import {anyApi,componentsGeneric} from "convex/server";
 import {v} from "convex/values";
 import {mutation} from "./typed";
-import {admit,MAX_ACCOUNTS} from "./admission";
+import {admit,MAX_ACCOUNTS,allowShortInvitationAttempt,isShortInvitation,normalizeInvitation} from "./admission";
+import {DEFAULT_MIN_PASSWORD_LENGTH} from "@convex-dev/auth/methods/username-password";
 import {setupConvexAuth} from "@convex-dev/auth/server";
 import {setupUsernamePassword} from "@convex-dev/auth/methods/username-password/server";
 // Generic references allow the isolated build before an authorized cloud deployment.
@@ -16,8 +17,13 @@ const methods=setupUsernamePassword(auth,{component:c.authPassword,usernameCompo
 // Only the guarded handler is exported; pinned library mutation handler is exercised by CI.
 export const {signInWithUsernamePassword,changePassword}=methods;
 export const signUpWithUsernamePassword=mutation({args:{username:v.string(),password:v.string(),code:v.optional(v.string())},handler:async(ctx,a)=>{
- if(!a.code||a.username.length<3||a.username.length>60||a.password.length<12||a.password.length>128)throw Error("INVITATION_REQUIRED");
- const grant=await admit(ctx,a.code);
+ if(!a.code||a.username.length<3||a.username.length>60||a.password.length<DEFAULT_MIN_PASSWORD_LENGTH||a.password.length>128)throw Error("INVITATION_REQUIRED");
+ const code=normalizeInvitation(a.code),short=isShortInvitation(code);
+ const refused=()=>({status:"error" as const,userError:{error:"INVITATION_REQUIRED" as const}});
+ if(short&&!await allowShortInvitationAttempt(ctx,code))return refused();
+ let grant:Awaited<ReturnType<typeof admit>>;
+ try{grant=await admit(ctx,code)}catch(e){if(short&&e instanceof Error&&/INVITATION_REQUIRED|FAMILY_LIMIT/.test(e.message))return refused();throw e;}
+
  if((await ctx.db.query("users").take(MAX_ACCOUNTS)).length>=MAX_ACCOUNTS)throw Error("ACCOUNT_LIMIT");
  const handler=(methods.signUpWithUsernamePassword as unknown as {_handler?:(ctx:unknown,args:{username:string;password:string})=>Promise<any>})._handler;
  if(typeof handler!=="function")throw Error("SIGNUP_ADAPTER_UNAVAILABLE");

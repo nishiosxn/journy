@@ -169,5 +169,27 @@ const raceCode=invitation();await owner.c.mutation(api.family.invite,{family,dig
 const race=await Promise.allSettled([user("race_a",raceCode),user("race_b",raceCode)]);
 assert.equal(race.filter(x=>x.status==="fulfilled").length,1);assert.equal(race.filter(x=>x.status==="rejected").length,1);
 console.log("PASS direct signup protected, automatic family role, one-time code and concurrent redemption");
+ // Short codes replace newly generated invitations, without changing old accounts or legacy codes.
+ const shortCode="7k4m9x2q";
+ const shortOwner=await user("short_owner");
+ const shortFamily=await shortOwner.c.mutation(api.family.create,{name:"Short code fixture"});
+ await shortOwner.c.mutation(api.family.invite,{family:shortFamily,digest:digestOf(shortCode),role:"reader"});
+ const shortCredentials={username:"short_fixture_"+randomBytes(4).toString("hex"),password:"Q7z!w9K2pM"};
+ const shortSignUp=await unauth.mutation(api.auth.signUpWithUsernamePassword,{...shortCredentials,code:shortCode.toUpperCase()});
+ assert.equal(shortSignUp.status,"complete");
+ const shortClient=new ConvexHttpClient(url.origin);shortClient.setAuth(shortSignUp.tokens.accessToken);
+ assert.equal((await shortClient.query(api.family.accessState,{family:shortFamily})).role,"reader");
+ assert.equal((await unauth.mutation(api.auth.signInWithUsernamePassword,shortCredentials)).status,"complete");
+ assert.equal((await unauth.mutation(api.auth.signUpWithUsernamePassword,{...invalid,code:shortCode})).status,"error");
+ const joinCode="3a7m9x2q";await shortOwner.c.mutation(api.family.invite,{family:shortFamily,digest:digestOf(joinCode),role:"editor"});
+ assert.equal(await editor.c.mutation(api.family.join,{code:joinCode.toUpperCase()}),shortFamily);
+ assert.equal(await reader.c.mutation(api.family.join,{code:joinCode}),null);
+ console.log("PASS new eight-character invitations, case-insensitive, existing and new accounts, ten-character password, one-time use");
+ const rateCode="9j7m6x2q";await shortOwner.c.mutation(api.family.invite,{family:shortFamily,digest:digestOf(rateCode),role:"reader"});
+ for(let i=0;i<20;i++){const r=await unauth.mutation(api.auth.signUpWithUsernamePassword,{...invalid,code:"00000000"});assert.equal(r.status,"error")}
+ assert.equal((await unauth.mutation(api.auth.signUpWithUsernamePassword,{...invalid,code:rateCode})).status,"error");
+ assert.equal(await reader.c.mutation(api.family.join,{code:rateCode}),null);
+ console.log("PASS shared persistent short-code attempt budget across signup and join");
+
 for(let i=0;i<6;i++)await owner.c.mutation(api.family.invite,{family,digest:digestOf(invitation()),role:"reader"});
 await deny("owner daily invitation cap",()=>owner.c.mutation(api.family.invite,{family,digest:digestOf(invitation()),role:"reader"}),"INVITE_RATE_LIMIT");
