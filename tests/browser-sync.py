@@ -149,11 +149,14 @@ def run(browser, name):
     auto.uncheck()
     assert not auto.is_checked()
     app.get_by_role("heading",name="Espace familial synchronisé").wait_for(timeout=15000)
-    ui_code=call(second,"journy.invite(x,'reader')",family)
+    ui_code=call(second,"journy.invite(x,'reader',true)",family)
+    assert len(ui_code)==8
     app.get_by_role("button",name="Créer un compte",exact=True).click()
     app.get_by_label("Identifiant",exact=True).fill("ui_reader_"+suffix)
-    app.get_by_label("Mot de passe",exact=True).fill("Fictional-test-2026-password!ui_reader_"+suffix)
-    app.get_by_label("Code privé d’invitation",exact=True).fill(ui_code)
+    assert app.get_by_label("Mot de passe",exact=True).get_attribute("minlength")=="10"
+    app.get_by_label("Mot de passe",exact=True).fill("Q7z!w9K2pM")
+    assert app.get_by_label("Code privé d’invitation",exact=True).get_attribute("minlength")=="8"
+    app.get_by_label("Code privé d’invitation",exact=True).fill(ui_code.upper())
     app.get_by_role("button",name="Créer un compte",exact=True).click()
     app.get_by_role("button",name="Ouvrir l’espace",exact=True).wait_for(timeout=30000)
     assert app.get_by_role("button",name="Créer un espace privé",exact=True).count()==0
@@ -161,7 +164,7 @@ def run(browser, name):
     app.get_by_label("Identifiant",exact=True).fill("editor_"+suffix)
     app.get_by_label("Mot de passe",exact=True).fill("Fictional-test-2026-password!editor_"+suffix)
     app.get_by_role("button",name="Se connecter",exact=True).click()
-    print(name,"PASS actual signup form with invitation and role restriction",flush=True)
+    print(name,"PASS actual signup form with eight-character invitation, ten-character password and role restriction",flush=True)
     app.get_by_label("Phrase secrète de cet appareil",exact=True).fill("Fictional-device-secret-2026")
     app.get_by_role("button",name="Ouvrir l’espace",exact=True).click(timeout=30000)
     app.get_by_role("button",name="Fermer l’espace familial",exact=True).wait_for(timeout=30000)

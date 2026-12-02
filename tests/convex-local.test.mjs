@@ -175,6 +175,7 @@ console.log("PASS direct signup protected, automatic family role, one-time code 
  const shortFamily=await shortOwner.c.mutation(api.family.create,{name:"Short code fixture"});
  await shortOwner.c.mutation(api.family.invite,{family:shortFamily,digest:digestOf(shortCode),role:"reader"});
  const shortCredentials={username:"short_fixture_"+randomBytes(4).toString("hex"),password:"Q7z!w9K2pM"};
+ await deny("nine-character password refused without consuming invitation",()=>unauth.mutation(api.auth.signUpWithUsernamePassword,{...shortCredentials,password:"Q7z!w9K2p",code:shortCode}),"INVITATION_REQUIRED");
  const shortSignUp=await unauth.mutation(api.auth.signUpWithUsernamePassword,{...shortCredentials,code:shortCode.toUpperCase()});
  assert.equal(shortSignUp.status,"complete");
  const shortClient=new ConvexHttpClient(url.origin);shortClient.setAuth(shortSignUp.tokens.accessToken);

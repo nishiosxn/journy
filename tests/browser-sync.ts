@@ -1,3 +1,4 @@
+import {createInvitation} from "../shared/invitation";
 import {ConvexHttpClient,ConvexClient} from "convex/browser";
 import {anyApi as api} from "convex/server";
 import {createTransport,convexUrl} from "../src/sync-transport";
@@ -46,7 +47,7 @@ const pixels=async(src:string)=>{const i=new Image();i.src=src;await i.decode();
 (window as any).journy={
  auth,use:(user:any)=>state.user=user,q,m,open,stop,fixture,source,newPhoto,privacy:()=>privacyChecks(prefs),
  create:async()=>await m("create",{name:"Fictional family"}),
- invite:async(family:string,role:string)=>{const bytes=crypto.getRandomValues(new Uint8Array(24));const code=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(code))),b=>b.toString(16).padStart(2,"0")).join("");await m("invite",{family,digest,role});return code},
+ invite:async(family:string,role:string,short=false)=>{const bytes=crypto.getRandomValues(new Uint8Array(24));const code=short?createInvitation():Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(code))),b=>b.toString(16).padStart(2,"0")).join("");await m("invite",{family,digest,role});return code},
  join:async(code:string)=>m("join",{code}),
  status:()=>state.status,data:()=>state.data,read:()=>readJournal(key(),secret),raw:()=>readRawJournal(key()),keys:()=>journalKeys(state.user.subject),
  net:(v:boolean)=>net=v,advance:(ms:number)=>advance+=ms,grace:OFFLINE_GRACE_MS,
