@@ -1,0 +1,39 @@
+name: Journy V1.1 short access live checks (public endpoints only)
+on:
+  push:
+    branches: ['work/v1.1-convex-connect']
+    paths: ['deploy/simple-access-live-check.json']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: request
+      - uses: actions/checkout@v4
+        with:
+          ref: 8102010a1c7a02d2865d7def1319271990d6d275
+          persist-credentials: false
+          path: candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned client dependencies
+        working-directory: candidate
+        run: npm ci --no-audit --no-fund
+      - name: Verify exact deployment and frontend without secret
+        working-directory: candidate
+        run: |
+          set -euo pipefail
+          test -z "${CONVEX_DEPLOY_KEY:-}"
+          node -e 'const r=require("../request/deploy/simple-access-live-check.json");if(r.action!=="verify-simple-access-live"||r.rcSha!=="8102010a1c7a02d2865d7def1319271990d6d275")process.exit(1)'
+          cp ../request/deploy/simple-access-remote-smoke.mjs .journy-remote-smoke.mjs
+          node .journy-remote-smoke.mjs full
+      - name: Confirm published JavaScript contains new invitation UI
+        working-directory: candidate
+        run: |
+          node --input-type=module -e 'import assert from "node:assert/strict";const origin="https://journy-v11-rc1-f2p2.onrender.com";const r=await fetch(origin,{cache:"no-store"});assert.equal(r.status,200);const html=await r.text();const scripts=[...html.matchAll(/<script[^>]+src="([^"]+\.js)"[^>]*>/g)].map(m=>m[1]);assert.ok(scripts.length);const seen=new Set(),queue=scripts.map(s=>new URL(s,origin));let found=false;while(queue.length&&seen.size<40){const u=queue.shift();if(u.origin!==origin||seen.has(u.href))continue;seen.add(u.href);const a=await fetch(u,{cache:"no-store"});assert.equal(a.status,200);const js=await a.text();if(js.includes("Créer une invitation (8 caractères · 24 h)")){found=true;break}for(const m of js.matchAll(/["\x27]((?:\.\/|\/assets\/)[^"\x27\s]+\.js)["\x27]/g))queue.push(new URL(m[1],u));}assert.ok(found,"Expected new invitation interface not present in live assets");console.log("PASS published short invitation interface asset");'
