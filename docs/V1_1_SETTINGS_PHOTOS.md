@@ -1,0 +1,2 @@
+# Settings and photo display
+Six French subpages with a return control, version entry last. All existing settings stay available, including cloud access and offline backup. Preserve mounted settings while switching subpages. Photo framing uses centered 16:9 CSS crops only, including existing images; compressed source bytes stay intact. No backend/storage/auth changes. No publication before explicit approval.

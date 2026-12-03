@@ -1,0 +1,128 @@
+name: Journy V1.1 settings sync regression (local only)
+on:
+  push:
+    branches: ['work/v1.1-settings-photos']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: node --experimental-transform-types --test tests/sync-core.test.mjs tests/sync-records.test.mjs tests/sync-session.test.mjs tests/sync-vault.test.mjs tests/v11-config.test.mjs
+      - run: npm run build
+      - name: Verify configured production build without network or deployment
+        run: |
+          JOURNY_PLAN=free JOURNY_REGION=aws-eu-west-1 JOURNY_NO_PAYMENT_METHOD=confirmed JOURNY_STATIC_HOST=render-free JOURNY_RC_SHA="$GITHUB_SHA" JOURNY_APP_ORIGIN=https://journy-v11-fixture.onrender.com VITE_JOURNY_SYNC_PREVIEW=true VITE_CONVEX_URL=https://journy-rc-fixture.eu-west-1.convex.cloud npm run build:rc1
+          test ! -f dist/tests/browser-sync.html
+          grep -q 'https://journy-rc-fixture.eu-west-1.convex.cloud' dist/index.html
+          grep -q 'wss://journy-rc-fixture.eu-west-1.convex.cloud' dist/index.html
+          grep -q 'https://journy-rc-fixture.eu-west-1.convex.site' dist/index.html
+          if grep -q '127.0.0.1:3210' dist/index.html; then exit 1; fi
+          echo "PASS production build CSP exact, local test entry absent, no deployment"
+      - name: Validate Convex backend types in disposable CI workspace
+        run: |
+          npx tsc --noEmit --target es2022 --module esnext --moduleResolution bundler --skipLibCheck --lib es2022,dom convex/schema.ts convex/family.ts convex/http.ts convex/auth.ts convex/auth.config.ts convex/convex.config.ts convex/users.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v11-convex-dependency-lock
+          path: |
+            package.json
+            package-lock.json
+
+  local-backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - name: Accountless local Convex integration (fictional data only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset CONVEX_DEPLOY_KEY CONVEX_DEPLOYMENT CONVEX_SELF_HOSTED_URL CONVEX_SELF_HOSTED_ADMIN_KEY CONVEX_URL
+          export HOME="$RUNNER_TEMP/journy-anonymous-home"
+          mkdir -p "$HOME"
+          test ! -f .env.local
+          npx convex dev --once
+          grep -Eq '^(VITE_)?CONVEX_URL=http://(127\.0\.0\.1|localhost):[0-9]+/?$' .env.local
+          npx convex env set JOURNY_LOCAL_TEST true
+          npx convex env set JOURNY_ORPHAN_TEST true
+          JOURNY_FIXTURE_OWNER_CODES="$(node scripts/seed-v11-ci-owners.mjs)"
+          export JOURNY_FIXTURE_OWNER_CODES
+          npx convex dev > "$RUNNER_TEMP/journy-convex.log" 2>&1 &
+          BACKEND=$!
+          trap 'kill "$BACKEND" 2>/dev/null || true' EXIT
+          trap 'tail -n 40 "$RUNNER_TEMP/journy-convex.log" || true' ERR
+          node --experimental-transform-types tests/convex-local.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v11-local-backend-log
+          path: ${{ runner.temp }}/journy-convex.log
+          if-no-files-found: ignore
+
+  browser-sync:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --no-audit --no-fund
+      - run: pip install playwright==1.65.2
+      - run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Local-only browser test build and backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset CONVEX_DEPLOY_KEY CONVEX_DEPLOYMENT CONVEX_SELF_HOSTED_URL CONVEX_SELF_HOSTED_ADMIN_KEY CONVEX_URL
+          export HOME="$RUNNER_TEMP/journy-browser-home"
+          mkdir -p "$HOME"
+          export PLAYWRIGHT_BROWSERS_PATH=/home/runner/.cache/ms-playwright
+          test ! -f .env.local
+          npx convex dev --once
+          grep -Eq '^(VITE_)?CONVEX_URL=http://(127\.0\.0\.1|localhost):3210/?$' .env.local
+          npx convex env set JOURNY_LOCAL_TEST true
+          JOURNY_FIXTURE_OWNER_CODES="$(node scripts/seed-v11-ci-owners.mjs)"
+          export JOURNY_FIXTURE_OWNER_CODES
+          npx convex dev > "$RUNNER_TEMP/browser-convex.log" 2>&1 &
+          BACKEND=$!
+          trap 'kill "$BACKEND" ${SERVER:-} 2>/dev/null || true' EXIT
+          trap 'tail -n 40 "$RUNNER_TEMP/browser-convex.log" || true' ERR
+          VITE_JOURNY_LOCAL_TEST=true VITE_JOURNY_SYNC_PREVIEW=true VITE_CONVEX_URL=http://127.0.0.1:3210 npm run build
+          npx vite preview --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/browser-vite.log" 2>&1 &
+          SERVER=$!
+          for i in {1..60}; do if curl -fsS http://127.0.0.1:4173/tests/browser-sync.html >/dev/null; then break; fi; sleep 1; done
+          node --input-type=module -e 'import {ConvexHttpClient} from "convex/browser";import {anyApi} from "convex/server";const c=new ConvexHttpClient("http://127.0.0.1:3210");for(let i=0;i<60;i++){try{await c.query(anyApi.auth.isAuthenticated,{});console.log("Local backend ready");process.exit(0)}catch{await new Promise(r=>setTimeout(r,1000))}}process.exit(1)'
+          python tests/browser-sync.py "${{ matrix.browser }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v11-browser-proof-${{ matrix.browser }}
+          path: |
+            browser-proof/
+            ${{ runner.temp }}/browser-convex.log
+            ${{ runner.temp }}/browser-vite.log
+          if-no-files-found: warn

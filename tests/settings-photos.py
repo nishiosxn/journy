@@ -1,0 +1,59 @@
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+import os,zlib,struct
+URL=os.environ["JOURNY_TEST_URL"]
+BROWSER=os.environ.get("JOURNY_BROWSER","chromium")
+ROOT=Path(__file__).resolve().parents[1]
+def portrait():
+ w,h=180,320
+ def chunk(k,d):return struct.pack("!I",len(d))+k+d+struct.pack("!I",zlib.crc32(k+d)&0xffffffff)
+ raw=b"".join(b"\x00"+(bytes([210,75,55]) if y<100 else bytes([45,145,85]) if y<220 else bytes([50,80,200]))*w for y in range(h))
+ return b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack("!2I5B",w,h,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(raw))+chunk(b"IEND",b"")
+with sync_playwright() as p:
+ b=getattr(p,BROWSER).launch(headless=True)
+ ctx=b.new_context(viewport={"width":1280,"height":800},timezone_id="Europe/Paris")
+ page=ctx.new_page()
+ errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
+ page.goto(URL,wait_until="domcontentloaded");page.locator("header.bar").wait_for()
+ def click(n):page.get_by_role("button",name=n,exact=True).click()
+ def setting(n):page.locator("[data-setting="+n+"]").click()
+ def back():click("‹ Retour aux paramètres")
+ def ratio(loc):
+  r=loc.bounding_box();assert r and r["width"]>1 and r["height"]>1,r
+  assert abs(r["width"]/r["height"]-16/9)<0.035,r
+  assert loc.evaluate("e=>getComputedStyle(e).objectFit==='cover'&&getComputedStyle(e).objectPosition==='50% 50%'")
+ click("Famille");click("Paramètres")
+ for w,h in [(1280,800),(1024,600),(390,844),(844,390)]:
+  page.set_viewport_size({"width":w,"height":h})
+  assert page.locator(".settings-menu-row").count()==6
+  assert page.locator(".settings-menu-row").last.get_attribute("data-setting")=="version"
+  assert page.locator(".settings-subpage:visible").count()==0
+  assert page.locator(".settings-menu").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+  page.screenshot(path=str(ROOT/"tests"/f"settings-photos-{BROWSER}-{w}-menu.png"))
+  for name,label in [("configuration","Météo locale"),("members","Espace familial synchronisé"),("reminders","Rappels automatiques"),("comfort","Confort et souvenirs"),("device","Sauvegarde locale"),("version","Version installée")]:
+   setting(name);assert page.locator(".settings-subpage:visible").count()==1
+   assert page.locator(".settings-subpage:visible").get_by_role("heading",name=label,exact=True).count()>0 if name!="version" else page.get_by_test_id("installed-version").is_visible()
+   assert page.locator(".settings-subpage:visible").evaluate("e=>e.scrollWidth<=e.clientWidth+2")
+   back()
+  print("PASS",BROWSER,w,h,"six categorized settings",flush=True)
+ page.set_viewport_size({"width":1280,"height":800})
+ setting("reminders");page.get_by_label("Rappels automatiques en mode senior").uncheck();back()
+ setting("comfort");page.get_by_label("Mode d’affichage").select_option("dark");back()
+ page.screenshot(path=str(ROOT/"tests"/f"settings-photos-{BROWSER}-dark-menu.png"))
+ setting("comfort");page.screenshot(path=str(ROOT/"tests"/f"settings-photos-{BROWSER}-dark-comfort.png"));back()
+ click("Photos");page.locator("input[name=caption]").fill("Portrait fictif")
+ page.locator("input[name=photo]").set_input_files({"name":"portrait.png","mimeType":"image/png","buffer":portrait()})
+ click("Ajouter au carnet");page.get_by_text("Souvenir ajouté.",exact=True).wait_for()
+ for w,h in [(1280,800),(1024,600),(390,844),(844,390)]:
+  page.set_viewport_size({"width":w,"height":h})
+  if page.get_by_role("button",name="Carnet (4)",exact=True).is_visible():click("Carnet (4)")
+  img=page.locator('.family-gallery img[alt="Portrait fictif"]');img.wait_for()
+  ratio(img);assert img.evaluate("e=>e.naturalHeight>e.naturalWidth")
+  page.screenshot(path=str(ROOT/"tests"/f"settings-photos-{BROWSER}-{w}-gallery.png"))
+  click("Senior");album=page.locator('.album-picture img[alt="Portrait fictif"]');album.wait_for();ratio(album)
+  assert page.evaluate("document.documentElement.scrollHeight<=innerHeight+1")
+  page.screenshot(path=str(ROOT/"tests"/f"settings-photos-{BROWSER}-{w}-senior.png"))
+  click("Famille");click("Photos");click("Carnet (4)")
+ print("PASS",BROWSER,"portrait source retained, 16:9 centered crop gallery and senior four viewports",flush=True)
+ assert not errors,errors
+ ctx.close();b.close()
