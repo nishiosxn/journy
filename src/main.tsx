@@ -16,7 +16,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Tab'||!dialogOpen)return;con
 void startJourny(view=>{
  const opening=!!(view.overlay||view.reminder);if(opening&&!dialogOpen){previousFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;previousLabel=previousFocus?.getAttribute('aria-label')||null;}
  setSeniorMode(view.mode==='senior');
- flushSync(()=>root.render(<CloudRoot><App key={(view.mode==='senior'&&['today','week'].includes(view.page)||view.mode==='family'&&view.page!=='settings')?view.mode+'-'+view.page:++revision} view={view}/></CloudRoot>));
+ flushSync(()=>root.render(<CloudRoot><App key={(view.mode==='senior'&&['today','week'].includes(view.page)||view.mode==='family')?view.mode+'-'+view.page:++revision} view={view}/></CloudRoot>));
  document.getElementById('startup')?.remove();
  for(const el of document.querySelectorAll<HTMLElement>('.shell,#pwa-notices')){el.inert=opening;}
  if(opening){if(!dialogOpen||!document.querySelector('.overlay')?.contains(document.activeElement)){const first=document.querySelector<HTMLElement>('.overlay #title')||controls().at(-1);first?.focus();}}
