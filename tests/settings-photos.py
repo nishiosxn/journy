@@ -1,4 +1,4 @@
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 from pathlib import Path
 import os,zlib,struct
 from datetime import datetime, timezone
@@ -44,13 +44,17 @@ with sync_playwright() as p:
   print("PASS",BROWSER,w,h,"six categorized settings",flush=True)
  page.set_viewport_size({"width":1280,"height":800})
  setting("reminders");page.get_by_label("Rappels automatiques en mode senior").uncheck();back()
- setting("comfort");page.get_by_label("Mode d’affichage").select_option("dark");back()
+ setting("comfort");sel=page.get_by_role("combobox",name="Mode d’affichage",exact=True);sel.select_option("dark");expect(sel).to_have_value("dark");expect(page.locator("body")).to_have_attribute("data-theme","dark");back()
  page.screenshot(path=str(ROOT/"tests"/f"settings-photos-{BROWSER}-dark-menu.png"))
  setting("comfort")
- sel=page.get_by_label("Mode d’affichage",exact=True)
- assert sel.input_value()=="dark"
+ sel=page.get_by_role("combobox",name="Mode d’affichage",exact=True)
+ expect(sel).to_have_value("dark")
  assert sel.evaluate("e=>getComputedStyle(e).color!==getComputedStyle(e).backgroundColor")
- page.screenshot(path=str(ROOT/"tests"/f"settings-photos-{BROWSER}-dark-comfort.png"));back()
+ page.screenshot(path=str(ROOT/"tests"/f"settings-photos-{BROWSER}-dark-comfort.png"))
+ sel.select_option("high");expect(sel).to_have_value("high");expect(page.locator("body")).to_have_attribute("data-theme","high")
+ page.screenshot(path=str(ROOT/"tests"/f"settings-photos-{BROWSER}-high-comfort.png"))
+ sel.select_option("light");expect(sel).to_have_value("light");expect(page.locator("body")).to_have_attribute("data-theme","light");back()
+ print("PASS",BROWSER,"theme selector exact accessible name, three themes and subpage persistence",flush=True)
  click("Photos");page.locator("input[name=caption]").fill("Portrait fictif")
  page.locator("input[name=photo]").set_input_files({"name":"portrait.png","mimeType":"image/png","buffer":portrait()})
  click("Ajouter au carnet");page.get_by_text("Souvenir ajouté.",exact=True).wait_for()
