@@ -398,3 +398,17 @@ body[data-theme=high] .event-editor .editor-presets button[aria-pressed=true]{ou
 @media(max-height:500px) and (orientation:landscape){.family .family-gallery .photo img,.family .family-gallery .photo svg{width:min(100%,124px)}}
 .senior .rc32-today .album-picture{container-type:size;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .senior .rc32-today .album-picture img,.senior .rc32-today .album-picture svg{display:block;width:min(100cqw,177.7778cqh);height:min(56.25cqw,100cqh);max-height:none;aspect-ratio:16/9;object-fit:cover;object-position:center;flex:none;border-radius:12px}
+
+/* Native controls must retain readable selected values in every theme. */
+.settings-subpage select,.settings-subpage input:not([type=checkbox]):not([type=radio]),.settings-subpage textarea{color:var(--ink);background:var(--bg);border-color:var(--line)}
+body[data-theme=dark] .settings-subpage{color-scheme:dark}
+body[data-theme=light] .settings-subpage,body[data-theme=high] .settings-subpage{color-scheme:light}
+.settings-subpage select option{background:var(--paper);color:var(--ink)}
+@media(min-width:651px) and (min-height:501px) and (max-height:700px){
+ .settings-home-heading{margin-bottom:10px;gap:3px}
+ .settings-menu{gap:5px}
+ .settings-menu .settings-menu-row{min-height:56px;padding:6px 12px}
+ .settings-menu-icon{width:36px;height:36px}
+ .settings-menu .settings-version-row{margin-top:4px}
+ .settings-version-caption{margin-top:6px}
+}

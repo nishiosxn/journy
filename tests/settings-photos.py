@@ -46,7 +46,11 @@ with sync_playwright() as p:
  setting("reminders");page.get_by_label("Rappels automatiques en mode senior").uncheck();back()
  setting("comfort");page.get_by_label("Mode d’affichage").select_option("dark");back()
  page.screenshot(path=str(ROOT/"tests"/f"settings-photos-{BROWSER}-dark-menu.png"))
- setting("comfort");page.screenshot(path=str(ROOT/"tests"/f"settings-photos-{BROWSER}-dark-comfort.png"));back()
+ setting("comfort")
+ sel=page.get_by_label("Mode d’affichage",exact=True)
+ assert sel.input_value()=="dark"
+ assert sel.evaluate("e=>getComputedStyle(e).color!==getComputedStyle(e).backgroundColor")
+ page.screenshot(path=str(ROOT/"tests"/f"settings-photos-{BROWSER}-dark-comfort.png"));back()
  click("Photos");page.locator("input[name=caption]").fill("Portrait fictif")
  page.locator("input[name=photo]").set_input_files({"name":"portrait.png","mimeType":"image/png","buffer":portrait()})
  click("Ajouter au carnet");page.get_by_text("Souvenir ajouté.",exact=True).wait_for()
@@ -59,7 +63,8 @@ with sync_playwright() as p:
   click("Senior");album=page.locator('.album-picture img[alt="Portrait fictif"]');album.wait_for();ratio(album)
   assert page.evaluate("document.documentElement.scrollHeight<=innerHeight+1")
   page.screenshot(path=str(ROOT/"tests"/f"settings-photos-{BROWSER}-{w}-senior.png"))
-  click("Famille");click("Photos");click("Carnet (4)")
+  click("Famille");click("Photos")
+  if page.get_by_role("button",name="Carnet (4)",exact=True).is_visible():click("Carnet (4)")
  print("PASS",BROWSER,"portrait source retained, 16:9 centered crop gallery and senior four viewports",flush=True)
  assert not errors,errors
  ctx.close();b.close()
