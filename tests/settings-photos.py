@@ -1,6 +1,7 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 import os,zlib,struct
+from datetime import datetime, timezone
 URL=os.environ["JOURNY_TEST_URL"]
 BROWSER=os.environ.get("JOURNY_BROWSER","chromium")
 ROOT=Path(__file__).resolve().parents[1]
@@ -13,9 +14,14 @@ with sync_playwright() as p:
  b=getattr(p,BROWSER).launch(headless=True)
  ctx=b.new_context(viewport={"width":1280,"height":800},timezone_id="Europe/Paris")
  page=ctx.new_page()
+ # Keep the fictional day's clock before all reminder windows; no user data or bypass of modal protection.
+ page.clock.set_fixed_time(datetime(2026,12,3,7,0,tzinfo=timezone.utc))
  errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
  page.goto(URL,wait_until="domcontentloaded");page.locator("header.bar").wait_for()
- def click(n):page.get_by_role("button",name=n,exact=True).click()
+ def click(n):
+  reminder=page.get_by_role('dialog',name='Rappel de rendez-vous')
+  if reminder.is_visible():reminder.get_by_role('button',name='J’ai bien compris').click()
+  page.get_by_role('button',name=n,exact=True).click(timeout=10000)
  def setting(n):page.locator("[data-setting="+n+"]").click()
  def back():click("‹ Retour aux paramètres")
  def ratio(loc):
