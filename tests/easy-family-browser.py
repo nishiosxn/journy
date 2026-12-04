@@ -1,7 +1,7 @@
 from playwright.sync_api import sync_playwright,expect
 from pathlib import Path
 from uuid import uuid4
-import sys,struct,zlib
+import sys,struct,zlib,re
 URL="http://127.0.0.1:4173/"
 PROOF=Path("browser-proof")
 PROOF.mkdir(exist_ok=True)
@@ -46,15 +46,16 @@ def gallery(page):
     acknowledge(page)
     if not page.locator(".family").count():button(page,"Famille").click()
     button(page,"Photos").click()
-    c=page.get_by_role("button",name="Carnet",exact=False)
+    c=page.locator(".family-tabs").get_by_role("button",name=re.compile(r"^Carnet \(\d+\)$"))
     if c.is_visible():c.click()
 def upload(page,title,color):
     gallery(page)
-    button(page,"Ajouter").click() if button(page,"Ajouter").is_visible() else None
+    add=page.locator(".family-tabs").get_by_role("button",name="Ajouter",exact=True)
+    if add.is_visible():add.click()
     page.locator("input[name=caption]").fill(title)
     page.locator("input[name=photo]").set_input_files({"name":"fictional.png","mimeType":"image/png","buffer":portrait(color)})
     button(page,"Ajouter au carnet").click()
-    page.locator(".family-gallery img").filter(visible=True).first.wait_for(timeout=30000) if False else None
+    expect(page.get_by_text("Souvenir ajouté.",exact=True)).to_be_visible(timeout=30000)
     ready(page)
 def visible_photo(page,title):
     gallery(page)
@@ -101,7 +102,7 @@ def run(browser,engine):
         d=account(pc)
         d.get_by_role("combobox",name="Accès à donner à senior_fixture_"+suffix,exact=True).select_option("senior")
         button(d,"Accepter").click()
-        expect(d.get_by_text("Senior",exact=True)).to_be_visible(timeout=30000)
+        expect(d.locator(".account-member").filter(has_text="senior_fixture_"+suffix).get_by_text("Senior",exact=True)).to_be_visible(timeout=30000)
         pc.screenshot(path=str(PROOF/(engine+"-simple-real-members.png")))
         button(d,"Fermer").click()
         open_space(senior,s)
