@@ -2,7 +2,7 @@ import type {Journal} from "./sync-core";
 export const OFFLINE_PERMIT_MS=24*60*60*1000;
 const ITERATIONS=600_000;
 const enc=new TextEncoder(),dec=new TextDecoder();
-export type Permit={subject:string;family:string;role:"owner"|"editor"|"reader";issuedAt:number;expiresAt:number};
+export type Permit={subject:string;family:string;role:"owner"|"editor"|"reader";seniorOnly?:boolean;issuedAt:number;expiresAt:number};
 export type VaultData={journal?:Journal;permit?:Permit;lastSeen?:number;reminders?:Record<string,number>};
 export type Envelope={version:2;salt:Uint8Array;iv:Uint8Array;ciphertext:ArrayBuffer};
 export const now=()=>Math.max(Date.now(),performance.timeOrigin+performance.now());

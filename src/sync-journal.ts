@@ -1,5 +1,6 @@
 import type {Journal} from "./sync-core";
 import {derive,seal,unseal,isEnvelope,checkSecret,permitValid,now,type Envelope,type VaultData,type Permit} from "./sync-vault";
+import {rememberedKey,rememberKey,forgetKey} from "./trusted-device";
 const DB="journy-v11-sync";
 function open(){return new Promise<IDBDatabase>((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore("journals");r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error("Stockage bloqué"));});}
 export async function readRawJournal(id:string):Promise<unknown>{const db=await open();try{return await new Promise((ok,fail)=>{const r=db.transaction("journals").objectStore("journals").get(id);r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error)})}finally{db.close()}}
@@ -9,7 +10,7 @@ export async function journalKeys(subject?:string):Promise<string[]>{const db=aw
 export async function offlineKeys(){const keys=await journalKeys();const found=await Promise.all(keys.map(async k=>isEnvelope(await readRawJournal(k))?k:null));return found.filter((k):k is string=>k!==null)}
 export async function readJournal(id:string,secret:string):Promise<Journal|undefined>{const raw=await readRawJournal(id);if(raw===undefined)return undefined;if(!isEnvelope(raw))throw Error("VAULT_LEGACY_LOCKED");return (await unseal(id,await derive(secret,raw.salt),raw)).journal}
 export type JournalLease={read:()=>Promise<Journal|undefined>;write:(j:Journal)=>Promise<void>;authorize:(permit:Permit)=>Promise<void>;claimReminder:(key:string)=>Promise<boolean>;releaseReminder:(key:string)=>Promise<void>;offline:(clock?:number)=>Promise<{journal:Journal;permit:Permit}>;close:(purge?:boolean)=>Promise<void>};
-export async function acquireJournal(id:string,secret?:string,onlineAuthorized=false):Promise<JournalLease>{
+export async function acquireJournal(id:string,secret?:string,onlineAuthorized=false,remember=false):Promise<JournalLease>{
  if(!navigator.locks)throw Error("JOURNAL_LOCK_UNSUPPORTED");
  return new Promise<JournalLease>((resolve,reject)=>{
   void navigator.locks.request("journy-v11:"+id,{ifAvailable:true},async lock=>{
@@ -19,11 +20,26 @@ export async function acquireJournal(id:string,secret?:string,onlineAuthorized=f
    const enqueue=<T,>(fn:()=>Promise<T>):Promise<T>=>{if(closed)return Promise.reject(Error("JOURNAL_CLOSED"));const task=tail.then(fn);tail=task.catch(()=>{});return task};
    let ending:Promise<void>|undefined,key:CryptoKey|undefined,salt:Uint8Array|undefined,data:VaultData={};
    try{
-    if(secret!==undefined){checkSecret(secret);const raw=await readRawJournal(id);
+    if(secret!==undefined||remember){if(secret!==undefined)checkSecret(secret);const raw=await readRawJournal(id);
      if(raw!==undefined&&!isEnvelope(raw)&&(!onlineAuthorized||typeof raw!=="object"||raw===null||"version" in raw||!Array.isArray((raw as Journal).records)||!Array.isArray((raw as Journal).pending)))throw Error("VAULT_LEGACY_LOCKED");
      if(raw===undefined&&!onlineAuthorized)throw Error("VAULT_NOT_FOUND");
-     salt=isEnvelope(raw)?raw.salt:crypto.getRandomValues(new Uint8Array(16));key=await derive(secret,salt);
-     data=isEnvelope(raw)?await unseal(id,key,raw):{journal:raw as Journal|undefined};
+     salt=isEnvelope(raw)?raw.salt:crypto.getRandomValues(new Uint8Array(16));
+     if(remember){
+      const remembered=await rememberedKey(id);
+      if(isEnvelope(raw)){
+       if(remembered){try{data=await unseal(id,remembered,raw);key=remembered}catch{if(!secret)throw Error("VAULT_LEGACY_SECRET_REQUIRED")}}
+       if(!key){if(!secret)throw Error("VAULT_LEGACY_SECRET_REQUIRED");key=await derive(secret,salt);data=await unseal(id,key,raw);}
+      }else{
+       if(!onlineAuthorized)throw Error("VAULT_NOT_FOUND");
+       key=secret?await derive(secret,salt):await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+       data={journal:raw as Journal|undefined};
+      }
+      // Never create ciphertext until the only key is durably stored.
+      if(onlineAuthorized)await rememberKey(id,key);
+     }else{
+      key=await derive(secret!,salt);
+      data=isEnvelope(raw)?await unseal(id,key,raw):{journal:raw as Journal|undefined};
+     }
      // Atomic replacement of the prior cleartext format, only after online authorization.
      if(!isEnvelope(raw))await put(id,await seal(id,key,salt,data));
     }
@@ -32,7 +48,7 @@ export async function acquireJournal(id:string,secret?:string,onlineAuthorized=f
    const persist=async(next:VaultData)=>{const k=required();await put(id,await seal(id,k.key,k.salt,next));data=next};
    resolve({read:()=>enqueue(async()=>{required();return structuredClone(data.journal)}),write:j=>enqueue(()=>persist({...data,journal:structuredClone(j)})),authorize:p=>enqueue(async()=>{if(!onlineAuthorized||p.subject+":"+p.family!==id)throw Error("ACCESS_DENIED");await persist({...data,permit:p,lastSeen:Math.max(p.issuedAt,now())})}),claimReminder:k=>enqueue(async()=>{required();if(!k||k.length>512)throw Error("INVALID_REMINDER");const stamp=Date.now(),reminders=Object.fromEntries(Object.entries(data.reminders??{}).filter(([,at])=>stamp-at<48*60*60*1000&&at<=stamp));if(Object.hasOwn(reminders,k))return false;reminders[k]=stamp;await persist({...data,reminders});return true}),releaseReminder:k=>enqueue(async()=>{required();const reminders={...data.reminders};if(!Object.hasOwn(reminders,k))return;delete reminders[k];await persist({...data,reminders})}),offline:(clock=now())=>enqueue(async()=>{required();if(!permitValid(id,data,clock))throw Error("OFFLINE_PERMIT_EXPIRED");await persist({...data,lastSeen:Math.max(data.lastSeen??0,clock)});return {journal:structuredClone(data.journal!),permit:structuredClone(data.permit!)}}),close:(purge=false)=>{
     if(ending)return ending;
-    closed=true;ending=(async()=>{try{await tail;if(purge)await deleteJournal(id)}finally{key=undefined;data={};release()}})();return ending;
+    closed=true;ending=(async()=>{try{await tail;if(purge){await deleteJournal(id);await forgetKey(id)}}finally{key=undefined;data={};release()}})();return ending;
    }});
    await held;
   }).catch(reject);
