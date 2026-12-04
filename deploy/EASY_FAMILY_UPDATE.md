@@ -1,0 +1,7 @@
+# Easy family release preparation — no production changes authorized
+Candidate 393314d7001e455e968effdcab0495603d2ca9a1. Required CI: 47419765799 (local backend, Chromium, WebKit and build), 47419765763 (layout, four viewports, Chromium and WebKit). Current live frontend 79598706ba4b1693db956df2233a57b10bf4335f; current backend 8102010a1c7a02d2865d7def1319271990d6d275. Existing site srv-dc7lt6ei0phs73dgd5ag, same origin https://journy-v11-rc1-f2p2.onrender.com, Convex Ireland brainy-armadillo-433. AutoSync and autoDeploy off.
+1. Review additive schema and existing-data compatibility; validate both CIs. Inspect browser captures.
+2. Run authenticated pinned Convex dry-run only. Do not query or expose real family records or credentials. Verify no payment method/free plans still active before actual release.
+3. Explicit user authorization is required for backend deploy, then anonymous remote checks, then same-service frontend plan. Never apply a stale or different plan. No new services or paid resources. 
+4. After publication verify exact live commit and same URL. Use only a separate authorized family for authenticated tests; physical PC/phone verification remains with the user.
+5. Rollback frontend first to prior exact commit. Leave additive fields and tables intact: no destructive backend rollback, no deletion of pending journals or device keys. Existing accounts, family IDs and photos remain intact.

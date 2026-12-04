@@ -4,10 +4,10 @@ services:
     runtime: static
     name: journy-v11-rc1
     repo: https://github.com/nishiosxn/journy
-    branch: work/v1.1-settings-photos
+    branch: work/v1.1-easy-family
     autoDeployTrigger: 'off'
     buildCommand: >-
-      test "$(git rev-parse HEAD)" = 79598706ba4b1693db956df2233a57b10bf4335f &&
+      test "$(git rev-parse HEAD)" = 393314d7001e455e968effdcab0495603d2ca9a1 &&
       npm ci --no-audit --no-fund &&
       npm run build:rc1
     staticPublishPath: ./dist
@@ -23,7 +23,7 @@ services:
       - key: JOURNY_STATIC_HOST
         value: render-free
       - key: JOURNY_RC_SHA
-        value: 79598706ba4b1693db956df2233a57b10bf4335f
+        value: 393314d7001e455e968effdcab0495603d2ca9a1
       - key: JOURNY_NO_PAYMENT_METHOD
         sync: false
       - key: JOURNY_APP_ORIGIN
