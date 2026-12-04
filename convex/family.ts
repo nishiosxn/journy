@@ -3,7 +3,7 @@ import {getAuthUserId} from "@convex-dev/auth/server";
 import {v} from "convex/values";
 import {makeFunctionReference} from "convex/server";
 import {kind} from "./schema";
-import {consumeBudget} from "./easy-budget";
+import {consumeBudget} from "./easy_budget";
 import {validRecord} from "../shared/sync-validation";
 import {inviteFor,familyCapacity,MAX_INVITES_DAY,allowShortInvitationAttempt,isShortInvitation,normalizeInvitation} from "./admission";
 declare const process:{env:Record<string,string|undefined>};

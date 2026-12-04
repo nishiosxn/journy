@@ -2,7 +2,7 @@ import {anyApi,componentsGeneric} from "convex/server";
 import {v} from "convex/values";
 import {mutation} from "./typed";
 import {admit,MAX_ACCOUNTS,allowShortInvitationAttempt,isShortInvitation,normalizeInvitation} from "./admission";
-import {consumeBudget} from "./easy-budget";
+import {consumeBudget} from "./easy_budget";
 import {DEFAULT_MIN_PASSWORD_LENGTH} from "@convex-dev/auth/methods/username-password";
 import {setupConvexAuth} from "@convex-dev/auth/server";
 import {setupUsernamePassword} from "@convex-dev/auth/methods/username-password/server";
