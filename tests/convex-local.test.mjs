@@ -194,3 +194,29 @@ console.log("PASS direct signup protected, automatic family role, one-time code 
 
 for(let i=0;i<6;i++)await owner.c.mutation(api.family.invite,{family,digest:digestOf(invitation()),role:"reader"});
 await deny("owner daily invitation cap",()=>owner.c.mutation(api.family.invite,{family,digest:digestOf(invitation()),role:"reader"}),"INVITE_RATE_LIMIT");
+
+// New independent account flow. Fixtures only; the original API remains backward-compatible.
+async function standalone(label){
+ const c=new ConvexHttpClient(url.origin);const result=await c.mutation(api.auth.signUpWithUsernamePassword,{username:label+"_"+randomBytes(4).toString("hex"),password:"Fictional-password-1234!",standalone:true});
+ assert.equal(result.status,"complete");c.setAuth(result.tokens.accessToken);return {c,subject:result.tokens.userId};
+}
+const simpleOwner=await standalone("simple_owner"),simpleSenior=await standalone("simple_senior"),simpleEditor=await standalone("simple_editor");
+assert.deepEqual(await simpleSenior.c.query(api.family.myFamilies,{}),[]);
+const chosenCode="00123456";const simpleFamily=await simpleOwner.c.mutation(api.family.createSpace,{name:"Fictional senior space",code:chosenCode});
+await deny("family code cannot disclose private data anonymously",()=>unauth.mutation(api.family.requestJoin,{code:chosenCode}),"AUTH_REQUIRED");
+assert.equal(await simpleSenior.c.mutation(api.family.requestJoin,{code:chosenCode}),"pending");
+await deny("request is not family membership",()=>simpleSenior.c.query(api.family.head,{family:simpleFamily}),"ACCESS_DENIED");
+const pending=await simpleOwner.c.query(api.family.joinRequests,{family:simpleFamily});
+await simpleOwner.c.mutation(api.family.decideJoin,{family:simpleFamily,request:pending[0].id,approve:true,role:"senior"});
+assert.equal((await simpleSenior.c.query(api.family.accessState,{family:simpleFamily})).seniorOnly,true);
+assert.equal((await simpleSenior.c.query(api.family.accessState,{family:simpleFamily})).role,"reader");
+await deny("senior cannot write shared records",()=>simpleSenior.c.mutation(api.family.commit,{family:simpleFamily,operation:randomUUID(),changes:[ev("senior-denied","Denied")]}),"ACCESS_DENIED");
+assert.equal(await simpleEditor.c.mutation(api.family.requestJoin,{code:chosenCode}),"pending");
+const pending2=await simpleOwner.c.query(api.family.joinRequests,{family:simpleFamily});
+await simpleOwner.c.mutation(api.family.decideJoin,{family:simpleFamily,request:pending2[0].id,approve:true,role:"editor"});
+assert.equal((await simpleEditor.c.query(api.family.accessState,{family:simpleFamily})).role,"editor");
+assert.equal((await simpleOwner.c.query(api.family.namedMembers,{family:simpleFamily})).length,3);
+await simpleOwner.c.mutation(api.family.setFamilyCode,{family:simpleFamily,code:"12345678"});
+assert.equal(await simpleEditor.c.mutation(api.family.requestJoin,{code:chosenCode}),null);
+assert.equal(await simpleEditor.c.mutation(api.family.requestJoin,{code:"12345678"}),"member");
+console.log("PASS independent accounts, reusable numeric family code, one-time approval, senior permissions and code change");

@@ -2,6 +2,7 @@ import {anyApi,componentsGeneric} from "convex/server";
 import {v} from "convex/values";
 import {mutation} from "./typed";
 import {admit,MAX_ACCOUNTS,allowShortInvitationAttempt,isShortInvitation,normalizeInvitation} from "./admission";
+import {consumeBudget} from "./easy-budget";
 import {DEFAULT_MIN_PASSWORD_LENGTH} from "@convex-dev/auth/methods/username-password";
 import {setupConvexAuth} from "@convex-dev/auth/server";
 import {setupUsernamePassword} from "@convex-dev/auth/methods/username-password/server";
@@ -16,8 +17,18 @@ const methods=setupUsernamePassword(auth,{component:c.authPassword,usernameCompo
 
 // Only the guarded handler is exported; pinned library mutation handler is exercised by CI.
 export const {signInWithUsernamePassword,changePassword}=methods;
-export const signUpWithUsernamePassword=mutation({args:{username:v.string(),password:v.string(),code:v.optional(v.string())},handler:async(ctx,a)=>{
- if(!a.code||a.username.length<3||a.username.length>60||a.password.length<DEFAULT_MIN_PASSWORD_LENGTH||a.password.length>128)throw Error("INVITATION_REQUIRED");
+export const signUpWithUsernamePassword=mutation({args:{username:v.string(),password:v.string(),code:v.optional(v.string()),standalone:v.optional(v.boolean())},handler:async(ctx,a)=>{
+ if(a.username.trim().length<3||a.username.length>60||a.password.length<DEFAULT_MIN_PASSWORD_LENGTH||a.password.length>128)throw Error("INVITATION_REQUIRED");
+ if(a.standalone===true&&!a.code){
+  if(!await consumeBudget(ctx,"public-signup",10,25))return {status:"error" as const,userError:{error:"INVITATION_REQUIRED" as const}};
+  if((await ctx.db.query("users").take(MAX_ACCOUNTS)).length>=MAX_ACCOUNTS)return {status:"error" as const,userError:{error:"INVITATION_REQUIRED" as const}};
+  const handler=(methods.signUpWithUsernamePassword as unknown as {_handler?:(ctx:unknown,args:{username:string;password:string})=>Promise<any>})._handler;
+  if(typeof handler!=="function")throw Error("SIGNUP_ADAPTER_UNAVAILABLE");
+  const result=await handler(ctx,{username:a.username.trim(),password:a.password});
+  if(result.status==="complete")await ctx.db.patch(result.tokens.userId as any,{displayName:a.username.trim()});
+  return result;
+ }
+ if(!a.code)throw Error("INVITATION_REQUIRED");
  const code=normalizeInvitation(a.code),short=isShortInvitation(code);
  const refused=()=>({status:"error" as const,userError:{error:"INVITATION_REQUIRED" as const}});
  if(short&&!await allowShortInvitationAttempt(ctx,code))return refused();
@@ -30,6 +41,7 @@ export const signUpWithUsernamePassword=mutation({args:{username:v.string(),pass
  const result=await handler(ctx,{username:a.username,password:a.password});
  if(result.status!=="complete")return result;
  const who=String(result.tokens.userId);
+ await ctx.db.patch(result.tokens.userId as any,{displayName:a.username.trim()});
  if(grant.owner){await ctx.db.patch(result.tokens.userId as any,{ownerGrant:true});await ctx.db.patch(grant.owner._id,{used:true})}
  else if(grant.invite){await ctx.db.insert("access",{family:grant.invite.family,subject:who,role:grant.invite.role});await ctx.db.patch(grant.invite._id,{used:true})}
  return result;

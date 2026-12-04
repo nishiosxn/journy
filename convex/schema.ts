@@ -4,10 +4,12 @@ export const role=v.union(v.literal("owner"),v.literal("editor"),v.literal("read
 export const kind=v.union(v.literal("event"),v.literal("birthday"),v.literal("message"),v.literal("photo"),v.literal("member"),v.literal("pref"));
 export default defineSchema({
  inviteAttemptBudget:defineTable({key:v.string(),window:v.number(),day:v.number(),attempts:v.number(),dayAttempts:v.number()}).index("by_key",["key"]),
- users:defineTable({ownerGrant:v.optional(v.boolean())}),
+ users:defineTable({ownerGrant:v.optional(v.boolean()),displayName:v.optional(v.string())}),
+ familyCodes:defineTable({family:v.id("families"),digest:v.string()}).index("by_family",["family"]).index("by_digest",["digest"]),
+ familyRequests:defineTable({family:v.id("families"),subject:v.string()}).index("by_family_subject",["family","subject"]).index("by_subject",["subject"]).index("by_family",["family"]),
  ownerCodes:defineTable({digest:v.string(),expires:v.number(),used:v.boolean()}).index("by_digest",["digest"]),
  families:defineTable({name:v.string(),revision:v.number(),createdBy:v.string(),photoBytes:v.optional(v.number())}),
- access:defineTable({family:v.id("families"),subject:v.string(),role}).index("by_family_subject",["family","subject"]).index("by_subject",["subject"]),
+ access:defineTable({family:v.id("families"),subject:v.string(),role,seniorOnly:v.optional(v.boolean())}).index("by_family_subject",["family","subject"]).index("by_subject",["subject"]),
  invitations:defineTable({family:v.id("families"),digest:v.string(),role:v.union(v.literal("editor"),v.literal("reader")),expires:v.number(),used:v.boolean()}).index("by_digest",["digest"]).index("by_family",["family"]),
  records:defineTable({family:v.id("families"),kind,key:v.string(),payload:v.union(v.string(),v.null()),revision:v.number()}).index("by_record",["family","kind","key"]).index("by_revision",["family","revision"]),
  receipts:defineTable({family:v.id("families"),subject:v.string(),operation:v.string(),revision:v.number()}).index("by_operation",["family","subject","operation"]),
