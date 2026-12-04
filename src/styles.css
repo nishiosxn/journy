@@ -412,3 +412,22 @@ body[data-theme=light] .settings-subpage,body[data-theme=high] .settings-subpage
  .settings-menu .settings-version-row{margin-top:4px}
  .settings-version-caption{margin-top:6px}
 }
+
+/* Simple, two-step private family access. No change to the senior photo framing. */
+.account-dialog{border:1px solid var(--line);border-radius:18px;background:var(--paper);color:var(--ink);width:min(720px,94vw);max-height:90dvh;padding:20px;overflow:auto;box-shadow:0 12px 50px #0004}
+.account-dialog::backdrop{background:#0007}
+.account-dialog-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.account-workspace{display:grid;gap:18px;min-width:0}
+.account-step{border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0;display:grid;gap:10px}
+.account-step h3,.account-step h4{margin:0}.account-step p{margin:0}
+.account-step details{min-width:0}.account-step summary{cursor:pointer;padding:9px 0}
+.account-owner{display:grid;gap:10px;min-width:0}.family-space,.family-space-current,.account-member{display:grid;gap:6px;border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0;overflow-wrap:anywhere}
+.family-space small,.account-member small,.family-space-current span{display:block;color:var(--muted)}
+.account-member{grid-template-columns:1fr auto;align-items:center}
+.account-member .field{grid-column:1/-1}
+.account-member .actions{grid-column:1/-1}
+.cloud-indicator{font-size:12px;color:var(--muted);max-width:145px;line-height:1.15}
+.cloud-indicator[data-state=ready]{color:var(--accent)}
+.photo-sync-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:13px;margin:6px 0}.photo-sync-tools p{margin:0}.photo-sync-note{font-size:13px;color:var(--muted)}
+.account-dialog input,.account-dialog select{background:var(--bg);color:var(--ink);border-color:var(--line)}
+@media(max-width:650px){.account-dialog{padding:12px}.account-step{padding:10px}.cloud-indicator{font-size:11px;max-width:95px}.bar .account-button{font-size:12px;padding:8px}.account-member{grid-template-columns:1fr}.photo-sync-tools{gap:4px}}

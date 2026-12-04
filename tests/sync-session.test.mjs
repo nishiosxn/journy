@@ -17,3 +17,11 @@ test('new authentication stores are isolated in memory and logout deletes values
 test('lease expiry is locally enforceable without calling transport',async()=>{let clock=0,calls=0,state;const transport={changes:async()=>{calls++;return []},commit:async()=>{throw Error('unexpected')},upload:async()=>{},download:async()=>''};const s=new SyncSession(transport,{read:async()=>emptyJournal(),write:async()=>{}},prefs,()=>{},x=>state=x,()=>true,true,()=>clock);await s.open();await delay(5);const baseline=calls;clock=16*60*1000;assert.equal(s.checkExpiry(),false);assert.equal(state.error,'OFFLINE_LEASE_EXPIRED');assert.equal(calls,baseline);s.close()});
 
 test('legacy auth key scrub is limited to keys requested by provider',()=>{const old=new Map([['auth-token','fixture'],['journy-original','keep']]);const s=memoryTokenStorage(k=>old.delete(k));assert.equal(s.getItem('auth-token'),null);assert.equal(old.has('auth-token'),false);assert.equal(old.get('journy-original'),'keep')});
+
+test('an acknowledged photo with missing local bytes is downloaded again without resetting the cursor',async()=>{
+ const src="data:image/jpeg;base64,ZmFrZQ==",record={kind:"photo",key:"missing-fixture",payload:JSON.stringify({id:"missing-fixture",title:"Fixture",names:"Test",hasImage:true}),revision:1};
+ let journal={...emptyJournal(),cursor:1,records:[record]},display,downloads=0;
+ const t={changes:async()=>[],commit:async()=>{throw Error("unexpected write")},upload:async()=>{throw Error("unexpected upload")},download:async key=>{assert.equal(key,record.key);downloads++;return src}};
+ const session=new SyncSession(t,{read:async()=>journal,write:async j=>{journal=structuredClone(j)}},prefs,d=>display=d,()=>{},()=>true);
+ await session.open();await delay(5);assert.equal(display.photos[0].src,src);assert.equal(journal.cursor,1);assert.equal(journal.photoSources[record.key],src);assert.equal(downloads,1);session.close();
+});
