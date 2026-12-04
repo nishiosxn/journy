@@ -1,0 +1,8 @@
+{
+  "action": "dry-run-only",
+  "plan": "free",
+  "region": "aws-eu-west-1",
+  "noPaymentMethod": true,
+  "rcSha": "393314d7001e455e968effdcab0495603d2ca9a1",
+  "url": "https://brainy-armadillo-433.eu-west-1.convex.cloud"
+}
