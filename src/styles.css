@@ -431,3 +431,49 @@ body[data-theme=light] .settings-subpage,body[data-theme=high] .settings-subpage
 .photo-sync-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:13px;margin:6px 0}.photo-sync-tools p{margin:0}.photo-sync-note{font-size:13px;color:var(--muted)}
 .account-dialog input,.account-dialog select{background:var(--bg);color:var(--ink);border-color:var(--line)}
 @media(max-width:650px){.account-dialog{padding:12px}.account-step{padding:10px}.cloud-indicator{font-size:11px;max-width:95px}.bar .account-button{font-size:12px;padding:8px}.account-member{grid-template-columns:1fr}.photo-sync-tools{gap:4px}}
+
+/* V1.1 Bento: one width per column and distinct surfaces. */
+body,.senior{font-family:"Avenir Next","Trebuchet MS","Segoe UI",Arial,sans-serif}
+h1,.brand{font-family:inherit;letter-spacing:-.035em;font-weight:750}
+.senior .rc32-today{display:grid;grid-template-columns:minmax(0,.84fr) minmax(0,1.36fr);grid-template-rows:minmax(0,1fr);align-items:stretch;gap:clamp(7px,1.4vw,20px);overflow:hidden;min-height:0}
+.senior .rc32-today .bento-left,.senior .rc32-today .daily-main{display:flex;flex-direction:column;align-items:stretch;gap:clamp(6px,1.1vh,14px);padding:0;min-width:0;min-height:0;overflow:hidden}
+.senior .rc32-today .bento-left>*,.senior .rc32-today .daily-main>*{width:100%;min-width:0;box-sizing:border-box;margin:0}
+.senior .rc32-today .bento-clock,.senior .rc32-today .daily-heading,.senior .rc32-today .day-list{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:clamp(8px,1.25vw,20px);box-shadow:0 2px 10px #263b3010}
+.senior .rc32-today .bento-clock{flex:0 0 auto;display:flex;flex-direction:column;gap:3px;justify-content:center;text-align:left}
+.senior .rc32-today .bento-clock .clock{font-size:clamp(40px,min(7.5vw,11vh),112px);font-weight:750;line-height:1;letter-spacing:-.06em}
+.senior .rc32-today .bento-clock .date{font-size:clamp(14px,min(2vw,3vh),32px);line-height:1.15;margin:0}
+.senior .rc32-today .bento-left .weather.weather-redesign{min-height:0;height:auto;flex:0 0 auto;padding:clamp(6px,1.15vw,15px)!important;border-radius:18px}
+.senior .rc32-today .bento-left .weather-asset{max-height:clamp(45px,11vh,120px)}
+.senior .rc32-today .bento-left .rotating-album{flex:1 1 0;min-height:54px;background:var(--paper);border-radius:18px;border:1px solid var(--line);overflow:hidden}
+.senior .rc32-today .bento-left .album-picture{height:100%;width:100%;display:flex;align-items:center;justify-content:center;container-type:size}
+.senior .rc32-today .bento-left .album-picture img,.senior .rc32-today .bento-left .album-picture svg{width:min(100cqw,177.7778cqh);height:min(56.25cqw,100cqh);aspect-ratio:16/9;object-fit:cover;object-position:50% 50%;max-height:none;border-radius:12px}
+.senior .rc32-today .daily-heading{flex:0 0 auto}
+.senior .rc32-today .daily-heading h1{font-family:Georgia,"Palatino Linotype",serif;font-weight:500;letter-spacing:-.045em;font-size:clamp(22px,min(3.2vw,5vh),52px)}
+.senior .rc32-today .rotating-note{border-radius:18px}
+.senior .rc32-today .rotating-note p{font-family:Georgia,"Palatino Linotype",serif;font-weight:500;font-style:italic}
+.senior .rc32-today .day-list{flex:1 1 0;min-height:0;overflow:auto;gap:7px}
+.senior .rc32-today .bento-list-title{font:750 clamp(14px,1.5vw,22px)/1.2 "Avenir Next","Trebuchet MS","Segoe UI",Arial,sans-serif}
+.senior .rc32-today .day-list .events{margin:0;border:0}
+.senior .rc32-today .day-list .event{background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.senior .rc32-today .day-list .event.next{background:var(--soft);border-color:var(--accent)}
+.senior .rc32-today .bento-nav{display:flex;flex:0 0 auto;gap:7px;border:0;padding:0;margin:0;min-height:44px}
+.senior .rc32-today .bento-nav button{flex:1 1 0;min-width:0;min-height:44px;background:var(--paper);border:1px solid var(--line);border-radius:12px;font-size:clamp(12px,1.6vw,22px);padding:5px 8px;white-space:normal}
+.senior .rc32-today .bento-nav button.active{background:#245c4b;color:#fff;border-color:#245c4b}
+.senior .rc32-today .bento-nav-rest button:last-child{background:var(--soft);color:var(--ink)}
+.senior.wall-mode .bar .brand,.senior.wall-mode .bar .cloud-indicator{display:none}
+.senior.wall-mode .bar{justify-content:flex-end;min-height:0;margin:0;padding:0;border:0}
+.senior.wall-mode .bar button{font-size:12px;min-height:32px;padding:4px 8px}
+@media(max-width:650px){.senior .rc32-today{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);overflow:auto}.senior .rc32-today .bento-left{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(72px,13vh) auto;overflow:visible}.senior .rc32-today .bento-left .rotating-album,.senior .rc32-today .bento-nav-today{grid-column:1/-1}.senior .rc32-today .daily-main{min-height:260px;overflow:visible}.senior .rc32-today .bento-clock .clock{font-size:clamp(32px,10vw,50px)}.senior .rc32-today .bento-clock .date{font-size:14px}.senior .rc32-today .bento-left .weather.weather-redesign{grid-template-columns:1fr;gap:2px}.senior .rc32-today .weather-asset{display:none}.senior .rc32-today .daily-heading{padding:9px}.senior .rc32-today .day-list{min-height:115px}}
+@media(max-height:500px) and (orientation:landscape){.senior .rc32-today .bento-clock{padding:5px 9px}.senior .rc32-today .bento-clock .clock{font-size:clamp(32px,10vh,52px)}.senior .rc32-today .bento-clock .date{font-size:13px}.senior .rc32-today .bento-left .weather.weather-redesign{padding:4px 8px!important}.senior .rc32-today .bento-left .weather-asset{max-height:48px}.senior .rc32-today .daily-heading,.senior .rc32-today .day-list{padding:6px 9px}.senior .rc32-today .bento-left .rotating-album{min-height:44px}}
+/* Account: flat hierarchy, wide modal, management in settings. */
+.account-dialog{width:min(1000px,96vw);max-width:96vw;padding:clamp(16px,3vw,34px);border-radius:24px;max-height:92dvh}
+.account-dialog-heading{padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.account-dialog .account-workspace{gap:20px;grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr);align-items:start}
+.account-dialog .account-step{border:0;border-radius:0;padding:0;gap:12px}
+.account-dialog .account-step:first-child{padding-right:20px;border-right:1px solid var(--line)}
+.account-dialog .family-space-current,.account-dialog .family-space{background:var(--soft);padding:16px;border:0;border-radius:14px}
+.account-dialog .account-step h3{font-size:18px;font-weight:750}
+.account-dialog .account-step .actions{margin:0}
+.account-dialog>.family-form{max-width:560px;margin:0 auto}
+.family .settings-menu .settings-menu-row,.family .settings-subpage .panel{border:1px solid var(--line);border-radius:14px;background:var(--paper);box-shadow:0 2px 10px #263b3008}
+@media(max-width:650px){.account-dialog .account-workspace{grid-template-columns:1fr;gap:16px}.account-dialog .account-step:first-child{border:0;border-bottom:1px solid var(--line);padding:0 0 16px}.account-dialog{padding:14px}}

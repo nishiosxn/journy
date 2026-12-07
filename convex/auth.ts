@@ -11,7 +11,7 @@ import {setupUsernamePassword} from "@convex-dev/auth/methods/username-password/
 const c=componentsGeneric() as any;
 // Each family operation resolves the live session, not merely the JWT signature.
 // Five minutes reduces refresh overhead while keeping short-lived access credentials.
-const auth=setupConvexAuth({component:c.auth,accessTokenTtlSeconds:300});
+const auth=setupConvexAuth({component:c.auth,accessTokenTtlSeconds:300,sessionMaxLifetimeSeconds:365*24*60*60,refreshInactivityTimeoutSeconds:90*24*60*60});
 export const {signOut,refreshSession,isAuthenticated}=auth;
 const methods=setupUsernamePassword(auth,{component:c.authPassword,usernameComponent:c.authUsername}).attachUserCallbacks({createUser:anyApi.users.createUser as any});
 

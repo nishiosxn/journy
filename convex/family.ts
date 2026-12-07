@@ -1,3 +1,4 @@
+import {componentsGeneric} from "convex/server";
 import {query,mutation,internalQuery,internalMutation} from "./typed";
 import {getAuthUserId} from "@convex-dev/auth/server";
 import {v} from "convex/values";
@@ -45,7 +46,7 @@ async function easyDigest(code:string){
  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("");
 }
 export const myAccount=query({args:{},handler:async ctx=>{
- const u=await getAuthUserId(ctx);if(!u)return null;return {displayName:(await ctx.db.get(u as any) as any)?.displayName??""};
+ const u=await getAuthUserId(ctx);if(!u)return null;return {displayName:(await ctx.db.get(u as any) as any)?.displayName??"",username:await ctx.runQuery((componentsGeneric() as any).authUsername.public.getUsername,{userId:u})};
 }});
 export const setMyDisplayName=mutation({args:{name:v.string()},handler:async(ctx,{name})=>{
  const who=await subject(ctx);name=name.trim();if(name.length<3||name.length>60)throw Error("INVALID_NAME");

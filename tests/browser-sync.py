@@ -186,9 +186,7 @@ def run(browser, name):
     app.reload(wait_until="domcontentloaded")
     app.wait_for_selector("#startup",state="detached",timeout=30000)
     app.get_by_role("button",name="Ouvrir mon agenda",exact=True).click(timeout=30000)
-    app.get_by_role("button",name="Afficher la phrase",exact=True).click()
-    assert app.get_by_label("Phrase secrète hors connexion",exact=True).get_attribute("type")=="text"
-    app.get_by_role("button",name="Masquer la phrase",exact=True).click()
+    assert app.get_by_label("Phrase secrète hors connexion",exact=True).count()==0
     app.get_by_role("button",name="Déverrouiller hors connexion",exact=True).click()
     app.get_by_role("dialog",name="Ouvrir mon agenda hors connexion").wait_for(state="hidden",timeout=30000)
     enter_family()
