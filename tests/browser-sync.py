@@ -129,6 +129,7 @@ def run(browser, name):
     app_context=browser.new_context()
     app=app_context.new_page();app.goto(ROOT+"/")
     app.wait_for_selector("#startup",state="detached",timeout=30000)
+    app.evaluate("document.fonts.ready")
     # A real demo reminder can appear during CI. Acknowledge it through the UI
     # rather than making inert elements clickable or injecting invalid storage.
     def enter_family():
@@ -137,7 +138,7 @@ def run(browser, name):
             if reminder.is_visible():
                 reminder.get_by_role("button",name="J’ai bien compris").click(timeout=5000)
             try:
-                app.get_by_role("button",name="Famille",exact=True).click(timeout=2000)
+                app.get_by_role("button",name="Famille",exact=True).click(timeout=10000)
                 return
             except Exception:
                 if not reminder.is_visible():

@@ -72,6 +72,9 @@ with sync_playwright() as p:
    for col in [".bento-left",".daily-main"]:
     widths=page.locator(".rc32-today "+col+" > *:visible").evaluate_all("els=>els.map(e=>e.getBoundingClientRect().width)")
     assert max(widths)-min(widths)<3,widths
+   if h>500:
+    widths=page.locator(".rotating-album,.album-picture img").evaluate_all("els=>els.map(e=>e.getBoundingClientRect().width)")
+    assert len(widths)==2 and max(widths)-min(widths)<3,widths
   page.screenshot(path=str(ROOT/"tests"/f"settings-photos-{BROWSER}-{w}-senior.png"))
   click("Famille");click("Photos")
   if page.get_by_role("button",name="Carnet (4)",exact=True).is_visible():click("Carnet (4)")
