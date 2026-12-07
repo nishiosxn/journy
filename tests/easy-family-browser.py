@@ -131,8 +131,12 @@ def run(browser,engine):
         expect(button(senior,"＋ Ajouter")).to_have_count(0)
         expect(senior.locator(".daily-heading h1")).to_have_text(re.compile(r"^(Bonjour|Bonsoir), Senior fictif$"))
         expect(senior.locator(".album-picture img").first).to_be_visible(timeout=30000)
-        assert phone.evaluate("document.documentElement.dataset.touchZoom")== "off"
-        assert pc.evaluate("document.documentElement.dataset.touchZoom")== "on"
+        touch_info=lambda p:p.evaluate("()=>({locked:document.documentElement.dataset.touchZoom,points:navigator.maxTouchPoints,coarse:matchMedia('(pointer: coarse)').matches,touch:'ontouchstart' in window,viewport:document.querySelector('meta[name=viewport]').content})")
+        mobile=touch_info(phone);desktop=touch_info(pc)
+        assert mobile["locked"]=="off" and "user-scalable=no" in mobile["viewport"],mobile
+        assert desktop["locked"]=="on" and "user-scalable=no" not in desktop["viewport"],desktop
+        assert phone.evaluate("()=>!document.dispatchEvent(new Event('gesturestart',{cancelable:true}))")
+        assert pc.evaluate("()=>document.dispatchEvent(new Event('gesturestart',{cancelable:true}))")
         senior.screenshot(path=str(PROOF/(engine+"-simple-senior.png")))
         upload(pc,"Souvenir nouveau",[10,70,200])
         expect(senior.locator('.album-picture img[alt="Souvenir nouveau"]')).to_be_visible(timeout=30000)
