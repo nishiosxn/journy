@@ -144,34 +144,15 @@ def run(browser, name):
                 if not reminder.is_visible():
                     raise
         raise AssertionError("Could not dismiss demo reminders")
-    enter_family()
-    app.get_by_role("button",name="Paramètres",exact=True).click()
-    app.locator("[data-setting=reminders]").click()
-    auto=app.get_by_label("Rappels automatiques en mode senior",exact=True)
-    auto.uncheck()
-    assert not auto.is_checked()
-    app.get_by_role("button",name="‹ Retour aux paramètres",exact=True).click()
-    app.locator("[data-setting=members]").click()
-    app.get_by_role("heading",name="Espace familial synchronisé").wait_for(timeout=15000)
-    ui_code=call(second,"journy.invite(x,'reader',true)",family)
-    assert len(ui_code)==8
-    app.get_by_role("button",name="Créer un compte",exact=True).click()
-    app.get_by_role("button",name="J’ai un ancien code d’invitation",exact=True).click()
-    app.get_by_label("Identifiant",exact=True).fill("ui_reader_"+suffix)
+    app.get_by_label("Identifiant",exact=True).wait_for(timeout=30000)
+    assert app.locator(".shell,.album-picture,.overlay").count()==0
     assert app.get_by_label("Mot de passe",exact=True).get_attribute("minlength")=="10"
-    app.get_by_label("Mot de passe",exact=True).fill("Q7z!w9K2pM")
-    assert app.get_by_label("Code privé d’invitation",exact=True).get_attribute("minlength")=="8"
-    app.get_by_label("Code privé d’invitation",exact=True).fill(ui_code.upper())
-    app.get_by_role("button",name="Créer un compte",exact=True).click()
-    app.get_by_role("button",name="Ouvrir l’espace",exact=True).wait_for(timeout=30000)
-    assert app.get_by_role("button",name="Enregistrer le code",exact=True).count()==0
-    app.get_by_role("button",name="Déconnexion",exact=True).click()
     app.get_by_label("Identifiant",exact=True).fill("editor_"+suffix)
     app.get_by_label("Mot de passe",exact=True).fill("Fictional-test-2026-password!editor_"+suffix)
     app.get_by_role("button",name="Se connecter",exact=True).click()
-    print(name,"PASS actual signup form with eight-character invitation, ten-character password and role restriction",flush=True)
     app.get_by_role("button",name="Ouvrir l’espace",exact=True).click(timeout=30000)
-    app.get_by_role("button",name="Fermer l’espace familial",exact=True).wait_for(timeout=30000)
+    app.locator(".cloud-indicator[data-state=ready]").wait_for(timeout=30000)
+    print(name,"PASS mandatory sign-in gate and actual authenticated workspace",flush=True)
     assert call(app,"Object.values(localStorage).every(v=>!v.includes('Fictional-test-2026-password!'))")
     app.reload(wait_until="domcontentloaded")
     app.wait_for_selector("#startup",state="detached",timeout=30000)
@@ -186,10 +167,11 @@ def run(browser, name):
     app_context.set_offline(True)
     app.reload(wait_until="domcontentloaded")
     app.wait_for_selector("#startup",state="detached",timeout=30000)
-    app.get_by_role("button",name="Ouvrir mon agenda",exact=True).click(timeout=30000)
+    app.locator(".access-screen").wait_for(timeout=30000)
+    assert app.locator(".shell,.album-picture").count()==0
     assert app.get_by_label("Phrase secrète hors connexion",exact=True).count()==0
     app.get_by_role("button",name="Déverrouiller hors connexion",exact=True).click()
-    app.get_by_role("dialog",name="Ouvrir mon agenda hors connexion").wait_for(state="hidden",timeout=30000)
+    app.locator(".access-screen").wait_for(state="hidden",timeout=30000)
     enter_family()
     app.get_by_role("button",name="Paramètres",exact=True).click()
     app.locator("[data-setting=members]").click()

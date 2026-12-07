@@ -17,16 +17,17 @@ def acknowledge(page):
     if d.is_visible():d.get_by_role("button",name="J’ai bien compris").click(timeout=5000)
 def account(page):
     acknowledge(page)
-    loc=page.locator(".account-button")
-    loc.click(timeout=15000)
-    return page.get_by_role("dialog",name="Compte et famille",exact=True)
+    page.locator(".access-screen,.account-button").first.wait_for(timeout=30000)
+    if not page.locator(".access-screen").is_visible():page.locator(".account-button").click(timeout=15000)
+    return page.locator(".access-card,.account-dialog")
 def ready(page):
     expect(page.locator(".cloud-indicator")).to_have_attribute("data-state","ready",timeout=30000)
     expect(page.locator(".cloud-indicator")).to_have_text("Synchronisé")
 def load(context):
     page=context.new_page()
     page.goto(URL,wait_until="domcontentloaded")
-    page.locator("header.bar").wait_for(timeout=30000)
+    page.locator(".access-card").wait_for(timeout=30000)
+    assert page.locator(".shell,.album-picture,.family-gallery,.overlay").count()==0
     return page
 def auth(page,user,password,create=False):
     d=account(page)
@@ -35,7 +36,7 @@ def auth(page,user,password,create=False):
     d.get_by_label("Mot de passe",exact=True).fill(password)
     assert d.get_by_label("Rester connecté sur cet appareil",exact=True).count()==0
     assert d.get_by_label("Code privé d’invitation",exact=True).count()==0
-    button(d,"Créer un compte" if create else "Se connecter").click()
+    d.locator("form").get_by_role("button",name="Créer un compte" if create else "Se connecter",exact=True).click()
     d.get_by_role("heading",name="2. Mon espace familial",exact=True).wait_for(timeout=30000)
     expect(d.get_by_text(user,exact=True)).to_be_visible(timeout=30000)
     return d
@@ -141,7 +142,8 @@ def run(browser,engine):
         def close_space(page):
             dlg=account(page)
             button(dlg,"Sortir de l’espace familial").click()
-            expect(page.locator(".cloud-indicator")).to_have_attribute("data-state","closed",timeout=30000)
+            expect(page.locator(".access-screen")).to_be_visible(timeout=30000)
+            expect(page.locator(".shell,.album-picture,.overlay")).to_have_count(0)
             expect(dlg.get_by_role("heading",name="Mes familles",exact=True)).to_be_visible(timeout=30000)
             return dlg
         def select_space(page,dlg,name):
@@ -157,16 +159,12 @@ def run(browser,engine):
         pc.locator("input[name=caption]").fill("Brouillon privé A")
         d=close_space(pc)
         expect(button(d,"Créer un espace familial")).to_have_count(0)
-        button(d,"Fermer").click()
-        button(pc,"Paramètres").click()
-        pc.locator("[data-setting=members]").click()
-        d=pc.locator(".settings-subpage:visible")
+        button(d,"Gérer mes autres espaces").click()
         button(d,"Créer un espace familial").click()
         d.get_by_label("Nom de la famille",exact=True).fill(second)
         d.get_by_label("Code de famille à choisir",exact=True).fill(str(int(suffix,16)%100000000).zfill(8))
         button(d,"Créer la famille").click()
         expect(d.get_by_text("Votre famille est créée. Ouvrez-la dans Mes familles.",exact=True)).to_be_visible(timeout=30000)
-        d=account(pc)
         select_space(pc,d,second)
         gallery(pc)
         expect(pc.locator(".family-tabs button").nth(1)).to_have_text("Carnet (0)")
@@ -195,6 +193,17 @@ def run(browser,engine):
         absent_photo(pc,"Photo fictive téléphone")
         pc.screenshot(path=str(PROOF/(engine+"-simple-multifamily.png")))
         print(engine,"PASS A-B-A-B family switching, isolated photos, second device unaffected and selected family restored after reload",flush=True)
+        # Seed old local data in this browser without modifying shared data.
+        pc.evaluate("""()=>{const key="journy-beta-v091",d=JSON.parse(localStorage.getItem(key));d.prefs.seniorName="LOCAL_PRIVATE_SENTINEL";d.photos=[{title:"LOCAL_PRIVATE_PHOTO",names:"LOCAL_PRIVATE_SENTINEL",art:1}];localStorage.setItem(key,JSON.stringify(d))}""")
+        d=account(pc);button(d,"Déconnexion").click()
+        expect(pc.get_by_label("Identifiant",exact=True)).to_be_visible(timeout=30000)
+        pc.reload(wait_until="domcontentloaded")
+        expect(pc.get_by_label("Identifiant",exact=True)).to_be_visible(timeout=30000)
+        expect(pc.locator(".shell,.album-picture,.family-gallery,.overlay")).to_have_count(0)
+        assert "LOCAL_PRIVATE_SENTINEL" not in pc.locator("body").inner_text()
+        assert "LOCAL_PRIVATE_PHOTO" not in pc.content()
+        assert pc.evaluate("localStorage.getItem('journy-beta-v091').includes('LOCAL_PRIVATE_SENTINEL')")
+        print(engine,"PASS logged-out entry hides prior local name, photo and agenda while preserving the original snapshot",flush=True)
     finally:
         c1.close();c2.close();c3.close()
 with sync_playwright() as p:
