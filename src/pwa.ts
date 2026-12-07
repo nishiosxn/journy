@@ -1,15 +1,16 @@
 import { flushStorage, getStorageError } from './storage';
+import {cloudBridge} from './cloud-bridge';
 type InstallEvent=Event & {prompt:()=>Promise<void>;userChoice:Promise<{outcome:string}>};
 type Wake= {released:boolean;release:()=>Promise<void>;addEventListener:(name:string,fn:()=>void)=>void};
-type PwaState={online:boolean;ready:boolean;update:boolean;installable:boolean;installed:boolean;wakeSupported:boolean;wakeEnabled:boolean;wakeActive:boolean;message:string};
+type PwaState={online:boolean;ready:boolean;update:boolean;applying:boolean;installable:boolean;installed:boolean;wakeSupported:boolean;wakeEnabled:boolean;wakeActive:boolean;message:string};
 const readWake=()=>{try{return localStorage.getItem('journy-beta-wake')!=='off'}catch{return true}};
-let state:PwaState={online:navigator.onLine,ready:false,update:false,installable:false,installed:matchMedia('(display-mode: standalone)').matches||!!(navigator as Navigator & {standalone?:boolean}).standalone,wakeSupported:'wakeLock' in navigator,wakeEnabled:readWake(),wakeActive:false,message:''};
+let state:PwaState={online:navigator.onLine,ready:false,update:false,applying:false,installable:false,installed:matchMedia('(display-mode: standalone)').matches||!!(navigator as Navigator & {standalone?:boolean}).standalone,wakeSupported:'wakeLock' in navigator,wakeEnabled:readWake(),wakeActive:false,message:''};
 const listeners=new Set<()=>void>();const set=(patch:Partial<PwaState>)=>{state={...state,...patch};listeners.forEach(fn=>fn());};
 export const subscribe=(fn:()=>void)=>{listeners.add(fn);return()=>{listeners.delete(fn)}};
 export const snapshot=()=>state;
 let registration:ServiceWorkerRegistration|undefined,installEvent:InstallEvent|undefined,wake:Wake|undefined,senior=true,requesting=false,applyRequested=false,started=false,applying=false;let checking:Promise<void>|undefined,lastCheck=0;
 let requestedWorker:ServiceWorker|undefined,applyTimer:number|undefined,reloading=false;
-function resetApply(message:string){applyRequested=false;applying=false;requestedWorker=undefined;if(applyTimer!==undefined){clearTimeout(applyTimer);applyTimer=undefined}set({message,update:!!registration?.waiting&&!!navigator.serviceWorker.controller});}
+function resetApply(message:string){applyRequested=false;applying=false;requestedWorker=undefined;if(applyTimer!==undefined){clearTimeout(applyTimer);applyTimer=undefined}set({message,applying:false,update:!!registration?.waiting&&!!navigator.serviceWorker.controller});}
 function reloadWhenActivated(){if(!applyRequested||!requestedWorker||reloading)return;const worker=requestedWorker;if(navigator.serviceWorker.controller!==worker&&!(registration?.active===worker&&worker.state==='activated'))return;reloading=true;if(applyTimer!==undefined)clearTimeout(applyTimer);location.reload();}
 async function syncWake(){
   const wanted=senior&&state.wakeEnabled&&state.wakeSupported&&document.visibilityState==='visible';
@@ -24,17 +25,18 @@ export async function checkUpdate(automatic=false){
  if(!navigator.onLine){if(!automatic)set({message:'Vérification indisponible hors connexion.'});return;}
  if(!registration){if(!automatic)set({message:'Mise à jour indisponible pour le moment.'});return;}
  if(checking)return checking;
- if(automatic&&lastCheck&&Date.now()-lastCheck>=0&&Date.now()-lastCheck<5*60000)return;
+ if(automatic&&lastCheck&&Date.now()-lastCheck>=0&&Date.now()-lastCheck<60000)return;
  lastCheck=Date.now();
  checking=(async()=>{try{await registration!.update();set({update:!!registration?.waiting&&!!navigator.serviceWorker.controller});if(!automatic)set({message:registration?.waiting?'Une mise à jour est prête.':registration?.installing?'Une nouvelle version se prépare.':'Aucune nouvelle version détectée.'});}catch{if(!automatic)set({message:'Vérification indisponible pour le moment.'});}})();
  try{await checking;}finally{checking=undefined;}
 }
 export async function applyUpdate(){
  if(applying||!registration)return;
+ if(document.querySelector('.overlay,.account-dialog')||document.querySelector('.shell.senior.page-add')){set({message:'Terminez le rendez-vous ou la saisie avant la mise à jour.'});return;}
  const worker=registration.waiting;if(!worker){set({update:false,message:'Aucune mise à jour prête. Vérifiez à nouveau.'});return;}
- applying=true;set({message:'Sauvegarde des données avant mise à jour…'});
+ applying=true;set({applying:true,message:'Sauvegarde des données avant mise à jour…'});
  try{
-  const ok=await flushStorage();if(!ok){resetApply('Sauvegarde impossible. Mise à jour reportée.');return;}
+  const ok=await flushStorage();let privateOk=true;try{privateOk=await cloudBridge().flush()}catch{privateOk=false}if(!ok||!privateOk){resetApply('Sauvegarde impossible. Mise à jour reportée.');return;}
   if(registration.waiting!==worker&&registration.active!==worker&&worker.state!=='activating'){resetApply('La mise à jour a changé. Vérifiez à nouveau.');return;}
   requestedWorker=worker;applyRequested=true;
   const inspect=()=>{if(requestedWorker!==worker)return;if(worker.state==='redundant'){resetApply('Mise à jour remplacée. Vérifiez à nouveau.');return;}reloadWhenActivated();};
@@ -54,6 +56,7 @@ export function startPwa(){
  document.addEventListener('pointerdown',()=>{void syncWake();},{passive:true});
  void syncWake();
  if(!('serviceWorker' in navigator)||!import.meta.env.PROD)return;
+ window.setInterval(()=>{if(document.visibilityState==='visible'&&navigator.onLine&&registration?.active&&!registration.installing&&!registration.waiting)void checkUpdate(true)},60000);
  navigator.serviceWorker.addEventListener('controllerchange',()=>{set({ready:true,update:false});reloadWhenActivated();});
  const url=new URL('sw.js',document.baseURI);
  const scope=new URL('./',url).href;

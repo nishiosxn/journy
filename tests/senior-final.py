@@ -1,0 +1,75 @@
+from playwright.sync_api import sync_playwright,expect
+from datetime import datetime
+from pathlib import Path
+import os,re
+URL=os.environ["JOURNY_TEST_URL"]
+ENGINE=os.environ.get("JOURNY_BROWSER","chromium")
+with sync_playwright() as p:
+    browser=getattr(p,ENGINE).launch()
+    ctx=browser.new_context(viewport={"width":1024,"height":600},timezone_id="Europe/Paris",has_touch=True)
+    page=ctx.new_page()
+    # Instrument the actual WebAudio call sites, without requiring speakers on CI.
+    page.add_init_script("""window.__alarm={started:0,stopped:0};class AudioFake{constructor(){this.state='suspended';this.currentTime=0;this.destination={}}resume(){this.state='running';return Promise.resolve()}createOscillator(){return {frequency:{value:0},connect(){},disconnect(){},start(){window.__alarm.started++},stop(){window.__alarm.stopped++}}}createGain(){return {gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){},disconnect(){}}}}Object.defineProperty(window,'AudioContext',{value:AudioFake,configurable:true})""")
+    page.clock.install(time=datetime.fromisoformat("2026-12-03T08:00:00+01:00"))
+    page.goto(URL,wait_until="domcontentloaded")
+    page.locator("header.bar").wait_for()
+    def button(name):return page.get_by_role("button",name=name,exact=True)
+    def click(name):button(name).click()
+    def setting(name):page.locator("[data-setting="+name+"]").click()
+    def lock_check():
+        assert page.evaluate("""()=>{const h=document.documentElement,b=document.body;window.scrollTo(0,1000);return getComputedStyle(h).overflowY==='hidden'&&getComputedStyle(b).overflowY==='hidden'&&window.scrollY===0&&document.querySelector('.shell.senior').getBoundingClientRect().bottom<=innerHeight+1}""")
+        assert page.evaluate("""()=>!document.querySelector('.rc32-today').dispatchEvent(new Event('touchmove',{bubbles:true,cancelable:true}))""")
+    for w,h in [(390,844),(844,390),(1024,600),(1180,820)]:
+        page.set_viewport_size({"width":w,"height":h});lock_check()
+    click("Famille");click("Paramètres");setting("configuration")
+    assert page.locator(".family.page-settings .content").evaluate("e=>['auto','scroll'].includes(getComputedStyle(e).overflowY)")
+    click("Activer le mode mural");lock_check();click("Quitter le mode mural")
+    click("Famille");click("Rappels")
+    page.get_by_role("button",name="Modifier Kinésithérapeute").click()
+    dialog=page.get_by_role("dialog",name="Modifier rendez-vous")
+    if dialog.get_by_role("button",name="‹ Date et heure").is_visible():dialog.get_by_role("button",name="‹ Date et heure").click()
+    dialog.get_by_label("Heure du rendez-vous",exact=True).select_option("13")
+    dialog.get_by_label("Minutes du rendez-vous",exact=True).select_option("00")
+    if dialog.get_by_role("button",name="Durée, lieu et rappels ›").is_visible():dialog.get_by_role("button",name="Durée, lieu et rappels ›").click()
+    dialog.get_by_label("Délais de rappel",exact=True).select_option("custom");dialog.get_by_role("button",name="＋ 3 h",exact=True).click()
+    dialog.get_by_role("button",name="Enregistrer",exact=True).click()
+    assert page.evaluate("""()=>{const e=JSON.parse(localStorage.getItem('journy-beta-v091')).events.find(e=>e.id==='b');return e.time==='13:00'&&e.reminderLeads.includes(180)}""")
+    print("PASS",ENGINE,"senior and wall scroll lock, settings scroll, exact appointment time and custom reminder",flush=True)
+    click("Paramètres");setting("reminders");page.get_by_label("Type de rappel",exact=True).select_option("chime")
+    # 3h before 13:00. No dismissal when appointment time arrives.
+    click("Senior");page.clock.fast_forward(2*60*60*1000)
+    reminder=page.get_by_role("dialog",name="Rappel de rendez-vous");expect(reminder).to_contain_text("Kinésithérapeute",timeout=15000)
+    page.clock.run_for(3000);before=page.evaluate("window.__alarm.started");assert before>=3,before
+    page.keyboard.press("Escape");expect(reminder).to_be_visible()
+    page.clock.run_for(3000);assert page.evaluate("window.__alarm.started")>before
+    page.clock.fast_forward(3*60*60*1000);expect(reminder).to_be_visible()
+    reminder.get_by_role("button",name="J’ai bien compris").click();expect(reminder).to_have_count(0)
+    stopped=page.evaluate("window.__alarm.started");page.clock.run_for(8000);assert page.evaluate("window.__alarm.started")==stopped
+    print("PASS",ENGINE,"repeating local alarm remains until acknowledgment, Escape ignored and all tones stop",flush=True)
+    # Verify a real waiting worker is discovered without the settings button.
+    page.clock.run_for(1000)
+    page.evaluate("async()=>await navigator.serviceWorker.ready")
+    sw=Path(__file__).resolve().parents[1]/"dist"/"sw.js";original=sw.read_text()
+    try:
+        changed=re.sub(r"journy-beta-shell-[0-9a-f]{20}","journy-beta-shell-senior-auto-update-fixture",original,count=1)
+        assert changed!=original
+        sw.write_text(changed+"\n// isolated automatic update fixture\n")
+        page.clock.fast_forward(65000)
+        popup=page.get_by_role("dialog",name="Mise à jour de Journy")
+        expect(popup).to_be_visible(timeout=45000)
+        popup.get_by_role("button",name="Plus tard").click()
+        click("Mise à jour disponible")
+        expect(popup).to_be_visible()
+        page.evaluate("window.__oldJournyDocument=true")
+        popup.get_by_role("button",name="Mettre à jour",exact=True).click()
+        page.wait_for_load_state("domcontentloaded")
+        expect(page.locator("header.bar")).to_be_visible(timeout=30000)
+        # New document, actual updated worker, preserved event.
+        for _ in range(100):
+            if page.evaluate("window.__oldJournyDocument!==true"):break
+            page.wait_for_timeout(100)
+        assert page.evaluate("window.__oldJournyDocument!==true")
+        assert page.evaluate("""()=>JSON.parse(localStorage.getItem('journy-beta-v091')).events.find(e=>e.id==='b').reminderLeads.includes(180)""")
+        print("PASS",ENGINE,"automatic update popup, defer, apply, actual reload and preserved event",flush=True)
+    finally:sw.write_text(original)
+    ctx.close();browser.close()

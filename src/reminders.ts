@@ -1,7 +1,10 @@
 import type { CalendarEvent, Preferences } from './types';
+import {validReminderLeads} from '../shared/sync-validation.ts';
 export type DueReminder={birthday?:boolean;event:CalendarEvent;lead:number;key:string;due:number};
 export const defaultReminders={automatic:true,leadTimes:[60,15],quietEnabled:true,quietStart:'22:00',quietEnd:'07:00',volume:80};
-export const leadOptions=[5,10,15,30,60,120];
+export const leadOptions=[5,10,15,30,60,120,180,1440];
+export const reminderLeads=(event:CalendarEvent,p:Preferences)=>event.reminderLeads&&validReminderLeads(event.reminderLeads)?event.reminderLeads:[...new Set(p.leadTimes||defaultReminders.leadTimes)].filter(x=>leadOptions.includes(x));
+export function leadLabel(n:number){const h=Math.floor(n/60),m=n%60;return h?(h+' h'+(m?' '+m+' min':'')):m+' min'}
 export function quietAt(date:Date,p:Preferences){if(!p.quietEnabled)return false;const m=date.getHours()*60+date.getMinutes();const toMinutes=(s:string)=>{const [h,min]=s.split(':').map(Number);return h*60+min;};const start=toMinutes(p.quietStart),end=toMinutes(p.quietEnd);return start===end?true:start<end?m>=start&&m<end:m>=start||m<end;}
 // Civil time in the tablet's configured timezone. Reject nonexistent spring-forward
 // times; during the autumn overlap the earlier occurrence is selected by Date.
@@ -14,11 +17,9 @@ export function appointmentTime(date:string,time:string):number|null{
 export function dueReminders(events:CalendarEvent[],p:Preferences,now:Date):DueReminder[]{
  if(!p.automatic)return [];
  const out:DueReminder[]=[];
- const leads=[...new Set((p.leadTimes||defaultReminders.leadTimes))].filter(x=>leadOptions.includes(x));
- if(!leads.length)return out;
- const nowMs=now.getTime(),today=localDate(now),lastDate=localDate(new Date(nowMs+Math.max(...leads)*60000));
- for(const event of events){if(!event.reminder||event.date<today||event.date>lastDate)continue;const at=appointmentTime(event.date,event.time);if(at===null||at<=nowMs)continue;
- for(const lead of leads){const due=at-lead*60000;const age=nowMs-due;if(age>=0&&age<5*60000)out.push({event,lead,due,key:JSON.stringify([event.id,event.date,event.time,lead])});}
+ const nowMs=now.getTime(),today=localDate(now);
+ for(const event of events){if(!event.reminder||event.date<today)continue;const at=appointmentTime(event.date,event.time);if(at===null||at<=nowMs)continue;
+ for(const lead of reminderLeads(event,p)){const due=at-lead*60000;const age=nowMs-due;if(age>=0&&age<5*60000)out.push({event,lead,due,key:JSON.stringify([event.id,event.date,event.time,lead])});}
  }
  return out.sort((a,b)=>a.due-b.due||a.event.id.localeCompare(b.event.id));
 }

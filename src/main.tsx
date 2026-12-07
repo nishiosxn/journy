@@ -5,13 +5,15 @@ import { App,PwaNotice } from './view';
 import {CloudRoot} from './cloud-ui';
 import { startJourny } from './controller';
 import { startPwa,setSeniorMode } from './pwa';
+import {armReminderAudio} from './alarm';
 import '@fontsource-variable/manrope';
 import './styles.css';
 // Detect touch input even when WebKit reports pointer/media features differently; desktop keyboard/browser zoom is untouched.
 const touchScreen=window.matchMedia('(pointer: coarse)');const viewport=document.querySelector<HTMLMetaElement>('meta[name=viewport]');const initialViewport=viewport?.content??'';const applyTouchZoom=()=>{const locked=touchScreen.matches||navigator.maxTouchPoints>0||'ontouchstart' in window;document.documentElement.dataset.touchZoom=locked?'off':'on';if(viewport)viewport.content=locked?initialViewport+', maximum-scale=1, user-scalable=no':initialViewport};applyTouchZoom();touchScreen.addEventListener('change',applyTouchZoom);const stopGesture=(e:Event)=>{if(document.documentElement.dataset.touchZoom==='off'&&e.cancelable)e.preventDefault()};document.addEventListener('gesturestart',stopGesture,{passive:false});document.addEventListener('gesturechange',stopGesture,{passive:false});document.addEventListener('touchmove',e=>{if(e.touches.length>1)stopGesture(e)},{passive:false});
 const root=createRoot(document.getElementById('app')!);
 const notices=createRoot(document.getElementById('pwa-notices')!);
-notices.render(<PwaNotice/>);startPwa();
+notices.render(<PwaNotice/>);startPwa();armReminderAudio();
+const lockedHome=(target:EventTarget|null)=>target instanceof Element&&!!target.closest('.shell.senior.page-today,.shell.senior.wall-mode');document.addEventListener('touchmove',e=>{if(lockedHome(e.target)&&e.cancelable)e.preventDefault()},{passive:false});
 let revision=0,dialogOpen=false,previousFocus:HTMLElement|null=null,previousLabel:string|null=null;
 const focusable='button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex="0"]';
 function controls(){return Array.from(document.querySelectorAll<HTMLElement>('.overlay [role=dialog] '+focusable.split(',').join(', .overlay [role=dialog] '))).filter(e=>e.getClientRects().length>0&&getComputedStyle(e).visibility==='visible');}

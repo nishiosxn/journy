@@ -1,5 +1,6 @@
 import type { JournyData } from './types';
 import {validBirthday} from './birthdays';
+import {validReminderLeads} from '../shared/sync-validation.ts';
 const KEY='journy-beta-v091';
 const DB='journy-beta-local';
 let dbPromise:Promise<IDBDatabase>|undefined;
@@ -23,8 +24,8 @@ function valid(value:unknown):value is JournyData {
  const date=(v:unknown)=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
  const time=(v:unknown)=>typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
  const text=(v:unknown)=>typeof v==='string';
- return (d.birthdays===undefined||(Array.isArray(d.birthdays)&&d.birthdays.length<=10000&&d.birthdays.every(validBirthday)&&new Set(d.birthdays.map(b=>b.id)).size===d.birthdays.length)) && Array.isArray(d.events)&&d.events.length<=10000&&d.events.every(e=>e&&safeId(e.id)&&text(e.title)&&date(e.date)&&time(e.time)&&['Famille','Santé','Loisirs','Autre'].includes(e.cat)&&text(e.author)&&(e.authorId===undefined||safeId(e.authorId))&&(e.location===undefined||(typeof e.location==='string'&&e.location.length<=160))&&(e.duration===undefined||Number.isFinite(e.duration)))&&new Set(d.events.map(e=>e.id)).size===d.events.length
- &&!!d.prefs&&typeof d.prefs==='object'&&!Array.isArray(d.prefs)&&(d.prefs.seniorName===undefined||(typeof d.prefs.seniorName==='string'&&d.prefs.seniorName.trim().length>0&&d.prefs.seniorName.length<=40))&&['1','1.15','1.3'].includes(d.prefs.scale)&&['light','dark','high'].includes(d.prefs.theme)&& (d.prefs.leadTimes===undefined||(Array.isArray(d.prefs.leadTimes)&&d.prefs.leadTimes.every(x=>[5,10,15,30,60,120].includes(x)))) && (d.prefs.quietStart===undefined||time(d.prefs.quietStart)) && (d.prefs.quietEnd===undefined||time(d.prefs.quietEnd))
+ return (d.birthdays===undefined||(Array.isArray(d.birthdays)&&d.birthdays.length<=10000&&d.birthdays.every(validBirthday)&&new Set(d.birthdays.map(b=>b.id)).size===d.birthdays.length)) && Array.isArray(d.events)&&d.events.length<=10000&&d.events.every(e=>e&&safeId(e.id)&&text(e.title)&&date(e.date)&&time(e.time)&&['Famille','Santé','Loisirs','Autre'].includes(e.cat)&&text(e.author)&&(e.authorId===undefined||safeId(e.authorId))&&(e.location===undefined||(typeof e.location==='string'&&e.location.length<=160))&&(e.duration===undefined||Number.isFinite(e.duration))&&(e.reminderLeads===undefined||validReminderLeads(e.reminderLeads)))&&new Set(d.events.map(e=>e.id)).size===d.events.length
+ &&!!d.prefs&&typeof d.prefs==='object'&&!Array.isArray(d.prefs)&&(d.prefs.seniorName===undefined||(typeof d.prefs.seniorName==='string'&&d.prefs.seniorName.trim().length>0&&d.prefs.seniorName.length<=40))&&['1','1.15','1.3'].includes(d.prefs.scale)&&['light','dark','high'].includes(d.prefs.theme)&& (d.prefs.leadTimes===undefined||(Array.isArray(d.prefs.leadTimes)&&d.prefs.leadTimes.every(x=>[5,10,15,30,60,120,180,1440].includes(x)))) && (d.prefs.quietStart===undefined||time(d.prefs.quietStart)) && (d.prefs.quietEnd===undefined||time(d.prefs.quietEnd))
  &&Array.isArray(d.photos)&&d.photos.every(p=>typeof p==='string'||(p&&text(p.title)&&(p.names===undefined||text(p.names))&&(p.art===undefined||Number.isFinite(p.art))&&(p.src===undefined||typeof p.src==='string')))
  &&Array.isArray(d.members)&&d.members.every(m=>m&&text(m.name)&&text(m.role)&&(m.id===undefined||safeId(m.id)))
  &&(d.messages===undefined||(Array.isArray(d.messages)&&d.messages.every(m=>m&&safeId(m.id)&&text(m.text)&&text(m.author)&&(m.authorId===undefined||safeId(m.authorId))&&date(m.date))));
