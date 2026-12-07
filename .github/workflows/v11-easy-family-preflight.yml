@@ -21,7 +21,7 @@ jobs:
           path: request
       - uses: actions/checkout@v4
         with:
-          ref: 22db9e3b54e17942324a03daf8e737940888f2f8
+          ref: d285ccf3a28c6acca973e962e669e4390c10a619
           persist-credentials: false
           path: candidate
       - uses: actions/setup-node@v4
@@ -31,7 +31,7 @@ jobs:
         working-directory: candidate
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 22db9e3b54e17942324a03daf8e737940888f2f8
+          test "$(git rev-parse HEAD)" = d285ccf3a28c6acca973e962e669e4390c10a619
           test ! -f .env.local
           test ! -f .env
           npm ci --no-audit --no-fund
