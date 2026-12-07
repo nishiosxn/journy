@@ -628,3 +628,20 @@ h1,.brand{font-family:inherit;letter-spacing:-.035em;font-weight:750}
 .access-card .account-step:first-child{border-right:1px solid var(--line);padding-right:20px}
 .access-card .gate-advanced{font-size:13px;color:var(--accent);background:transparent}
 @media(max-width:650px){.access-card .account-workspace{grid-template-columns:1fr}.access-card .account-step:first-child{padding:0 0 14px;border:0;border-bottom:1px solid var(--line)}}
+
+/* Accessible senior cards: grow the appointment when space is available. */
+.senior .rc32-today .day-pages{--day-min-row:clamp(44px,7vh,65px)}
+.senior .rc32-today .day-row-size{height:var(--day-min-row)}
+.senior .rc32-today .day-pages .event,.senior .rc32-today .day-pages .birthday-card{width:100%;padding:clamp(3px,1vh,12px) clamp(6px,1.3vw,20px)}
+.senior .rc32-today .day-pages .event .time{font-size:min(44px,calc(var(--day-row)*.43),max(17px,4.2vw));line-height:1.04;font-weight:800;white-space:nowrap}
+.senior .rc32-today .day-pages .event .ename,.senior .rc32-today .day-pages .birthday-card strong{font-size:min(31px,calc(var(--day-row)*.34),max(13px,3vw));font-weight:750;line-height:1.12}
+.senior .rc32-today .day-pages .event .sub{font-size:min(17px,calc(var(--day-row)*.22),max(10px,1.8vw))}
+.senior .rc32-today .rotating-note{flex:0 0 auto;min-height:0;max-height:30%;overflow:hidden}
+.senior .rc32-today .rotating-note .note-body p{font-size:clamp(15px,min(3vw,4vh),32px);line-height:1.18;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.senior .wizard-step-2 .time-picker{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:12px;min-width:0;width:100%;grid-column:1/2}
+.senior .time-picker select{width:100%;min-width:0;font:inherit;font-size:clamp(24px,4vw,48px);min-height:64px;text-align:center;padding:8px}
+.senior .time-picker>span{font-size:32px;align-self:end;padding-bottom:12px}
+@media(max-width:650px){.senior .wizard-step-2 .time-picker{grid-column:1/-1}.senior .time-picker select{min-height:54px}.senior .rc32-today .rotating-note .note-body p{font-size:clamp(15px,4.8vw,23px)}}
+@media(max-height:500px) and (orientation:landscape){.senior .rc32-today .rotating-note .note-body p{font-size:clamp(14px,3.8vh,19px);-webkit-line-clamp:1}.senior .time-picker select{min-height:44px;font-size:24px}}
+html[data-touch-zoom="off"]{touch-action:pan-x pan-y}
+html[data-touch-zoom="off"] body{touch-action:pan-x pan-y}

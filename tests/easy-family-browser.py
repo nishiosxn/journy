@@ -79,7 +79,7 @@ def run(browser,engine):
         code="00123456"
         d=auth(pc,user,password,True)
         button(d,"Créer un espace familial").click()
-        d.get_by_label("Nom de la famille",exact=True).fill("Famille fictive")
+        d.get_by_label("Nom de la famille",exact=True).fill("Famille de Senior fictif")
         d.get_by_label("Code de famille à choisir",exact=True).fill(code)
         button(d,"Créer la famille").click()
         open_space(pc,d)
@@ -119,7 +119,7 @@ def run(browser,engine):
         button(s,"Rejoindre une famille").click()
         s.get_by_label("Code de famille",exact=True).fill(code)
         button(s,"Rejoindre").click()
-        expect(s.get_by_text("En attente d’acceptation : Famille fictive",exact=True)).to_be_visible(timeout=30000)
+        expect(s.get_by_text("En attente d’acceptation : Famille de Senior fictif",exact=True)).to_be_visible(timeout=30000)
         d=account(pc)
         d.get_by_role("combobox",name="Accès à donner à senior_fixture_"+suffix,exact=True).select_option("senior")
         button(d,"Accepter").click()
@@ -129,7 +129,10 @@ def run(browser,engine):
         open_space(senior,s)
         expect(button(senior,"Famille")).to_have_count(0)
         expect(button(senior,"＋ Ajouter")).to_have_count(0)
+        expect(senior.locator(".daily-heading h1")).to_have_text(re.compile(r"^(Bonjour|Bonsoir), Senior fictif$"))
         expect(senior.locator(".album-picture img").first).to_be_visible(timeout=30000)
+        assert phone.evaluate("document.documentElement.dataset.touchZoom")== "off"
+        assert pc.evaluate("document.documentElement.dataset.touchZoom")== "on"
         senior.screenshot(path=str(PROOF/(engine+"-simple-senior.png")))
         upload(pc,"Souvenir nouveau",[10,70,200])
         expect(senior.locator('.album-picture img[alt="Souvenir nouveau"]')).to_be_visible(timeout=30000)
@@ -137,6 +140,8 @@ def run(browser,engine):
         senior.reload(wait_until="domcontentloaded")
         ready(senior)
         expect(button(senior,"Famille")).to_have_count(0)
+        expect(senior.locator(".daily-heading h1")).to_have_text(re.compile(r"^(Bonjour|Bonsoir), Senior fictif$"))
+        print(engine,"PASS named family determines senior greeting across independent sessions; touch zoom disabled only on touch",flush=True)
         print(engine,"PASS reusable numeric code, independent account, approval, senior-only interface and persisted access",flush=True)
         # The same owner switches between two private spaces without signing out.
         def close_space(page):
@@ -179,7 +184,7 @@ def run(browser,engine):
         expect(pc.locator(".family-tabs button").nth(1)).to_have_text("Carnet (1)")
         absent_photo(pc,"Photo fictive PC")
         d=close_space(pc)
-        select_space(pc,d,"Famille fictive")
+        select_space(pc,d,"Famille de Senior fictif")
         visible_photo(pc,"Photo fictive PC")
         visible_photo(pc,"Photo fictive téléphone")
         expect(pc.locator(".family-tabs button").nth(1)).to_have_text("Carnet (3)")

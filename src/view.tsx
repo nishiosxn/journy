@@ -24,7 +24,7 @@ function styleProps(el:HTMLElement|SVGElement):React.CSSProperties {const result
 export function handleCommand(command:string,event:UiEvent,dispatch:Dispatch):void {
   if(command.startsWith('event.stopPropagation();')){event.stopPropagation();command=command.slice('event.stopPropagation();'.length);}
   const target=event.currentTarget as HTMLInputElement;
-  const assignment=/^draft\.(cat|date|duration|time|title|location)=(this\.value|Number\(this\.value\))$/.exec(command);
+  const assignment=/^draft\.(cat|date|duration|time|hour|minute|title|location)=(this\.value|Number\(this\.value\))$/.exec(command);
   if(assignment){dispatch('draft.'+assignment[1],[assignment[2].startsWith('Number')?Number(target.value):target.value],event);return;}
   const call=/^([A-Za-z]+)\((.*)\)$/.exec(command);if(!call||!actionNames.has(call[1]))return;
   const args:unknown[]=[];let remaining=call[2].trim();
@@ -63,7 +63,7 @@ function SoundIcon({active=false}:{active?:boolean}){return <svg viewBox="0 0 24
 function CakeIcon(){return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M4 13h16v8H4zM4 16q2 3 4 0 2 3 4 0 2 3 4 0 2 3 4 0M8 13V9m4 4V9m4 4V9M8 6V5m4 1V5m4 1V5"/></svg>}
 function DayPages({items,empty,reset,paused}:{items:React.ReactNode[];empty:string;reset:string;paused:boolean}){
  const ref=React.useRef<HTMLDivElement>(null),[capacity,setCapacity]=React.useState(1),[page,setPage]=React.useState(0);
- React.useLayoutEffect(()=>{const el=ref.current;if(!el)return;const measure=()=>{const css=getComputedStyle(el),row=parseFloat(getComputedStyle(el.querySelector(".day-row-size")!).height)||44,gap=parseFloat(css.getPropertyValue("--day-gap"))||5,h=el.clientHeight;let n=Math.max(1,Math.floor((h+gap)/(row+gap)));if(items.length>n){const pager=el.querySelector(".day-pager-size")!;const extra=parseFloat(getComputedStyle(pager).height)||36;n=Math.max(1,Math.floor((h-extra-4+gap)/(row+gap)))}setCapacity(n)};measure();const ro=new ResizeObserver(measure);ro.observe(el);return()=>ro.disconnect()},[items.length,reset]);
+ React.useLayoutEffect(()=>{const el=ref.current;if(!el)return;const measure=()=>{const css=getComputedStyle(el),row=parseFloat(getComputedStyle(el.querySelector(".day-row-size")!).height)||44,gap=parseFloat(css.getPropertyValue("--day-gap"))||5,h=el.clientHeight;let n=Math.max(1,Math.min(items.length||1,Math.floor((h+gap)/(row+gap)))),available=h;if(items.length>n){const pager=el.querySelector(".day-pager-size")!;const extra=parseFloat(getComputedStyle(pager).height)||36;available=Math.max(0,h-extra-4);n=Math.max(1,Math.floor((available+gap)/(row+gap)))}const height=Math.max(1,Math.min(124,Math.floor((available-gap*(n-1))/n)));el.style.setProperty("--day-row",height+"px");setCapacity(n)};measure();const ro=new ResizeObserver(measure);ro.observe(el);return()=>ro.disconnect()},[items.length,reset]);
  const pages=Math.max(1,Math.ceil(items.length/capacity)),current=Math.min(page,pages-1);
  React.useEffect(()=>setPage(0),[reset]);
  React.useEffect(()=>{if(pages<2||paused)return;const timer=window.setInterval(()=>{if(document.visibilityState==="visible")setPage(i=>(i+1)%pages)},15000);return()=>window.clearInterval(timer)},[pages,paused,reset]);

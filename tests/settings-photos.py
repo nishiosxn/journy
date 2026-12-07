@@ -90,6 +90,7 @@ with sync_playwright() as p:
   page.screenshot(path=str(ROOT/"tests"/f"settings-photos-{BROWSER}-{w}-senior.png"))
   click("Famille");click("Photos")
   if page.get_by_role("button",name="Carnet (4)",exact=True).is_visible():click("Carnet (4)")
- print("PASS",BROWSER,"portrait source retained, 16:9 centered crop gallery and senior four viewports",flush=True)
+ print("PASS",BROWSER,"portrait source retained, 16:9 centered crop gallery and senior eight viewports",flush=True)
+ page.set_viewport_size({"width":1024,"height":600});click("Senior");click("＋ Ajouter");page.get_by_label("Nom du rendez-vous").fill("Test sélecteur fictif");click("Continuer");click("Continuer");page.get_by_label("Heure du rendez-vous",exact=True).select_option("11");page.get_by_label("Minutes du rendez-vous",exact=True).select_option("35");click("Continuer");expect(page.locator(".wizard .time")).to_have_text("11h35");print("PASS",BROWSER,"hour and minute selectors produce exact appointment time",flush=True)
  assert not errors,errors
  ctx.close();b.close()
