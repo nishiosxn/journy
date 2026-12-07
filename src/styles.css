@@ -433,7 +433,7 @@ body[data-theme=light] .settings-subpage,body[data-theme=high] .settings-subpage
 @media(max-width:650px){.account-dialog{padding:12px}.account-step{padding:10px}.cloud-indicator{font-size:11px;max-width:95px}.bar .account-button{font-size:12px;padding:8px}.account-member{grid-template-columns:1fr}.photo-sync-tools{gap:4px}}
 
 /* V1.1 Bento: one width per column and distinct surfaces. */
-body,.senior{font-family:"Avenir Next","Trebuchet MS","Segoe UI",Arial,sans-serif}
+body,.senior{font-family:"Manrope Variable","Avenir Next","Trebuchet MS","Segoe UI",Arial,sans-serif}
 h1,.brand{font-family:inherit;letter-spacing:-.035em;font-weight:750}
 .senior .rc32-today{display:grid;grid-template-columns:minmax(0,.84fr) minmax(0,1.36fr);grid-template-rows:minmax(0,1fr);align-items:stretch;gap:clamp(7px,1.4vw,20px);overflow:hidden;min-height:0}
 .senior .rc32-today .bento-left,.senior .rc32-today .daily-main{display:flex;flex-direction:column;align-items:stretch;gap:clamp(6px,1.1vh,14px);padding:0;min-width:0;min-height:0;overflow:hidden}
@@ -452,7 +452,7 @@ h1,.brand{font-family:inherit;letter-spacing:-.035em;font-weight:750}
 .senior .rc32-today .rotating-note{border-radius:18px}
 .senior .rc32-today .rotating-note p{font-family:Georgia,"Palatino Linotype",serif;font-weight:500;font-style:italic}
 .senior .rc32-today .day-list{flex:1 1 0;min-height:0;overflow:auto;gap:7px}
-.senior .rc32-today .bento-list-title{font:750 clamp(14px,1.5vw,22px)/1.2 "Avenir Next","Trebuchet MS","Segoe UI",Arial,sans-serif}
+.senior .rc32-today .bento-list-title{font:750 clamp(14px,1.5vw,22px)/1.2 "Manrope Variable","Avenir Next","Trebuchet MS","Segoe UI",Arial,sans-serif}
 .senior .rc32-today .day-list .events{margin:0;border:0}
 .senior .rc32-today .day-list .event{background:var(--bg);border:1px solid var(--line);border-radius:12px}
 .senior .rc32-today .day-list .event.next{background:var(--soft);border-color:var(--accent)}

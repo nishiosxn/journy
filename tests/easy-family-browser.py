@@ -37,6 +37,7 @@ def auth(page,user,password,create=False):
     assert d.get_by_label("Code privé d’invitation",exact=True).count()==0
     button(d,"Créer un compte" if create else "Se connecter").click()
     d.get_by_role("heading",name="2. Mon espace familial",exact=True).wait_for(timeout=30000)
+    expect(d.get_by_text(user,exact=True)).to_be_visible(timeout=30000)
     return d
 def open_space(page,d):
     button(d,"Ouvrir l’espace").click(timeout=30000)

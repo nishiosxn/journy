@@ -5,6 +5,7 @@ import { App,PwaNotice } from './view';
 import {CloudRoot} from './cloud-ui';
 import { startJourny } from './controller';
 import { startPwa,setSeniorMode } from './pwa';
+import '@fontsource-variable/manrope';
 import './styles.css';
 const root=createRoot(document.getElementById('app')!);
 const notices=createRoot(document.getElementById('pwa-notices')!);

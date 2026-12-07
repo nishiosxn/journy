@@ -35,6 +35,8 @@ async function user(role,code=codes.shift()){
   const signin=await c.mutation(api.auth.signInWithUsernamePassword,credentials);
   assert.equal(signin.status,"complete","Fictional login failed");
   const token=signin.tokens.accessToken;c.setAuth(token);
+  assert.equal((await c.query(api.family.myAccount,{})).username,credentials.username);
+  assert.ok(signin.tokens.refreshTokenExpiresAt-Date.now()>14*24*60*60*1000,"Session must remain renewable after two weeks");
   return {c,token,refreshToken:signin.tokens.refreshToken,subject:signin.tokens.userId};
 }
 const owner=await user("owner"),editor=await user("editor"),reader=await user("reader");

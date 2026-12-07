@@ -18,6 +18,8 @@ with sync_playwright() as p:
  page.clock.set_fixed_time(datetime(2026,12,3,7,0,tzinfo=timezone.utc))
  errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
  page.goto(URL,wait_until="domcontentloaded");page.locator("header.bar").wait_for()
+ page.evaluate("document.fonts.ready")
+ assert page.evaluate("Array.from(document.fonts).some(f=>f.family.includes('Manrope')&&f.status==='loaded')")
  def click(n):
   reminder=page.get_by_role('dialog',name='Rappel de rendez-vous')
   if reminder.is_visible():reminder.get_by_role('button',name='J’ai bien compris').click()
