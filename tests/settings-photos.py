@@ -61,7 +61,7 @@ with sync_playwright() as p:
  click("Photos");page.locator("input[name=caption]").fill("Portrait fictif")
  page.locator("input[name=photo]").set_input_files({"name":"portrait.png","mimeType":"image/png","buffer":portrait()})
  click("Ajouter au carnet");page.get_by_text("Souvenir ajouté.",exact=True).wait_for()
- for w,h in [(1280,800),(1024,600),(390,844),(844,390)]:
+ for w,h in [(1280,800),(1024,600),(390,844),(844,390),(1280,540),(1440,500),(1920,650),(800,450)]:
   page.set_viewport_size({"width":w,"height":h})
   if page.get_by_role("button",name="Carnet (4)",exact=True).is_visible():click("Carnet (4)")
   img=page.locator('.family-gallery img[alt="Portrait fictif"]');img.wait_for()
@@ -76,9 +76,13 @@ with sync_playwright() as p:
    for col in [".bento-left",".daily-main"]:
     widths=page.locator(".rc32-today "+col+" > *:visible").evaluate_all("els=>els.map(e=>e.getBoundingClientRect().width)")
     assert max(widths)-min(widths)<3,widths
-   if h>500:
-    widths=page.locator(".rotating-album,.album-picture img").evaluate_all("els=>els.map(e=>e.getBoundingClientRect().width)")
-    assert len(widths)==2 and max(widths)-min(widths)<3,widths
+  # Full width if the available album height allows; otherwise retain 16:9 inside its card.
+  geometry=page.locator(".rotating-album").evaluate("""e=>{const b=e.querySelector('.album-picture').getBoundingClientRect(),i=e.querySelector('img').getBoundingClientRect();return {b:b.toJSON(),i:i.toJSON(),ok:Math.abs(i.width-Math.min(b.width,b.height*16/9))<3&&i.left>=b.left-1&&i.right<=b.right+1&&i.top>=b.top-1&&i.bottom<=b.bottom+1}}""")
+  assert geometry["ok"],(w,h,geometry)
+  fits=page.locator(".rc32-today,.rc32-today .bento-left,.rc32-today .daily-main,.rc32-today .day-list,.rc32-today .day-pages,.rc32-today .day-pages .events").evaluate_all("""els=>els.map(e=>({name:e.className,w:e.clientWidth,h:e.clientHeight,sw:e.scrollWidth,sh:e.scrollHeight,overflow:getComputedStyle(e).overflowY,ok:e.scrollHeight<=e.clientHeight+2&&e.scrollWidth<=e.clientWidth+2&&!['auto','scroll'].includes(getComputedStyle(e).overflowY)}))""")
+  assert all(f["ok"] for f in fits),(w,h,fits)
+  inside=page.locator(".rc32-today .bento-left,.rc32-today .daily-main").evaluate_all("""els=>els.every(e=>{const b=e.getBoundingClientRect();return Array.from(e.children).filter(c=>c.getClientRects().length).every(c=>{const r=c.getBoundingClientRect();return r.top>=b.top-1&&r.bottom<=b.bottom+1&&r.left>=b.left-1&&r.right<=b.right+1})})""")
+  assert inside,(w,h,"card outside column")
   page.screenshot(path=str(ROOT/"tests"/f"settings-photos-{BROWSER}-{w}-senior.png"))
   click("Famille");click("Photos")
   if page.get_by_role("button",name="Carnet (4)",exact=True).is_visible():click("Carnet (4)")
