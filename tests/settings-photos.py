@@ -69,7 +69,8 @@ with sync_playwright() as p:
   page.screenshot(path=str(ROOT/"tests"/f"settings-photos-{BROWSER}-{w}-gallery.png"))
   click("Senior");album=page.locator('.album-picture img[alt="Portrait fictif"]');album.wait_for();ratio(album)
   assert page.evaluate("document.documentElement.scrollHeight<=innerHeight+1")
-  assert page.locator(".bento-clock").evaluate("""e=>{const c=e.querySelector(".clock"),r=document.createRange();r.selectNodeContents(c);const t=r.getBoundingClientRect(),b=e.getBoundingClientRect();return t.left>=b.left-1&&t.right<=b.right+1&&t.top>=b.top-1&&t.bottom<=b.bottom+1}""")
+  geometry=page.locator(".bento-clock").evaluate("""e=>{const c=e.querySelector(".clock"),r=document.createRange();r.selectNodeContents(c);const t=r.getBoundingClientRect(),b=e.getBoundingClientRect();return {text:t.toJSON(),card:b.toJSON(),font:getComputedStyle(c).fontSize,ok:t.left>=b.left-1&&t.right<=b.right+1&&t.top>=b.top-1&&t.bottom<=b.bottom+1}}""")
+  assert geometry["ok"],(w,h,geometry)
   assert page.locator("header.bar .actions button").evaluate_all("els=>els.every(e=>getComputedStyle(e).whiteSpace==='nowrap'&&e.scrollWidth<=e.clientWidth+1)")
   if w>650:
    for col in [".bento-left",".daily-main"]:

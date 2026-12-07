@@ -480,7 +480,7 @@ h1,.brand{font-family:inherit;letter-spacing:-.035em;font-weight:750}
 
 /* Full-width 16:9 photos on normal desktop and tablet. Compact screens retain a contained image. */
 @media(min-width:651px) and (min-height:501px){
- .senior .rc32-today .bento-left .bento-clock{flex:1 1 auto;min-height:0}
+ /* Clock height follows its content; never shrink text into the album. */ .senior .rc32-today .bento-left .bento-clock{flex:0 0 auto;min-height:0}
  .senior .rc32-today .bento-left .rotating-album{flex:0 0 auto;aspect-ratio:16/9;min-height:0;border:0}
  .senior .rc32-today .bento-left .album-picture img,.senior .rc32-today .bento-left .album-picture svg{width:100%;height:100%;border-radius:18px}
 }
@@ -514,3 +514,6 @@ h1,.brand{font-family:inherit;letter-spacing:-.035em;font-weight:750}
 .account-recovery{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:10px}
 .account-recovery summary{cursor:pointer;color:var(--accent)}
 @media(max-width:650px){.shell>.bar>.actions button{padding:6px 9px;font-size:12px}.family .settings-subpage .weather-search{grid-template-columns:minmax(0,1fr)}.senior .rc32-today .bento-clock .clock{font-size:min(25cqi,7vh,60px)}.senior .rc32-today .bento-clock .date{font-size:min(7cqi,2.3vh,18px)}}
+
+.senior .rc32-today .bento-left .bento-clock{flex:0 0 auto;align-self:stretch;min-height:min-content;justify-content:flex-start}
+.senior .rc32-today .bento-left .bento-clock .clock{align-self:stretch;line-height:1.25;font-size:min(23cqi,9vh,112px)}
