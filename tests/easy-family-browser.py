@@ -2,6 +2,7 @@ from playwright.sync_api import sync_playwright,expect
 from pathlib import Path
 from uuid import uuid4
 import sys,struct,zlib,re
+from urllib.parse import urlparse,parse_qs
 URL="http://127.0.0.1:4173/"
 PROOF=Path("browser-proof")
 PROOF.mkdir(exist_ok=True)
@@ -68,15 +69,34 @@ def visible_photo(page,title):
     assert img.evaluate("e=>e.naturalWidth>0&&e.naturalHeight>0")
     return img
 def run(browser,engine):
-    c1=browser.new_context(viewport={"width":1280,"height":800})
-    c2=browser.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True)
-    c3=browser.new_context(viewport={"width":1024,"height":600})
+    # Mock provider requests directly in the page, as in rc331_weather.py.
+    # The separate browser-sync.py suite still tests the real service worker and offline PWA.
+    c1=browser.new_context(viewport={"width":1280,"height":800},service_workers="block")
+    c2=browser.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True,service_workers="block")
+    c3=browser.new_context(viewport={"width":1024,"height":600},service_workers="block")
     try:
-        # Deterministic provider fixtures, no personal coordinates or external network needed.
-        for ctx in (c1,c2,c3):
-            ctx.route("https://geocoding-api.open-meteo.com/**",lambda r:r.fulfill(json={"results":[{"name":"Ville fictive","admin1":"Région fictive","country":"France","latitude":43,"longitude":2}]},headers={"access-control-allow-origin":"*"}))
-            ctx.route("https://api.open-meteo.com/**",lambda r:r.fulfill(json={"current":{"temperature_2m":18.4,"weather_code":2,"is_day":1}},headers={"access-control-allow-origin":"*"}))
-        pc,phone,senior=load(c1),load(c2),load(c3)
+        # The real UI calls fetch; only the external provider response is substituted.
+        requests=[]
+        def fixture(route,device):
+            req=route.request;u=urlparse(req.url)
+            requests.append((device,req.method,u.hostname,u.path,parse_qs(u.query)))
+            print(engine,"WEATHER_REQUEST",device,req.method,u.hostname,u.path,flush=True)
+            headers={"access-control-allow-origin":"*","access-control-allow-methods":"GET, OPTIONS","access-control-allow-headers":req.headers.get("access-control-request-headers","*"),"cache-control":"no-store"}
+            if req.method=="OPTIONS":
+                route.fulfill(status=204,headers=headers)
+                return
+            assert req.method=="GET",req.method
+            assert u.hostname in ("api.open-meteo.com","geocoding-api.open-meteo.com")
+            payload={"results":[{"name":"Ville fictive","admin1":"Région fictive","country":"France","latitude":43,"longitude":2}]} if u.hostname=="geocoding-api.open-meteo.com" else {"current":{"temperature_2m":18.4,"weather_code":2,"is_day":1}}
+            route.fulfill(status=200,content_type="application/json; charset=utf-8",json=payload,headers=headers)
+        def weather_page(ctx,device):
+            page=load(ctx)
+            page.route("https://geocoding-api.open-meteo.com/**",lambda r:fixture(r,device))
+            page.route("https://api.open-meteo.com/**",lambda r:fixture(r,device))
+            page.on("requestfailed",lambda req:print(engine,"WEATHER_REQUEST_FAILED",device,req.url,req.failure,flush=True) if "open-meteo.com" in req.url else None)
+            page.on("console",lambda msg:print(engine,"WEATHER_CONSOLE",device,msg.text,flush=True) if msg.type=="error" and ("fetch" in msg.text.lower() or "cors" in msg.text.lower() or "open-meteo" in msg.text.lower()) else None)
+            return page
+        pc,phone,senior=weather_page(c1,"pc"),weather_page(c2,"phone"),weather_page(c3,"senior")
         suffix=uuid4().hex[:8]
         user="owner_fixture_"+suffix
         password="Fictional-pass-"+suffix
@@ -93,11 +113,18 @@ def run(browser,engine):
         expect(phone.locator(".weather-condition")).to_have_text("Ville non configurée")
         button(pc,"Famille").click();button(pc,"Paramètres").click();pc.locator("[data-setting=configuration]").click()
         pc.get_by_label("Rechercher une ville").fill("Ville fictive");button(pc,"Rechercher").click()
-        button(pc,"Ville fictive, Région fictive, France").click(timeout=15000)
+        try:
+            button(pc,"Ville fictive, Région fictive, France").click(timeout=20000)
+        except Exception:
+            print(engine,"WEATHER_SEARCH_DIAGNOSTIC",pc.locator(".settings-subpage:visible").inner_text(),requests,flush=True)
+            pc.screenshot(path=str(PROOF/(engine+"-weather-search-failure.png")),full_page=True)
+            raise
+        assert any(d=="pc" and m=="GET" and host=="geocoding-api.open-meteo.com" and path=="/v1/search" and q.get("name")==["Ville fictive"] for d,m,host,path,q in requests),requests
         expect(pc.locator(".saved-weather-place")).to_have_text("Ville fictive, Région fictive, France")
         ready(pc)
         expect(phone.locator(".weather-city")).to_have_text("Ville fictive",timeout=30000)
         expect(phone.locator(".weather-temperature")).to_have_text("18 °C",timeout=30000)
+        assert any(d=="phone" and m=="GET" and host=="api.open-meteo.com" and path=="/v1/forecast" and q.get("latitude")==["43"] and q.get("longitude")==["2"] for d,m,host,path,q in requests),requests
         phone.reload(wait_until="domcontentloaded");ready(phone)
         expect(phone.locator(".weather-temperature")).to_have_text("18 °C",timeout=30000)
         print(engine,"PASS first shared weather city persists, propagates live and reloads with fixture weather",flush=True)
@@ -149,6 +176,7 @@ def run(browser,engine):
         expect(senior.locator(".album-picture img").first).to_be_visible(timeout=30000)
         expect(senior.locator(".weather-city")).to_have_text("Ville fictive",timeout=30000)
         expect(senior.locator(".weather-temperature")).to_have_text("18 °C",timeout=30000)
+        assert any(d=="senior" and m=="GET" and host=="api.open-meteo.com" and path=="/v1/forecast" for d,m,host,path,q in requests),requests
         touch_info=lambda p:p.evaluate("()=>({locked:document.documentElement.dataset.touchZoom,points:navigator.maxTouchPoints,coarse:matchMedia('(pointer: coarse)').matches,touch:'ontouchstart' in window,viewport:document.querySelector('meta[name=viewport]').content})")
         mobile=touch_info(phone);desktop=touch_info(pc)
         assert mobile["locked"]=="off" and "user-scalable=no" in mobile["viewport"],mobile
