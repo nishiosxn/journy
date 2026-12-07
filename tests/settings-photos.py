@@ -69,6 +69,10 @@ with sync_playwright() as p:
   page.screenshot(path=str(ROOT/"tests"/f"settings-photos-{BROWSER}-{w}-gallery.png"))
   click("Senior");album=page.locator('.album-picture img[alt="Portrait fictif"]');album.wait_for();ratio(album)
   assert page.evaluate("document.documentElement.scrollHeight<=innerHeight+1")
+  nav=page.locator(".senior-bottom-nav");expect(nav).to_have_count(1)
+  assert nav.get_by_role("button").all_text_contents()==["Aujourd’hui","Ma semaine","＋ Ajouter"]
+  navfit=nav.evaluate("""e=>{const b=e.getBoundingClientRect(),a=Array.from(e.children).map(c=>c.getBoundingClientRect()),main=document.querySelector(".rc32-today").getBoundingClientRect(),shell=document.querySelector(".shell.senior").getBoundingClientRect();return a.length===3&&a.every(r=>Math.abs(r.top-a[0].top)<1&&Math.abs(r.bottom-a[0].bottom)<1&&r.width>0)&&a[0].right<=a[1].left&&a[1].right<=a[2].left&&b.top>=main.bottom-1&&b.bottom<=shell.bottom+1}""")
+  assert navfit,(w,h,"bottom navigation must be one row below dashboard")
   geometry=page.locator(".bento-clock").evaluate("""e=>{const c=e.querySelector(".clock"),r=document.createRange();r.selectNodeContents(c);const t=r.getBoundingClientRect(),b=e.getBoundingClientRect();return {text:t.toJSON(),card:b.toJSON(),font:getComputedStyle(c).fontSize,ok:t.left>=b.left-1&&t.right<=b.right+1&&t.top>=b.top-1&&t.bottom<=b.bottom+1}}""")
   assert geometry["ok"],(w,h,geometry)
   assert page.locator("header.bar .actions button").evaluate_all("els=>els.every(e=>getComputedStyle(e).whiteSpace==='nowrap'&&e.scrollWidth<=e.clientWidth+1)")
