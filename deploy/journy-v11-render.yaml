@@ -7,7 +7,7 @@ services:
     branch: work/v1.1-easy-family
     autoDeployTrigger: 'off'
     buildCommand: >-
-      test "$(git rev-parse HEAD)" = 6ed07da9af0b1ac221d0971f86e484edb6495afd &&
+      test "$(git rev-parse HEAD)" = a93e45f68b4f9cb1d0e1c0b0263ff40ae2a00078 &&
       npm ci --no-audit --no-fund &&
       npm run build:rc1
     staticPublishPath: ./dist
@@ -23,7 +23,7 @@ services:
       - key: JOURNY_STATIC_HOST
         value: render-free
       - key: JOURNY_RC_SHA
-        value: 6ed07da9af0b1ac221d0971f86e484edb6495afd
+        value: a93e45f68b4f9cb1d0e1c0b0263ff40ae2a00078
       - key: JOURNY_NO_PAYMENT_METHOD
         sync: false
       - key: JOURNY_APP_ORIGIN
