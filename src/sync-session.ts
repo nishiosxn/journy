@@ -6,12 +6,12 @@ export const OFFLINE_GRACE_MS=15*60*1000;
 export interface JournalDisk{read():Promise<Journal|undefined>;write(j:Journal):Promise<void>}
 export type Status={state:"offline"|"syncing"|"ready"|"error"|"closed";pending:number;conflicts:number;error?:string}
 export class SyncSession{
- private j:Journal=emptyJournal();private baseline:LocalRecord[]=[];private device:JournyData["prefs"];private chain=Promise.resolve();private running=false;private rerun=false;private closed=false;private opened=false;private baselinePhotos:Record<string,string>={};private staged=0;private stageGeneration=0;private verifiedAt=-Infinity;
+ private j:Journal=emptyJournal();private baseline:LocalRecord[]=[];private observed=new Map<string,string|null>();private device:JournyData["prefs"];private chain=Promise.resolve();private running=false;private rerun=false;private closed=false;private opened=false;private baselinePhotos:Record<string,string>={};private staged=0;private stageGeneration=0;private verifiedAt=-Infinity;
  constructor(private transport:Transport,private disk:JournalDisk,device:JournyData["prefs"],private onData:(d:JournyData)=>void,private onStatus:(s:Status)=>void,private online:()=>boolean=()=>navigator.onLine,private canWrite=true,private clock:()=>number=()=>Math.max(Date.now(),performance.timeOrigin+performance.now()),private familyName?:string){this.device=structuredClone(device);}
  private status(state:Status["state"],error?:string){this.onStatus({state,pending:this.j.pending.length,conflicts:this.j.conflicts.length,...(error?{error}:{})})}
  private serial<T>(fn:()=>Promise<T>):Promise<T>{const run=this.chain.then(fn);this.chain=run.then(()=>{},()=>{});return run}
  private async persist(next:Journal){this.assertOpen();const keep=new Set<string>();for(const r of [...next.records,...next.pending,...next.conflicts.flatMap(c=>[c.local,c.remote]),...(next.migration?.records??[])])if(r.kind==='photo'&&r.payload!==null&&JSON.parse(r.payload).hasImage)keep.add(r.key);next={...next,photoSources:Object.fromEntries(Object.entries(next.photoSources??{}).filter(([k])=>keep.has(k)))};await this.disk.write(structuredClone(next));this.j=next}
- private publish(){if(this.closed||!this.opened||this.staged)return;const d=project(this.j,this.device,this.j.photoSources??{},this.familyName);const f=flatten(d);this.baseline=f.records;this.baselinePhotos=f.photos;this.onData(d)}
+ private publish(){if(this.closed||!this.opened||this.staged)return;const d=project(this.j,this.device,this.j.photoSources??{},this.familyName);const f=flatten(d);this.baseline=f.records;this.observed=visible(this.j);this.baselinePhotos=f.photos;this.onData(d)}
  private expired(){return this.clock()-this.verifiedAt>=OFFLINE_GRACE_MS}
  checkExpiry(){if(this.closed||!this.opened)return false;if(this.expired()){this.status("error","OFFLINE_LEASE_EXPIRED");return false}return true}
  private assertOpen(){if(this.closed)throw Error("SESSION_CLOSED")}
@@ -24,13 +24,16 @@ export class SyncSession{
  // Image bytes are immutable per photo ID; replacement creates a new ID and tombstones the previous one.
  for(let i=0;i<copy.photos.length;i++){const p=copy.photos[i];if(!p.id||(before.has("photo:"+p.id)&&(this.baselinePhotos[p.id]??undefined)!==p.src)){const id=crypto.randomUUID();p.id=id;data.photos[i].id=id;}}
  let next:ReturnType<typeof flatten>;try{next=flatten(copy)}catch{this.status("error","Données invalides");return false}
- const edits=diffRecords(this.baseline,next.records),generation=this.stageGeneration;
+ const edits=diffRecords(this.baseline,next.records),generation=this.stageGeneration,observedBefore=new Map(this.observed);
+ // The projected UI contains defaults that may never have existed on the server.
+ // Compare changed records against their actual observed journal value, not that display default.
+ for(const e of edits)this.observed.set(e.kind+":"+e.key,e.payload);
  this.baseline=next.records;this.baselinePhotos=next.photos;this.staged++;
  let ok=false;
  try{await this.serial(async()=>{
   this.assertOpen();if(generation!==this.stageGeneration)throw Error("STAGE_INVALIDATED");
   let j=this.j;
-  for(const e of edits){const key=e.kind+":"+e.key,old=before.get(key)??null,current=visible(j).get(key)??null;if(current===e.payload)continue;
+  for(const e of edits){const key=e.kind+":"+e.key,old=observedBefore.get(key)??null,current=visible(j).get(key)??null;if(current===e.payload)continue;
    if(current!==old){const remote=j.records.find(r=>r.kind===e.kind&&r.key===e.key);if(!remote)throw Error("LOCAL_STAGE_CONFLICT");j={...j,conflicts:[...j.conflicts,{local:{...e,base:remote.revision},remote}]};continue}
    j=queueEdit(j,e);
   }

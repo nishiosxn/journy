@@ -72,6 +72,10 @@ def run(browser,engine):
     c2=browser.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True)
     c3=browser.new_context(viewport={"width":1024,"height":600})
     try:
+        # Deterministic provider fixtures, no personal coordinates or external network needed.
+        for ctx in (c1,c2,c3):
+            ctx.route("https://geocoding-api.open-meteo.com/**",lambda r:r.fulfill(json={"results":[{"name":"Ville fictive","admin1":"Région fictive","country":"France","latitude":43,"longitude":2}]},headers={"access-control-allow-origin":"*"}))
+            ctx.route("https://api.open-meteo.com/**",lambda r:r.fulfill(json={"current":{"temperature_2m":18.4,"weather_code":2,"is_day":1}},headers={"access-control-allow-origin":"*"}))
         pc,phone,senior=load(c1),load(c2),load(c3)
         suffix=uuid4().hex[:8]
         user="owner_fixture_"+suffix
@@ -85,6 +89,18 @@ def run(browser,engine):
         open_space(pc,d)
         d=auth(phone,user,password)
         open_space(phone,d)
+        # Start with no shared city, choose it on PC, observe the other already-open session.
+        expect(phone.locator(".weather-condition")).to_have_text("Ville non configurée")
+        button(pc,"Famille").click();button(pc,"Paramètres").click();pc.locator("[data-setting=configuration]").click()
+        pc.get_by_label("Rechercher une ville").fill("Ville fictive");button(pc,"Rechercher").click()
+        button(pc,"Ville fictive, Région fictive, France").click(timeout=15000)
+        expect(pc.locator(".saved-weather-place")).to_have_text("Ville fictive, Région fictive, France")
+        ready(pc)
+        expect(phone.locator(".weather-city")).to_have_text("Ville fictive",timeout=30000)
+        expect(phone.locator(".weather-temperature")).to_have_text("18 °C",timeout=30000)
+        phone.reload(wait_until="domcontentloaded");ready(phone)
+        expect(phone.locator(".weather-temperature")).to_have_text("18 °C",timeout=30000)
+        print(engine,"PASS first shared weather city persists, propagates live and reloads with fixture weather",flush=True)
         upload(pc,"Photo fictive PC",[65,120,180])
         visible_photo(phone,"Photo fictive PC")
         phone.screenshot(path=str(PROOF/(engine+"-simple-phone-photo.png")))
@@ -131,6 +147,8 @@ def run(browser,engine):
         expect(button(senior,"＋ Ajouter")).to_have_count(0)
         expect(senior.locator(".daily-heading h1")).to_have_text(re.compile(r"^(Bonjour|Bonsoir), Senior fictif$"))
         expect(senior.locator(".album-picture img").first).to_be_visible(timeout=30000)
+        expect(senior.locator(".weather-city")).to_have_text("Ville fictive",timeout=30000)
+        expect(senior.locator(".weather-temperature")).to_have_text("18 °C",timeout=30000)
         touch_info=lambda p:p.evaluate("()=>({locked:document.documentElement.dataset.touchZoom,points:navigator.maxTouchPoints,coarse:matchMedia('(pointer: coarse)').matches,touch:'ontouchstart' in window,viewport:document.querySelector('meta[name=viewport]').content})")
         mobile=touch_info(phone);desktop=touch_info(pc)
         assert mobile["locked"]=="off" and "user-scalable=no" in mobile["viewport"],mobile
