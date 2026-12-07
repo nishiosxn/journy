@@ -42,6 +42,7 @@ with sync_playwright() as p:
    setting(name);assert page.locator(".settings-subpage:visible").count()==1
    assert page.locator(".settings-subpage:visible").get_by_role("heading",name=label,exact=True).count()>0 if name!="version" else page.get_by_test_id("installed-version").is_visible()
    assert page.locator(".settings-subpage:visible").evaluate("e=>e.scrollWidth<=e.clientWidth+2")
+   assert page.locator(".settings-subpage:visible .panel").evaluate_all("els=>els.every(e=>parseFloat(getComputedStyle(e).paddingLeft)>=14&&parseFloat(getComputedStyle(e).paddingRight)>=14)")
    click("Paramètres");expect(page.locator(".settings-subpage:visible")).to_have_count(0)
   print("PASS",BROWSER,w,h,"six categorized settings",flush=True)
  page.set_viewport_size({"width":1280,"height":800})
@@ -68,6 +69,8 @@ with sync_playwright() as p:
   page.screenshot(path=str(ROOT/"tests"/f"settings-photos-{BROWSER}-{w}-gallery.png"))
   click("Senior");album=page.locator('.album-picture img[alt="Portrait fictif"]');album.wait_for();ratio(album)
   assert page.evaluate("document.documentElement.scrollHeight<=innerHeight+1")
+  assert page.locator(".bento-clock").evaluate("""e=>{const c=e.querySelector(".clock"),r=document.createRange();r.selectNodeContents(c);const t=r.getBoundingClientRect(),b=e.getBoundingClientRect();return t.left>=b.left-1&&t.right<=b.right+1&&t.top>=b.top-1&&t.bottom<=b.bottom+1}""")
+  assert page.locator("header.bar .actions button").evaluate_all("els=>els.every(e=>getComputedStyle(e).whiteSpace==='nowrap'&&e.scrollWidth<=e.clientWidth+1)")
   if w>650:
    for col in [".bento-left",".daily-main"]:
     widths=page.locator(".rc32-today "+col+" > *:visible").evaluate_all("els=>els.map(e=>e.getBoundingClientRect().width)")

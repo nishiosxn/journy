@@ -10,7 +10,13 @@ export async function journalKeys(subject?:string):Promise<string[]>{const db=aw
 export async function offlineKeys(){const keys=await journalKeys();const found=await Promise.all(keys.map(async k=>isEnvelope(await readRawJournal(k))?k:null));return found.filter((k):k is string=>k!==null)}
 export async function readJournal(id:string,secret:string):Promise<Journal|undefined>{const raw=await readRawJournal(id);if(raw===undefined)return undefined;if(!isEnvelope(raw))throw Error("VAULT_LEGACY_LOCKED");return (await unseal(id,await derive(secret,raw.salt),raw)).journal}
 export type JournalLease={read:()=>Promise<Journal|undefined>;write:(j:Journal)=>Promise<void>;authorize:(permit:Permit)=>Promise<void>;claimReminder:(key:string)=>Promise<boolean>;releaseReminder:(key:string)=>Promise<void>;offline:(clock?:number)=>Promise<{journal:Journal;permit:Permit}>;close:(purge?:boolean)=>Promise<void>};
-export async function acquireJournal(id:string,secret?:string,onlineAuthorized=false,remember=false):Promise<JournalLease>{
+// Preserve inaccessible ciphertext separately before replacing the local cache. No cloud writes.
+async function archiveLockedJournal(id:string,raw:Envelope,key?:CryptoKey){
+ const db=await new Promise<IDBDatabase>((ok,fail)=>{const r=indexedDB.open("journy-v11-recovery",1);r.onupgradeneeded=()=>r.result.createObjectStore("archives");r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);r.onblocked=()=>fail(Error("Stockage bloqué"))});
+ try{await new Promise<void>((ok,fail)=>{const t=db.transaction("archives","readwrite");t.objectStore("archives").add({id,raw,key,createdAt:Date.now()},crypto.randomUUID());t.oncomplete=()=>ok();t.onerror=()=>fail(t.error);t.onabort=()=>fail(t.error)})}finally{db.close()}
+}
+export async function acquireJournal(id:string,secret?:string,onlineAuthorized=false,remember=false,recover=false):Promise<JournalLease>{
+ if(recover&&(!onlineAuthorized||!remember||secret!==undefined))throw Error("ACCESS_DENIED");
  if(!navigator.locks)throw Error("JOURNAL_LOCK_UNSUPPORTED");
  return new Promise<JournalLease>((resolve,reject)=>{
   void navigator.locks.request("journy-v11:"+id,{ifAvailable:true},async lock=>{
@@ -27,7 +33,8 @@ export async function acquireJournal(id:string,secret?:string,onlineAuthorized=f
      if(remember){
       const remembered=await rememberedKey(id);
       if(isEnvelope(raw)){
-       if(remembered){try{data=await unseal(id,remembered,raw);key=remembered}catch{if(!secret)throw Error("VAULT_LEGACY_SECRET_REQUIRED")}}
+       if(remembered){try{data=await unseal(id,remembered,raw);key=remembered}catch{if(!secret&&!recover)throw Error("VAULT_LEGACY_SECRET_REQUIRED")}}
+       if(!key&&recover){await archiveLockedJournal(id,raw,remembered);salt=crypto.getRandomValues(new Uint8Array(16));key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);data={};await rememberKey(id,key);await put(id,await seal(id,key,salt,data))}
        if(!key){if(!secret)throw Error("VAULT_LEGACY_SECRET_REQUIRED");key=await derive(secret,salt);data=await unseal(id,key,raw);}
       }else{
        if(!onlineAuthorized)throw Error("VAULT_NOT_FOUND");

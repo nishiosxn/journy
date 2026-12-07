@@ -485,3 +485,32 @@ h1,.brand{font-family:inherit;letter-spacing:-.035em;font-weight:750}
  .senior .rc32-today .bento-left .album-picture img,.senior .rc32-today .bento-left .album-picture svg{width:100%;height:100%;border-radius:18px}
 }
 .account-dialog .account-exit{margin-top:12px;width:100%;background:var(--paper)}
+
+/* Responsive containment: card geometry owns text sizing, not the viewport alone. */
+.senior .rc32-today .bento-clock{container-type:inline-size;flex:0 0 auto;min-height:0;max-width:100%;overflow:hidden}
+.senior .rc32-today .bento-clock .clock{font-family:"Manrope Variable","Avenir Next","Segoe UI",sans-serif;font-size:min(25cqi,9vh,112px);font-weight:750;line-height:1.15;letter-spacing:-.05em;min-width:0;max-width:100%;font-variant-numeric:tabular-nums}
+.senior .rc32-today .bento-clock .date{font-size:min(6.5cqi,3vh,32px);max-width:100%;overflow-wrap:anywhere;line-height:1.22}
+.senior .rc32-today .bento-left{overflow-y:auto;overflow-x:hidden}
+.senior .rc32-today .bento-left .rotating-album{flex:1 1 0;aspect-ratio:auto;min-height:44px}
+.senior .rc32-today .bento-left .album-picture img,.senior .rc32-today .bento-left .album-picture svg{width:min(100cqw,177.7778cqh);height:min(56.25cqw,100cqh);max-width:100%;max-height:100%}
+@media(min-width:651px) and (min-height:501px) and (max-aspect-ratio:2/1){
+ .senior .rc32-today .bento-left .rotating-album{flex:0 0 auto;aspect-ratio:16/9}
+ .senior .rc32-today .bento-left .album-picture img,.senior .rc32-today .bento-left .album-picture svg{width:100%;height:100%}
+}
+.senior .rc32-today .daily-heading,.senior .rc32-today .day-list{padding:clamp(8px,1.25vw,20px)!important;max-width:100%}
+.senior .rc32-today .daily-heading h1{overflow-wrap:anywhere;min-width:0}
+.senior .rc32-today .audio-day{white-space:normal;max-width:100%;min-width:0}
+.senior .rc32-today .audio-day span{white-space:normal;overflow-wrap:anywhere;min-width:0}
+.shell>.bar{min-width:0;flex-wrap:wrap}
+.shell>.bar>.actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;min-width:0;max-width:100%;flex:0 1 auto}
+.shell>.bar>.actions button{white-space:nowrap;flex:0 0 auto;width:auto;max-width:100%;font-size:clamp(12px,1.3vw,16px);padding:8px 12px;min-height:44px}
+.shell>.bar .cloud-indicator:empty{display:none}
+.family .settings-subpage .panel,.family .settings-subpage .panel.pwa-settings{padding:clamp(14px,2.1vw,26px)!important;border:1px solid var(--line);border-radius:16px;box-sizing:border-box;min-width:0;max-width:100%}
+.family .settings-subpage .panel h2{margin-bottom:10px}
+.family .settings-subpage .setting{gap:12px;padding:8px 0;min-width:0}
+.family .settings-subpage .setting>input,.family .settings-subpage .setting>select{flex-shrink:0;max-width:100%}
+.family .settings-subpage .panel input:not([type=checkbox]),.family .settings-subpage .panel select,.family .settings-subpage .panel button{max-width:100%;min-width:0}
+.family .settings-subpage .weather-search{grid-template-columns:minmax(0,1fr) auto}
+.account-recovery{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:10px}
+.account-recovery summary{cursor:pointer;color:var(--accent)}
+@media(max-width:650px){.shell>.bar>.actions button{padding:6px 9px;font-size:12px}.family .settings-subpage .weather-search{grid-template-columns:minmax(0,1fr)}.senior .rc32-today .bento-clock .clock{font-size:min(25cqi,7vh,60px)}.senior .rc32-today .bento-clock .date{font-size:min(7cqi,2.3vh,18px)}}
