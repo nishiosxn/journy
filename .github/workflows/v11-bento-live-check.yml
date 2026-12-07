@@ -1,0 +1,34 @@
+name: Journy Bento public endpoint verification (no deployment)
+on:
+  push:
+    branches: ['work/v1.1-convex-connect']
+    paths: ['deploy/bento-live-check-request.json']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: request
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d285ccf3a28c6acca973e962e669e4390c10a619
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check public endpoints only
+        working-directory: candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = d285ccf3a28c6acca973e962e669e4390c10a619
+          test -z "${CONVEX_DEPLOY_KEY:-}"
+          npm ci --no-audit --no-fund
+          cp ../request/deploy/easy-family-remote-smoke.mjs .journy-remote-smoke.mjs
+          node .journy-remote-smoke.mjs full
+          node ../request/deploy/bento-live-check.mjs ../request/deploy/bento-live-check-request.json
