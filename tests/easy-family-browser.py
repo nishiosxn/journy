@@ -204,6 +204,20 @@ def run(browser,engine):
         assert "LOCAL_PRIVATE_PHOTO" not in pc.content()
         assert pc.evaluate("localStorage.getItem('journy-beta-v091').includes('LOCAL_PRIVATE_SENTINEL')")
         print(engine,"PASS logged-out entry hides prior local name, photo and agenda while preserving the original snapshot",flush=True)
+        fresh=auth(pc,"fresh_fixture_"+suffix,"Fictional-fresh-"+suffix,True)
+        assert "LOCAL_PRIVATE_SENTINEL" not in pc.locator("body").inner_text()
+        assert pc.locator(".shell,.album-picture").count()==0
+        button(fresh,"Créer un espace familial").click()
+        fresh.get_by_label("Nom de la famille",exact=True).fill("Espace neuf fictif")
+        fresh.get_by_label("Code de famille à choisir",exact=True).fill("87654321")
+        button(fresh,"Créer la famille").click()
+        open_space(pc,fresh)
+        button(pc,"Senior").click()
+        expect(pc.locator(".daily-heading h1")).to_have_text(re.compile(r"^(Bonjour|Bonsoir)$"))
+        expect(pc.locator(".album-placeholder")).to_be_visible(timeout=30000)
+        expect(pc.locator(".album-picture img")).to_have_count(0)
+        assert "LOCAL_PRIVATE_SENTINEL" not in pc.locator("body").inner_text()
+        print(engine,"PASS a different new account starts with a neutral empty family and no previous local photo or name",flush=True)
     finally:
         c1.close();c2.close();c3.close()
 with sync_playwright() as p:
