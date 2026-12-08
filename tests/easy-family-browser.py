@@ -190,7 +190,7 @@ def run(browser,engine):
         button(d,"Fermer").click()
         open_space(senior,s)
         expect(button(senior,"Famille")).to_have_count(0)
-        expect(button(senior,"＋ Ajouter")).to_have_count(0)
+        expect(senior.locator(".senior-bottom-nav").get_by_role("button",name="Ajouter",exact=True)).to_have_count(0)
         expect(senior.locator(".daily-heading h1")).to_have_text(re.compile(r"^(Bonjour|Bonsoir), Senior fictif$"))
         expect(senior.locator(".album-picture img").first).to_be_visible(timeout=30000)
         expect(senior.locator(".weather-city")).to_have_text("Ville fictive",timeout=30000)

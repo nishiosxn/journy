@@ -70,7 +70,7 @@ with sync_playwright() as p:
   click("Senior");album=page.locator('.album-picture img[alt="Portrait fictif"]');album.wait_for();ratio(album)
   assert page.evaluate("document.documentElement.scrollHeight<=innerHeight+1")
   nav=page.locator(".senior-bottom-nav");expect(nav).to_have_count(1)
-  assert nav.get_by_role("button").all_text_contents()==["Aujourd’hui","Ma semaine","＋ Ajouter"]
+  assert nav.get_by_role("button").all_text_contents()==["Ma semaine","Aujourd’hui","Ajouter"]
   navfit=nav.evaluate("""e=>{const b=e.getBoundingClientRect(),a=Array.from(e.children).map(c=>c.getBoundingClientRect()),main=document.querySelector(".rc32-today").getBoundingClientRect(),shell=document.querySelector(".shell.senior").getBoundingClientRect();return a.length===3&&a.every(r=>Math.abs(r.top-a[0].top)<1&&Math.abs(r.bottom-a[0].bottom)<1&&r.width>0)&&a[0].right<=a[1].left&&a[1].right<=a[2].left&&b.top>=main.bottom-1&&b.bottom<=shell.bottom+1}""")
   assert navfit,(w,h,"bottom navigation must be one row below dashboard")
   geometry=page.locator(".bento-clock").evaluate("""e=>{const c=e.querySelector(".clock"),r=document.createRange();r.selectNodeContents(c);const t=r.getBoundingClientRect(),b=e.getBoundingClientRect();return {text:t.toJSON(),card:b.toJSON(),font:getComputedStyle(c).fontSize,ok:t.left>=b.left-1&&t.right<=b.right+1&&t.top>=b.top-1&&t.bottom<=b.bottom+1}}""")
@@ -91,6 +91,6 @@ with sync_playwright() as p:
   click("Famille");click("Photos")
   if page.get_by_role("button",name="Carnet (4)",exact=True).is_visible():click("Carnet (4)")
  print("PASS",BROWSER,"portrait source retained, 16:9 centered crop gallery and senior eight viewports",flush=True)
- page.set_viewport_size({"width":1024,"height":600});click("Senior");click("＋ Ajouter");page.get_by_label("Nom du rendez-vous").fill("Test sélecteur fictif");click("Continuer");click("Continuer");page.get_by_label("Heure du rendez-vous",exact=True).select_option("11");page.get_by_label("Minutes du rendez-vous",exact=True).select_option("35");click("Continuer");expect(page.locator(".wizard .time")).to_have_text("11h35");print("PASS",BROWSER,"hour and minute selectors produce exact appointment time",flush=True)
+ page.set_viewport_size({"width":1024,"height":600});click("Senior");click("Ajouter");page.get_by_label("Nom du rendez-vous").fill("Test sélecteur fictif");click("Continuer");click("Continuer");page.get_by_label("Heure du rendez-vous",exact=True).select_option("11");page.get_by_label("Minutes du rendez-vous",exact=True).select_option("35");click("Continuer");expect(page.locator(".wizard .time")).to_have_text("11h35");print("PASS",BROWSER,"hour and minute selectors produce exact appointment time",flush=True)
  assert not errors,errors
  ctx.close();b.close()
