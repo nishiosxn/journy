@@ -13,7 +13,7 @@ export function utterance(text:string,p:Preferences,selected=selectedFrenchVoice
 
 let generation=0,privateVoice=false;
 export function setPrivateVoice(active:boolean){stopVoice();privateVoice=active;}
-export function stopVoice(){stopNatural();generation++;try{window.speechSynthesis?.cancel()}catch{}}
+export function stopVoice(){generation++;stopNatural();try{window.speechSynthesis?.cancel()}catch{}}
 export function speakVoice(text:string,p:Preferences,onEnd:()=>void=()=>{},onError:(reason:string)=>void=()=>{},onFallback:(name:string)=>void=()=>{}){
  stopVoice();const token=generation;
  const native=()=>{if(token!==generation)return; speakNative(text,p,onEnd,onError,onFallback,token)};
