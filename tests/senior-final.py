@@ -74,10 +74,21 @@ with sync_playwright() as p:
     page.evaluate("window.__speech.at(-1).onend()")
     page.clock.run_for(3000);assert page.evaluate("window.__alarm.started")>count
     reminder.get_by_role("button",name="J’ai bien compris").click()
-    count=page.evaluate("window.__alarm.started");click("Tester un rappel")
+    expect(reminder).to_have_count(0)
+    count=page.evaluate("window.__alarm.started")
+    speech_count=page.evaluate("window.__speech.length")
+    page.clock.run_for(3000)
+    assert page.evaluate("window.__alarm.started")==count,("previous alarm restarted after acknowledgment",count,page.evaluate("window.__alarm"))
+    click("Tester un rappel")
+    expect(reminder).to_be_visible()
+    assert page.evaluate("window.__speech.length")==speech_count+1,("missing new speech",speech_count,page.evaluate("window.__speech.length"))
+    assert page.evaluate("window.__alarm.started")==count,("alarm started before speech completed",count,page.evaluate("window.__alarm"))
     page.evaluate("window.__lateSpeechEnd=window.__speech.at(-1).onend")
     reminder.get_by_role("button",name="J’ai bien compris").click()
-    page.evaluate("window.__lateSpeechEnd()");page.clock.run_for(3000);assert page.evaluate("window.__alarm.started")==count
+    expect(reminder).to_have_count(0)
+    assert page.evaluate("window.__alarm.started")==count,("alarm started during acknowledgment",count,page.evaluate("window.__alarm"))
+    page.evaluate("window.__lateSpeechEnd()");page.clock.run_for(3000)
+    assert page.evaluate("window.__alarm.started")==count,("late speech callback restarted alarm",count,page.evaluate("window.__alarm"),page.locator("body").inner_text()[:1000])
     click("Tester un rappel");page.evaluate("window.__speech.at(-1).onerror({error:'not-allowed'})");page.clock.run_for(3000)
     assert page.evaluate("window.__alarm.started")>count
     reminder.get_by_role("button",name="J’ai bien compris").click()
