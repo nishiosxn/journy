@@ -1,5 +1,4 @@
-import type {Preferences} from './types';
-type Tone=Exclude<NonNullable<Preferences['reminderSound']>,'voice'>;
+import type {ReminderTone as Tone} from './types';
 let audio:AudioContext|undefined,repeat:number|undefined,active:Tone|undefined,level=80,voices=new Set<OscillatorNode>(),epoch=0;
 const patterns:Record<Tone,number[]>={chime:[659.25,783.99,880],bell:[880,660,880],soft:[440,554.37,659.25]};
 export const reminderAudioReady=()=>audio?.state==='running';

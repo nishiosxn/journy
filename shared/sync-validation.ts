@@ -22,7 +22,7 @@ export function validRecord(kind:Kind,key:string,payload:string|null):boolean{
  case "tomorrowHour":return int(p,16,20);
  case "quietStart":case "quietEnd":return time(p);
  case "leadTimes":return Array.isArray(p)&&p.length>0&&p.length<=8&&p.every(x=>one(x,[5,10,15,30,60,120,180,1440]));
- case "reminderSound":return one(p,["voice","chime","bell","soft"]);
+ case "reminderSound":return one(p,["voice","chime","bell","soft","voice-chime","voice-bell","voice-soft"]);
  case "weatherPlace":return p===null||obj(p)&&exact(p,["name","latitude","longitude"])&&str(p.name,160)&&typeof p.latitude==="number"&&Math.abs(p.latitude)<=90&&typeof p.longitude==="number"&&Math.abs(p.longitude)<=180;
  default:return typeof p==="boolean";
  }}

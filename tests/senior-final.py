@@ -10,6 +10,7 @@ with sync_playwright() as p:
     page=ctx.new_page()
     # Instrument the actual WebAudio call sites, without requiring speakers on CI.
     page.add_init_script("""window.__alarm={started:0,stopped:0};class AudioFake{constructor(){this.state='suspended';this.currentTime=0;this.destination={}}resume(){this.state='running';return Promise.resolve()}createOscillator(){return {frequency:{value:0},connect(){},disconnect(){},start(){window.__alarm.started++},stop(){window.__alarm.stopped++}}}createGain(){return {gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){},disconnect(){}}}}Object.defineProperty(window,'AudioContext',{value:AudioFake,configurable:true})""")
+    page.add_init_script("""window.__speech=[];window.SpeechSynthesisUtterance=function(text){this.text=text};Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{getVoices(){return [{name:'Voix fictive',voiceURI:'local',lang:'fr-FR',localService:true,default:true}]},speak(u){window.__speech.push(u);u.onstart?.()},cancel(){}}})""")
     page.clock.install(time=datetime.fromisoformat("2026-12-03T08:00:00+01:00"))
     page.goto(URL,wait_until="domcontentloaded")
     page.locator("header.bar").wait_for()
@@ -21,6 +22,22 @@ with sync_playwright() as p:
         assert page.evaluate("""()=>!document.querySelector('.rc32-today').dispatchEvent(new Event('touchmove',{bubbles:true,cancelable:true}))""")
     for w,h in [(390,844),(844,390),(1024,600),(1180,820)]:
         page.set_viewport_size({"width":w,"height":h});lock_check()
+    # Full-display is device-local, non-editable, and cannot be exited with a tap.
+    before=page.locator(".rc32-today").bounding_box()["height"]
+    click("Activer l’affichage plein écran")
+    expect(page.locator("header.bar,.senior-bottom-nav")).to_have_count(0)
+    expect(page.locator(".focus-display")).to_be_visible()
+    assert page.locator(".rc32-today").bounding_box()["height"]>before
+    assert page.locator(".day-pages button.event").count()==0
+    exit_button=page.locator(".focus-exit")
+    exit_button.click();expect(page.locator(".focus-display")).to_be_visible()
+    page.reload(wait_until="domcontentloaded");expect(page.locator(".focus-display")).to_be_visible()
+    for w,h in [(390,844),(844,390),(1024,600),(1180,820)]:
+        page.set_viewport_size({"width":w,"height":h});lock_check()
+    r=exit_button.bounding_box();page.mouse.move(r["x"]+r["width"]/2,r["y"]+r["height"]/2);page.mouse.down()
+    page.clock.run_for(1600);expect(exit_button).to_have_attribute("data-ready","true");page.mouse.up()
+    expect(page.locator("header.bar")).to_be_visible();expect(page.locator(".focus-display")).to_have_count(0)
+    print("PASS",ENGINE,"full display uses extra height, survives reload, ignores tap, exits only after sustained press",flush=True)
     click("Famille");click("Paramètres");setting("configuration")
     assert page.locator(".family.page-settings .content").evaluate("e=>['auto','scroll'].includes(getComputedStyle(e).overflowY)")
     click("Activer le mode mural");lock_check();click("Quitter le mode mural")
@@ -35,7 +52,7 @@ with sync_playwright() as p:
     dialog.get_by_role("button",name="Enregistrer",exact=True).click()
     assert page.evaluate("""()=>{const e=JSON.parse(localStorage.getItem('journy-beta-v091')).events.find(e=>e.id==='b');return e.time==='13:00'&&e.reminderLeads.includes(180)}""")
     print("PASS",ENGINE,"senior and wall scroll lock, settings scroll, exact appointment time and custom reminder",flush=True)
-    click("Paramètres");setting("reminders");page.get_by_label("Type de rappel",exact=True).select_option("chime")
+    click("Paramètres");setting("reminders");page.get_by_label("Type de rappel",exact=True).select_option("sound");page.get_by_label("Sonnerie",exact=True).select_option("chime")
     # 3h before 13:00. No dismissal when appointment time arrives.
     click("Senior");page.clock.fast_forward(2*60*60*1000)
     reminder=page.get_by_role("dialog",name="Rappel de rendez-vous");expect(reminder).to_contain_text("Kinésithérapeute",timeout=15000)
@@ -46,6 +63,26 @@ with sync_playwright() as p:
     reminder.get_by_role("button",name="J’ai bien compris").click();expect(reminder).to_have_count(0)
     stopped=page.evaluate("window.__alarm.started");page.clock.run_for(8000);assert page.evaluate("window.__alarm.started")==stopped
     print("PASS",ENGINE,"repeating local alarm remains until acknowledgment, Escape ignored and all tones stop",flush=True)
+    # Combined mode: speech first, then alarm; cancel and voice failure must not leak callbacks.
+    click("Famille");click("Paramètres");setting("reminders")
+    page.get_by_label("Type de rappel",exact=True).select_option("combined");page.get_by_label("Sonnerie",exact=True).select_option("bell")
+    click("Rappels")
+    count=page.evaluate("window.__alarm.started");click("Tester un rappel")
+    expect(reminder).to_be_visible()
+    assert page.evaluate("window.__speech.length")>=1
+    assert page.evaluate("window.__alarm.started")==count
+    page.evaluate("window.__speech.at(-1).onend()")
+    page.clock.run_for(3000);assert page.evaluate("window.__alarm.started")>count
+    reminder.get_by_role("button",name="J’ai bien compris").click()
+    count=page.evaluate("window.__alarm.started");click("Tester un rappel")
+    page.evaluate("window.__lateSpeechEnd=window.__speech.at(-1).onend")
+    reminder.get_by_role("button",name="J’ai bien compris").click()
+    page.evaluate("window.__lateSpeechEnd()");page.clock.run_for(3000);assert page.evaluate("window.__alarm.started")==count
+    click("Tester un rappel");page.evaluate("window.__speech.at(-1).onerror({error:'not-allowed'})");page.clock.run_for(3000)
+    assert page.evaluate("window.__alarm.started")>count
+    reminder.get_by_role("button",name="J’ai bien compris").click()
+    print("PASS",ENGINE,"combined speech then alarm, cancellation ignores late callback, speech failure falls back to tone",flush=True)
+    click("Senior")
     # Verify a real waiting worker is discovered without the settings button.
     page.clock.run_for(1000)
     page.evaluate("async()=>await navigator.serviceWorker.ready")
