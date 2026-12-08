@@ -19,9 +19,29 @@ jobs:
         with:
           persist-credentials: false
           path: request
+          fetch-depth: 2
+      - name: Require a new authorization transition, not a replay
+        working-directory: request
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUN_ATTEMPT" = 1
+          test "$(git rev-parse HEAD^)" = "$BEFORE_SHA"
+          git show "$BEFORE_SHA:deploy/easy-family-release-request.json" > "$RUNNER_TEMP/journy-previous-release.json"
+          node --input-type=module -e '
+            import {readFileSync} from "node:fs";
+            const old = JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/journy-previous-release.json","utf8"));
+            const next = JSON.parse(readFileSync("deploy/easy-family-release-request.json","utf8"));
+            if(old.rcSha !== "94cce645eba645f27a7cfb44f76d491495e27a5d" || next.rcSha !== "2f479bf90d89e77794afbb8ba339ad9f780f6900" ||
+               next.explicitUserAuthorization !== true || next.renderSync !== "exe-dcc59hmtlv9c73bmol1g") throw Error("NEW_AUTHORIZATION_REQUIRED");
+            console.log("PASS: new exact authorization transition; repeat pushes and reruns refused.");
+          '
       - uses: actions/checkout@v4
         with:
-          ref: 94cce645eba645f27a7cfb44f76d491495e27a5d
+          ref: 2f479bf90d89e77794afbb8ba339ad9f780f6900
           persist-credentials: false
           path: candidate
       - uses: actions/setup-node@v4
@@ -31,7 +51,7 @@ jobs:
         working-directory: candidate
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 94cce645eba645f27a7cfb44f76d491495e27a5d
+          test "$(git rev-parse HEAD)" = 2f479bf90d89e77794afbb8ba339ad9f780f6900
           test ! -f .env.local
           test ! -f .env
           npm ci --no-audit --no-fund
