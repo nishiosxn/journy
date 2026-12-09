@@ -106,3 +106,25 @@ export const namedMembers=query({args:{family:v.id("families")},handler:async(ct
  await access(ctx,a.family,true,true);const rows=await ctx.db.query("access").withIndex("by_family_subject",q=>q.eq("family",a.family)).take(12);
  return Promise.all(rows.map(async r=>({subject:r.subject,role:r.seniorOnly?"senior":r.role,name:(await ctx.db.get(r.subject as any) as any)?.displayName||"Compte "+r.subject.slice(-6)})));
 }});
+
+// Separate receipts do not modify shared records or grant a senior permission to edit them.
+export const acknowledgeReminder=mutation({args:{family:v.id("families"),key:v.string(),confirmedAt:v.number()},handler:async(ctx,a)=>{
+ await access(ctx,a.family);const now=Date.now();
+ if(a.key.length>512||!Number.isSafeInteger(a.confirmedAt)||a.confirmedAt>now+120000||a.confirmedAt<now-7*86400000)throw Error("INVALID_REMINDER");
+ let parsed:any;try{parsed=JSON.parse(a.key)}catch{throw Error("INVALID_REMINDER")}
+ if(!Array.isArray(parsed)||parsed.length!==4||typeof parsed[0]!=="string"||!safe(parsed[0])||typeof parsed[1]!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(parsed[1])||typeof parsed[2]!=="string"||!/^([01]\d|2[0-3]):[0-5]\d$/.test(parsed[2])||!Number.isInteger(parsed[3])||parsed[3]<1||parsed[3]>10080||JSON.stringify(parsed)!==a.key)throw Error("INVALID_REMINDER");
+ const [event,date,time,lead]=parsed;
+ const existing=await ctx.db.query("reminderAcknowledgments").withIndex("by_key",q=>q.eq("family",a.family).eq("key",a.key)).unique();if(existing)return {accepted:true,replayed:true};
+ const row=await ctx.db.query("records").withIndex("by_record",q=>q.eq("family",a.family).eq("kind","event").eq("key",event)).unique();
+ if(!row?.payload)return {accepted:false};
+ const e=JSON.parse(row.payload);if(!e.reminder||e.date!==date||e.time!==time)return {accepted:false};
+ const pref=await ctx.db.query("records").withIndex("by_record",q=>q.eq("family",a.family).eq("kind","pref").eq("key","leadTimes")).unique();
+ const leads=e.reminderLeads??(pref?.payload?JSON.parse(pref.payload):[60,15]);if(!Array.isArray(leads)||!leads.includes(lead))return {accepted:false};
+ // Bound the client timestamp to the scheduled reminder, allowing all civil timezone offsets.
+ const scheduled=Date.parse(date+"T"+time+":00Z")-lead*60000;if(!Number.isFinite(scheduled)||Math.abs(a.confirmedAt-scheduled)>36*3600000)return {accepted:false};
+ await ctx.db.insert("reminderAcknowledgments",{family:a.family,key:a.key,event,date,time,lead,confirmedAt:a.confirmedAt,receivedAt:now});return {accepted:true,replayed:false};
+}});
+export const reminderConfirmations=query({args:{family:v.id("families"),event:v.string(),date:v.string(),time:v.string()},handler:async(ctx,a)=>{
+ const member=await access(ctx,a.family);if(member.seniorOnly)throw Error("ACCESS_DENIED");if(!safe(a.event)||a.date.length!==10||a.time.length!==5)throw Error("INVALID_REMINDER");
+ return (await ctx.db.query("reminderAcknowledgments").withIndex("by_event",q=>q.eq("family",a.family).eq("event",a.event).eq("date",a.date).eq("time",a.time)).take(12)).map(({lead,confirmedAt,receivedAt})=>({lead,confirmedAt,receivedAt}));
+}});

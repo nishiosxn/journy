@@ -9,7 +9,7 @@ export function captureSeniorSlide(view:ViewSnapshot):Slide|undefined{
  cleanup?.();cleanup=undefined;
  if(!prior||prior.mode!=='senior'||view.mode!=='senior'||prior.scope!==view.viewScope||prior.page===view.page||view.overlay||view.reminder||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const from=order.indexOf(prior.page),to=order.indexOf(view.page);if(from<0||to<0)return;
- const panel=document.querySelector<HTMLElement>('.senior-slide-page:not([data-slide-ghost])');if(!panel)return;
+ const panel=document.querySelector<HTMLElement>('.senior-slide-page:not([data-slide-ghost]):not([data-slide-preview])');if(!panel)return;
  const ghost=panel.cloneNode(true) as HTMLElement;ghost.setAttribute('data-slide-ghost','');ghost.setAttribute('aria-hidden','true');ghost.inert=true;ghost.style.removeProperty('transform');delete ghost.dataset.dragX;
  for(const node of ghost.querySelectorAll('[id]'))node.removeAttribute('id');
  for(const node of ghost.querySelectorAll('[role], [aria-label], [data-testid]')){node.removeAttribute('role');node.removeAttribute('aria-label');node.removeAttribute('data-testid')}
@@ -19,8 +19,8 @@ export function captureSeniorSlide(view:ViewSnapshot):Slide|undefined{
 }
 export function playSeniorSlide(slide:Slide|undefined,view:ViewSnapshot){
  if(!slide||slide.scope!==view.viewScope)return;
- const panel=document.querySelector<HTMLElement>('.senior-slide-page:not([data-slide-ghost])'),viewport=panel?.parentElement;if(!panel||!viewport||typeof panel.animate!=='function')return;
- const dir=slide.to>slide.from?1:-1,w=viewport.clientWidth;if(!w)return;const {ghost}=slide,offset=Math.max(-w*.24,Math.min(w*.24,slide.offset));viewport.append(ghost);viewport.dataset.sliding='true';viewport.dataset.slideDirection=dir>0?'left':'right';
+ const panel=document.querySelector<HTMLElement>('.senior-slide-page:not([data-slide-ghost]):not([data-slide-preview])'),viewport=panel?.parentElement;if(!panel||!viewport||typeof panel.animate!=='function')return;
+ const dir=slide.to>slide.from?1:-1,w=viewport.clientWidth;if(!w)return;const {ghost}=slide,offset=Math.max(-w,Math.min(w,slide.offset));viewport.append(ghost);viewport.dataset.sliding='true';viewport.dataset.slideDirection=dir>0?'left':'right';
  const options={duration:280,easing:'cubic-bezier(.22,.75,.22,1)',fill:'both'} as const;
  const incoming=panel.animate([{transform:'translateX('+(dir*w+offset)+'px)'},{transform:'translateX(0px)'}],options);
  const outgoing=ghost.animate([{transform:'translateX('+offset+'px)'},{transform:'translateX('+(-dir*w)+'px)'}],options);

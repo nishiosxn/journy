@@ -31,7 +31,15 @@ with sync_playwright() as p:
     assert page.locator(".senior-bottom-nav button svg").count()==3
     expect(page.locator(".focus-display")).to_be_visible()
     assert page.locator(".rc32-today").bounding_box()["height"]>before
-    assert page.locator(".day-pages button.event").count()==0
+    # A tap on an appointment now reads it without opening an editor.
+    expect(page.locator(".day-pages button.event").first).to_be_visible()
+    expect(page.locator(".day-pages .event.next")).to_contain_text(re.compile(r"Dans \d"))
+    page.locator(".day-pages button.event").first.click()
+    assert page.evaluate("window.__speech.length")>=1
+    assert page.evaluate("window.__speech.at(-1).text").strip()
+    expect(page.locator(".appointment-overlay")).to_have_count(0)
+    page.evaluate("window.__speech.at(-1).onend()")
+    print("PASS",ENGINE,"appointment tap reads locally and next appointment displays countdown",flush=True)
     # Finger direction matches physical tab positions; two real panels animate in opposite directions.
     def swipe(selector,dx,dy=0):
         page.locator(selector).evaluate("""(el,{dx,dy})=>{const x=innerWidth/2,y=innerHeight/2;const t=(a,b)=>({identifier:1,clientX:a,clientY:b});const fire=(name,touches,changed)=>{const e=new Event(name,{bubbles:true,cancelable:true});Object.defineProperties(e,{touches:{value:touches},changedTouches:{value:changed}});el.dispatchEvent(e)};fire('touchstart',[t(x,y)],[t(x,y)]);fire('touchmove',[t(x+dx,y+dy)],[t(x+dx,y+dy)]);fire('touchend',[],[t(x+dx,y+dy)])}""",{"dx":dx,"dy":dy})
@@ -42,6 +50,14 @@ with sync_playwright() as p:
     def sliding(direction):
         assert page.evaluate("""dir=>{const v=document.querySelector('.senior-slide-viewport'),g=v?.querySelector('[data-slide-ghost]'),n=v?.querySelector('.senior-slide-page:not([data-slide-ghost])');return v?.dataset.slideDirection===dir&&g?.inert&&g.getAnimations().length>0&&n.getAnimations().length>0}""",direction),direction
         settled()
+    # Pause midway, reverse the finger, then release a short gesture. Both panels must move pixel-for-pixel.
+    partial=page.locator(".rc32-today").evaluate("""el=>{const x=innerWidth/2,y=innerHeight/2,t=a=>({identifier:1,clientX:x+a,clientY:y});const fire=(name,a,end=false)=>{const e=new Event(name,{bubbles:true,cancelable:true});Object.defineProperties(e,{touches:{value:end?[]:[t(a)]},changedTouches:{value:[t(a)]}});el.dispatchEvent(e)};const measure=()=>{const v=document.querySelector('.senior-slide-viewport'),a=v.querySelector('.senior-slide-page:not([data-slide-preview])'),b=v.querySelector('[data-slide-preview]');return {x:a.getBoundingClientRect().left-v.getBoundingClientRect().left,edge:b?.getBoundingClientRect().right-v.getBoundingClientRect().left,inert:b?.inert,page:b?.dataset.seniorPage}};fire('touchstart',0);fire('touchmove',120);const first=measure();fire('touchmove',40);const second=measure();fire('touchend',40,true);return {first,second}}""")
+    assert partial["first"]["inert"] and partial["first"]["page"]=="week" and abs(partial["first"]["x"]-120)<2 and abs(partial["first"]["edge"]-120)<2,partial
+    assert abs(partial["second"]["x"]-40)<2 and abs(partial["second"]["edge"]-40)<2,partial
+    expect(page.locator(".focus-display.page-today")).to_be_visible()
+    expect(page.locator("[data-slide-preview]")).to_have_count(0,timeout=5000)
+    assert abs(page.locator(".senior-slide-page").evaluate("e=>e.getBoundingClientRect().left-e.parentElement.getBoundingClientRect().left"))<2
+    print("PASS",ENGINE,"adjacent real page tracks finger and reversed short gesture animates back",flush=True)
     swipe(".rc32-today",180,10);expect(page.locator(".focus-display.page-week")).to_be_visible();sliding("right")
     expect(page.locator("header.bar")).to_have_count(0)
     # A horizontal gesture may begin inside a tappable calendar cell.
@@ -71,6 +87,9 @@ with sync_playwright() as p:
         wizard_fit();page.get_by_label("Nom du rendez-vous").fill("Test fictif");click("Continuer");wizard_fit();click("Continuer");wizard_fit();click("Continuer");wizard_fit()
         nav("Aujourd’hui");settled()
     print("PASS",ENGINE,"natural swipe directions with two-panel motion, slot tap and swipe return, fixed week and all wizard steps at five viewports",flush=True)
+    nav("Ma semaine");settled()
+    page.clock.fast_forward(121000);expect(page.locator(".focus-display.page-today")).to_be_visible();settled()
+    print("PASS",ENGINE,"idle week automatically returns to Today",flush=True)
     exit_button=page.locator(".focus-exit")
     exit_button.click();expect(page.locator(".focus-display")).to_be_visible()
     page.reload(wait_until="domcontentloaded");expect(page.locator(".focus-display")).to_be_visible()
@@ -82,6 +101,23 @@ with sync_playwright() as p:
     print("PASS",ENGINE,"full display uses extra height, survives reload, ignores tap, exits only after sustained press",flush=True)
     click("Famille");click("Paramètres");setting("configuration")
     assert page.locator(".family.page-settings .content").evaluate("e=>['auto','scroll'].includes(getComputedStyle(e).overflowY)")
+    # Device-local options preserve manual theme and detailed calendar.
+    page.get_by_label("Vue semaine simplifiée",exact=True).check()
+    page.get_by_label("Début du mode nuit",exact=True).fill("07:00")
+    page.get_by_label("Fin du mode nuit",exact=True).fill("09:00")
+    assert page.locator("body").get_attribute("data-theme")=="light"
+    click("Senior");expect(page.locator("body")).to_have_attribute("data-theme","dark")
+    nav("Ma semaine");settled()
+    expect(page.locator(".simple-week")).to_be_visible()
+    assert page.locator(".simple-week-days button").count()==7
+    for w,h in [(390,844),(844,390),(1024,600)]:
+        page.set_viewport_size({"width":w,"height":h})
+        assert page.evaluate("""()=>{const s=document.querySelector('.simple-week'),v=document.querySelector('.senior-slide-viewport');return s.getBoundingClientRect().bottom<=v.getBoundingClientRect().bottom+1&&getComputedStyle(s).overflowY==='clip'&&s.scrollTop===0}""")
+    nav("Aujourd’hui");settled();click("Famille");click("Paramètres");setting("configuration")
+    page.get_by_label("Vue semaine simplifiée",exact=True).uncheck()
+    page.get_by_label("Début du mode nuit",exact=True).fill("21:00")
+    page.get_by_label("Fin du mode nuit",exact=True).fill("07:00")
+    print("PASS",ENGINE,"simplified week fits small screens and night theme is device-local",flush=True)
     click("Activer le mode mural");lock_check();click("Quitter le mode mural")
     click("Famille");click("Rappels")
     page.get_by_role("button",name="Modifier Kinésithérapeute").click()
