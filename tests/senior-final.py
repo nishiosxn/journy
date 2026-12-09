@@ -32,22 +32,45 @@ with sync_playwright() as p:
     expect(page.locator(".focus-display")).to_be_visible()
     assert page.locator(".rc32-today").bounding_box()["height"]>before
     assert page.locator(".day-pages button.event").count()==0
-    # Same protected display across all tabs; gestures do not submit or edit.
+    # Finger direction matches physical tab positions; two real panels animate in opposite directions.
     def swipe(selector,dx,dy=0):
         page.locator(selector).evaluate("""(el,{dx,dy})=>{const x=innerWidth/2,y=innerHeight/2;const t=(a,b)=>({identifier:1,clientX:a,clientY:b});const fire=(name,touches,changed)=>{const e=new Event(name,{bubbles:true,cancelable:true});Object.defineProperties(e,{touches:{value:touches},changedTouches:{value:changed}});el.dispatchEvent(e)};fire('touchstart',[t(x,y)],[t(x,y)]);fire('touchmove',[t(x+dx,y+dy)],[t(x+dx,y+dy)]);fire('touchend',[],[t(x+dx,y+dy)])}""",{"dx":dx,"dy":dy})
-    swipe(".rc32-today",-180,10);expect(page.locator(".focus-display.page-week")).to_be_visible()
+    def active(selector):return page.locator(".senior-slide-page:not([data-slide-ghost]) "+selector)
+    def nav(name):page.locator(".senior-bottom-nav").get_by_role("button",name=name,exact=True).click()
+    def settled():
+        expect(page.locator("[data-slide-ghost]")).to_have_count(0,timeout=5000)
+    def sliding(direction):
+        assert page.evaluate("""dir=>{const v=document.querySelector('.senior-slide-viewport'),g=v?.querySelector('[data-slide-ghost]'),n=v?.querySelector('.senior-slide-page:not([data-slide-ghost])');return v?.dataset.slideDirection===dir&&g?.inert&&g.getAnimations().length>0&&n.getAnimations().length>0}""",direction),direction
+        settled()
+    swipe(".rc32-today",180,10);expect(page.locator(".focus-display.page-week")).to_be_visible();sliding("right")
     expect(page.locator("header.bar")).to_have_count(0)
-    swipe(".weekhead h1",180,10);expect(page.locator(".focus-display.page-today")).to_be_visible()
-    swipe(".rc32-today",180,10);expect(page.locator(".focus-display.page-add")).to_be_visible()
+    # A horizontal gesture may begin inside a tappable calendar cell.
+    swipe(".calendar-scroll .cal-slot >> nth=0",-180,10);expect(page.locator(".focus-display.page-today")).to_be_visible();sliding("left")
+    expect(page.locator(".appointment-overlay")).to_have_count(0)
+    swipe(".rc32-today",-180,10);expect(page.locator(".focus-display.page-add")).to_be_visible();sliding("left")
     expect(page.locator("header.bar")).to_have_count(0)
+    # Input gestures do not navigate; a deliberate gesture on the page returns to Today.
     page.get_by_label("Nom du rendez-vous").fill("Brouillon fictif")
-    swipe(".wizard", -180,10);expect(page.get_by_label("Nom du rendez-vous")).to_have_value("Brouillon fictif")
-    page.locator(".senior-bottom-nav").get_by_role("button",name="Aujourd’hui",exact=True).click()
-    expect(page.locator(".focus-display.page-today")).to_be_visible()
+    swipe("#draftTitle",180,10);expect(page.get_by_label("Nom du rendez-vous")).to_have_value("Brouillon fictif")
+    page.get_by_label("Nom du rendez-vous").fill("")
+    swipe(".wizard",180,10);expect(page.locator(".focus-display.page-today")).to_be_visible();sliding("right")
     swipe(".rc32-today",-15,120);expect(page.locator(".focus-display.page-today")).to_be_visible()
-    click("Ma semaine");expect(page.locator(".focus-display.page-week")).to_be_visible()
-    page.locator(".senior-bottom-nav").get_by_role("button",name="Aujourd’hui",exact=True).click()
-    print("PASS",ENGINE,"protected three-tab navigation and exact touch directions; form gestures ignored",flush=True)
+    nav("Ma semaine");expect(page.locator(".focus-display.page-week")).to_be_visible();settled()
+    # Tap a slot still opens the form; a deliberate swipe on its heading closes the empty form and returns home.
+    active(".cal-slot").first.click();expect(page.get_by_role("dialog",name="Nouveau rendez-vous")).to_be_visible()
+    swipe(".appointment-overlay h2",-180,10);expect(page.locator(".focus-display.page-today")).to_be_visible();settled()
+    expect(page.locator(".appointment-overlay")).to_have_count(0)
+    # At varied sizes, all four creation steps and the calendar fit without scroll.
+    for w,h in [(390,844),(844,390),(1024,600),(1180,820),(800,450)]:
+        page.set_viewport_size({"width":w,"height":h})
+        nav("Ma semaine");settled()
+        assert page.evaluate("""()=>{const v=document.querySelector('.senior-slide-viewport'),c=document.querySelector('.calendar-scroll');window.scrollTo(0,1000);c.scrollTop=1000;c.scrollLeft=1000;return window.scrollY===0&&getComputedStyle(c).overflowY==='hidden'&&c.scrollTop===0&&c.scrollLeft===0&&c.getBoundingClientRect().bottom<=v.getBoundingClientRect().bottom+1}"""),(w,h,"week fit")
+        nav("Ajouter");settled()
+        def wizard_fit():
+            assert page.evaluate("""()=>{const v=document.querySelector('.senior-slide-viewport'),c=document.querySelector('.wizard');window.scrollTo(0,1000);c.scrollTop=1000;const r=v.getBoundingClientRect();return window.scrollY===0&&getComputedStyle(c).overflowY==='hidden'&&c.scrollTop===0&&Array.from(c.querySelectorAll('button,input,select')).filter(e=>e.getClientRects().length).every(e=>{const b=e.getBoundingClientRect();return b.top>=r.top-2&&b.bottom<=r.bottom+2&&b.left>=r.left-2&&b.right<=r.right+2})}"""),(w,h,page.locator(".wizard").inner_text())
+        wizard_fit();page.get_by_label("Nom du rendez-vous").fill("Test fictif");click("Continuer");wizard_fit();click("Continuer");wizard_fit();click("Continuer");wizard_fit()
+        nav("Aujourd’hui");settled()
+    print("PASS",ENGINE,"natural swipe directions with two-panel motion, slot tap and swipe return, fixed week and all wizard steps at five viewports",flush=True)
     exit_button=page.locator(".focus-exit")
     exit_button.click();expect(page.locator(".focus-display")).to_be_visible()
     page.reload(wait_until="domcontentloaded");expect(page.locator(".focus-display")).to_be_visible()

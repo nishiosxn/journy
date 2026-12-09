@@ -6,6 +6,7 @@ import {CloudRoot} from './cloud-ui';
 import { startJourny } from './controller';
 import { startPwa,setSeniorMode } from './pwa';
 import {armReminderAudio} from './alarm';
+import {captureSeniorSlide,playSeniorSlide} from './senior-slide';
 import '@fontsource-variable/manrope';
 import './styles.css';
 // Detect touch input even when WebKit reports pointer/media features differently; desktop keyboard/browser zoom is untouched.
@@ -13,15 +14,17 @@ const touchScreen=window.matchMedia('(pointer: coarse)');const viewport=document
 const root=createRoot(document.getElementById('app')!);
 const notices=createRoot(document.getElementById('pwa-notices')!);
 notices.render(<PwaNotice/>);startPwa();armReminderAudio();
-const lockedHome=(target:EventTarget|null)=>target instanceof Element&&!!target.closest('.shell.senior.page-today,.shell.senior.wall-mode');document.addEventListener('touchmove',e=>{if(lockedHome(e.target)&&e.cancelable)e.preventDefault()},{passive:false});
+const lockedHome=(target:EventTarget|null)=>target instanceof Element&&!!target.closest('.shell.senior');document.addEventListener('touchmove',e=>{if(lockedHome(e.target)&&e.cancelable)e.preventDefault()},{passive:false});
 let revision=0,dialogOpen=false,previousFocus:HTMLElement|null=null,previousLabel:string|null=null;
 const focusable='button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex="0"]';
 function controls(){return Array.from(document.querySelectorAll<HTMLElement>('.overlay [role=dialog] '+focusable.split(',').join(', .overlay [role=dialog] '))).filter(e=>e.getClientRects().length>0&&getComputedStyle(e).visibility==='visible');}
 document.addEventListener('keydown',e=>{if(e.key!=='Tab'||!dialogOpen)return;const items=controls();if(!items.length)return;const first=items[0],last=items.at(-1)!;if(e.shiftKey&&(document.activeElement===first||!items.includes(document.activeElement as HTMLElement))){e.preventDefault();last.focus()}else if(!e.shiftKey&&(document.activeElement===last||!items.includes(document.activeElement as HTMLElement))){e.preventDefault();first.focus()}});
 void startJourny(view=>{
  const opening=!!(view.overlay||view.reminder);if(opening&&!dialogOpen){previousFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;previousLabel=previousFocus?.getAttribute('aria-label')||null;}
+ const slide=captureSeniorSlide(view);
  setSeniorMode(view.mode==='senior');
  flushSync(()=>root.render(<CloudRoot><App key={(view.mode==='senior'&&['today','week'].includes(view.page)||view.mode==='family')?view.mode+'-'+view.page:++revision} view={view}/></CloudRoot>));
+ playSeniorSlide(slide,view);
  document.getElementById('startup')?.remove();
  for(const el of document.querySelectorAll<HTMLElement>('.shell,#pwa-notices')){el.inert=opening;}
  if(opening){if(!dialogOpen||!document.querySelector('.overlay')?.contains(document.activeElement)){const first=document.querySelector<HTMLElement>('.overlay #title')||controls().at(-1);first?.focus();}}
