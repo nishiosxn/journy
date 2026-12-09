@@ -2,7 +2,7 @@ import {readFileSync} from "node:fs";
 import {pathToFileURL} from "node:url";
 import {spawnSync} from "node:child_process";
 import {normalizeKey,validateRequest,classifyFailure} from "./check-easy-family-preflight.mjs";
-const expected={action:"publish-backend",rcSha:"2f479bf90d89e77794afbb8ba339ad9f780f6900",candidateCI:48137240385,layoutCI:48137240050,plan:"free",region:"aws-eu-west-1",url:"https://brainy-armadillo-433.eu-west-1.convex.cloud",frontend:"https://journy-v11-rc1-f2p2.onrender.com",blueprint:"exs-dc7kskuq1p3s738btntg",renderSync:"exe-dcc59hmtlv9c73bmol1g",noPaymentMethod:true,billingConfirmed:true,corsConfigured:true,explicitUserAuthorization:true};
+const expected={action:"publish-backend",rcSha:"8dfb205c7ee55db31fb1502618bfde9c86505102",candidateCI:48279158449,layoutCI:48279158475,plan:"free",region:"aws-eu-west-1",url:"https://brainy-armadillo-433.eu-west-1.convex.cloud",frontend:"https://journy-v11-rc1-f2p2.onrender.com",blueprint:"exs-dc7kskuq1p3s738btntg",renderSync:"exe-dccilr7lot8c73d24me0",noPaymentMethod:true,billingConfirmed:true,corsConfigured:true,explicitUserAuthorization:true};
 export function releaseArgs(r,raw){
  if(!r||Object.keys(expected).some(k=>r[k]!==expected[k])||Object.keys(r).some(k=>!(k in expected)))throw Error("RELEASE_REQUEST_REFUSED");
  validateRequest({action:"dry-run-only",rcSha:r.rcSha,plan:r.plan,region:r.region,url:r.url,noPaymentMethod:r.noPaymentMethod},raw);
