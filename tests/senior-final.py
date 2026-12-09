@@ -153,13 +153,10 @@ with sync_playwright() as p:
         click("Mise à jour disponible")
         expect(popup).to_be_visible()
         page.evaluate("window.__oldJournyDocument=true")
-        popup.get_by_role("button",name="Mettre à jour",exact=True).click()
-        page.wait_for_load_state("domcontentloaded")
+        # Synchronize with the actual replacement document rather than reading a context while it is being destroyed.
+        with page.expect_navigation(wait_until="domcontentloaded",timeout=45000):
+            popup.get_by_role("button",name="Mettre à jour",exact=True).click()
         expect(page.locator("header.bar")).to_be_visible(timeout=30000)
-        # New document, actual updated worker, preserved event.
-        for _ in range(100):
-            if page.evaluate("window.__oldJournyDocument!==true"):break
-            page.wait_for_timeout(100)
         assert page.evaluate("window.__oldJournyDocument!==true")
         assert page.evaluate("""()=>JSON.parse(localStorage.getItem('journy-beta-v091')).events.find(e=>e.id==='b').reminderLeads.includes(180)""")
         print("PASS",ENGINE,"automatic update popup, defer, apply, actual reload and preserved event",flush=True)
