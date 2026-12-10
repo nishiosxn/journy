@@ -785,3 +785,7 @@ body:has([data-gift-sliding]) .gift-cover[data-gift-finish="true"]{opacity:0}
 body:has([data-gift-sliding]) .gift-cover[data-gift-finish="true"] .gift-intro{visibility:hidden}
 .shell.senior.focus-display[data-gift-running] .senior-bottom-nav{padding-right:0!important}
 @media(prefers-reduced-motion:reduce){.gift-cover[data-gift-finish="true"]{transition:none}}
+
+/* Center the protected full-screen exit on the actual bottom navigation row. */
+.shell.senior .senior-nav-row{position:relative;flex:0 0 auto;min-width:0;width:100%}
+.shell.senior.focus-display .senior-nav-row>.focus-exit{top:50%;bottom:auto;right:0;transform:translateY(-50%)}

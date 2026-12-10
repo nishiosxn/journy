@@ -109,8 +109,12 @@ with sync_playwright() as p:
     exit_button=page.locator(".focus-exit")
     exit_button.click();expect(page.locator(".focus-display")).to_be_visible()
     page.reload(wait_until="domcontentloaded");expect(page.locator(".focus-display")).to_be_visible()
-    for w,h in [(390,844),(844,390),(1024,600),(1180,820)]:
+    for w,h in [(390,844),(844,390),(1024,600),(1024,768),(1180,820)]:
         page.set_viewport_size({"width":w,"height":h});lock_check()
+        for name in ("Ma semaine","Ajouter","Aujourd’hui"):
+            nav(name);settled()
+            assert page.evaluate("""()=>{const r=document.querySelector('.focus-exit').getBoundingClientRect(),n=document.querySelector('.senior-bottom-nav button:last-child').getBoundingClientRect();return Math.abs(r.top+r.height/2-n.top-n.height/2)<1&&r.left>=n.right&&r.bottom<=innerHeight&&r.right<=innerWidth}"""),(w,h,name,"centered focus exit")
+        if w==1180:page.screenshot(path=f"tests/settings-photos-{ENGINE}-focus-exit-centered.png")
     r=exit_button.bounding_box();page.mouse.move(r["x"]+r["width"]/2,r["y"]+r["height"]/2);page.mouse.down()
     page.clock.run_for(1600);expect(exit_button).to_have_attribute("data-ready","true");page.mouse.up()
     expect(page.locator("header.bar")).to_be_visible();expect(page.locator(".focus-display")).to_have_count(0)
