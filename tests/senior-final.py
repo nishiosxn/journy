@@ -84,7 +84,14 @@ with sync_playwright() as p:
     assert page.evaluate("""()=>{const a=[...document.querySelectorAll('.cal-axis span')],s=[...document.querySelector('.cal-lane').querySelectorAll('.cal-slot')];return a.length===s.length&&a.every((e,i)=>{const x=e.getBoundingClientRect(),y=s[i].getBoundingClientRect();return Math.abs(x.top+x.height/2-y.top-y.height/2)<2&&parseFloat(getComputedStyle(e).fontSize)>=14})}""")
     assert active(".weekhead button[aria-label='Semaine précédente']").bounding_box()["width"]>=48
     expect(active(".week-range")).to_contain_text("Semaine du")
+    page.screenshot(path=f"tests/settings-photos-{ENGINE}-1024-week.png")
     nav("Aujourd’hui");settled()
+    click("Écouter ma journée")
+    expect(page.locator(".speech-status")).to_have_count(0)
+    expect(page.get_by_role("button",name="Arrêter la lecture",exact=True)).to_be_visible()
+    page.evaluate("window.__speech.at(-1).onend()")
+    expect(page.locator(".speech-status")).to_have_count(0)
+    expect(page.get_by_role("button",name="Écouter ma journée",exact=True)).to_be_visible()
     # At varied sizes, all four creation steps and the calendar fit without scroll.
     for w,h in [(390,844),(844,390),(1024,600),(1180,820),(800,450)]:
         page.set_viewport_size({"width":w,"height":h})
