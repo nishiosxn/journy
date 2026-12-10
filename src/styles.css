@@ -730,3 +730,12 @@ body:has(.gift-overlay) #pwa-notices{visibility:hidden}
 @keyframes gift-reveal{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
 @media(max-height:500px){.gift-card{gap:7px;padding:12px}.gift-intro h1{font-size:clamp(24px,6vh,36px)}.gift-intro p:not(.gift-kicker){font-size:16px}.gift-card button{min-height:44px}.gift-tip{width:min(330px,calc(100vw - 24px))}.gift-tip h2{font-size:22px}.gift-tip p:not(.gift-kicker){font-size:15px}}
 @media(prefers-reduced-motion:reduce){.gift-intro{animation:none}}
+
+.gift-sparkles{position:absolute;inset:0;pointer-events:none;z-index:2}
+.gift-sparkles i{position:absolute;top:50%;left:50%;width:7px;height:7px;border-radius:2px;background:#d5b66c;opacity:0;animation:gift-spark .85s var(--spark-delay) ease-out both}
+.gift-sparkles i:nth-child(2n){background:#a9cbb0}
+.gift-tour[data-gift-stage="0"] .gift-tip{animation:gift-fade .45s ease-out}
+@keyframes gift-fade{from{opacity:0}to{opacity:1}}
+@keyframes gift-spark{0%{opacity:0;transform:translate(0,0) rotate(0)}25%{opacity:.9}100%{opacity:0;transform:translate(var(--spark-x),var(--spark-y)) rotate(100deg)}}
+@media(min-width:900px) and (orientation:landscape){.gift-overlay[data-gift-stage="5"] .gift-tip{width:min(310px,30vw)}}
+@media(prefers-reduced-motion:reduce){.gift-sparkles{display:none}.gift-tour[data-gift-stage="0"] .gift-tip{animation:none}}
