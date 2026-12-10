@@ -741,3 +741,8 @@ body:has(.gift-overlay) #pwa-notices{visibility:hidden}
 @media(prefers-reduced-motion:reduce){.gift-sparkles{display:none}.gift-tour[data-gift-stage="0"] .gift-tip{animation:none}}
 
 .gift-intro .gift-listen{background:transparent;border:0;color:var(--accent);font-size:clamp(14px,1.5vw,18px);min-height:44px;padding:4px 14px}
+
+/* Bound the card even while ResizeObserver recomputes its target. */
+.gift-tip{--gift-width:min(390px,calc(100vw - 24px));width:var(--gift-width)}
+@media(min-width:900px) and (orientation:landscape){.gift-overlay[data-gift-stage="5"] .gift-tip{--gift-width:min(310px,30vw);width:var(--gift-width)}}
+@media(max-height:500px){.gift-tip{--gift-width:min(330px,calc(100vw - 24px));width:var(--gift-width)}}

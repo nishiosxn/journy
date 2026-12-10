@@ -224,7 +224,11 @@ with sync_playwright() as p:
     def gift_capture(name,spot=False):
         card=page.locator(".gift-card")
         expect(card).to_be_visible()
-        assert card.evaluate("""e=>{const r=e.getBoundingClientRect();return r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&e.scrollHeight<=e.clientHeight+1}"""),name
+        try:
+            page.wait_for_function("""()=>{const e=document.querySelector('.gift-card');if(!e)return false;const r=e.getBoundingClientRect();return r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&e.scrollHeight<=e.clientHeight+1}""",timeout=5000)
+        except Exception:
+            page.screenshot(path=f"tests/settings-photos-{ENGINE}-gift-{name}-failure.png",animations="disabled")
+            raise AssertionError((name,card.evaluate("e=>({rect:e.getBoundingClientRect().toJSON(),scroll:e.scrollHeight,client:e.clientHeight,width:innerWidth,height:innerHeight})")))
         if spot:expect(page.locator(".gift-spotlight")).to_be_visible()
         page.screenshot(path=f"tests/settings-photos-{ENGINE}-gift-{name}.png",animations="disabled")
     gift_capture("welcome")
@@ -232,6 +236,8 @@ with sync_playwright() as p:
     assert "Bonjour" in page.evaluate("window.__speech.at(-1).text")
     click("Ouvrir mon cadeau");expect(page.locator(".gift-overlay")).to_have_attribute("data-gift-stage","0")
     gift_capture("01-clock",True)
+    page.set_viewport_size({"width":844,"height":390});gift_capture("01-clock-compact")
+    page.set_viewport_size({"width":1024,"height":768})
     click("Suivant");page.reload(wait_until="domcontentloaded");expect(page.locator(".gift-overlay")).to_have_attribute("data-gift-stage","1")
     names=["01-clock","02-weather","03-photos","04-hello","05-note","06-agenda","07-week","08-add"]
     for i in range(1,8):
