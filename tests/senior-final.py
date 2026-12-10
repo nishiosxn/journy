@@ -234,23 +234,36 @@ with sync_playwright() as p:
         page.wait_for_function("""()=>{const overlay=document.querySelector('.gift-overlay'),sel=overlay?.dataset.giftTarget;if(!sel)return true;const target=document.querySelector('.shell.senior '+sel),r=target?.getBoundingClientRect(),s=overlay.querySelector('.gift-spotlight')?.getBoundingClientRect();if(!r||!r.width||!r.height)return !s;const x=Math.max(4,r.left-4),y=Math.max(4,r.top-4),right=Math.min(innerWidth-4,r.right+4),bottom=Math.min(innerHeight-4,r.bottom+4);return !!s&&Math.abs(s.left-x)<2&&Math.abs(s.top-y)<2&&Math.abs(s.right-right)<2&&Math.abs(s.bottom-bottom)<2}""",timeout=5000)
         page.screenshot(path=f"tests/settings-photos-{ENGINE}-gift-{name}.png",animations="disabled")
     gift_capture("welcome")
-    click("Écouter le message de Noël")
-    assert "Bonjour" in page.evaluate("window.__speech.at(-1).text")
+    expect(page.locator(".gift-overlay").get_by_role("button",name=re.compile("Écouter"))).to_have_count(0)
+    speech_before=page.evaluate("window.__speech.length")
     click("Ouvrir mon cadeau");expect(page.locator(".gift-overlay")).to_have_attribute("data-gift-stage","0")
-    gift_capture("01-clock",True)
-    page.set_viewport_size({"width":844,"height":390});gift_capture("01-clock-compact")
-    page.set_viewport_size({"width":1024,"height":768})
-    click("Suivant");page.reload(wait_until="domcontentloaded");expect(page.locator(".gift-overlay")).to_have_attribute("data-gift-stage","1")
-    names=["01-clock","02-weather","03-photos","04-hello","05-note","06-agenda","07-week","08-add"]
-    for i in range(1,8):
+    selectors=[".bento-clock",".weather-card",".rotating-album",".daily-heading",".rotating-note",".day-list"]
+    names=["01-clock","02-weather","03-photos","04-hello","05-note","06-agenda","07-today-nav","08-week-nav","09-week","10-add-nav","11-add","12-return"]
+    for i in range(12):
         expect(page.locator(".gift-overlay")).to_have_attribute("data-gift-stage",str(i))
+        if i<6:
+            for j,sel in enumerate(selectors):
+                if j<=i:expect(page.locator(".shell "+sel)).to_be_visible()
+                else:expect(page.locator(".shell "+sel)).to_be_hidden()
+            expect(page.locator(".senior-bottom-nav")).to_be_hidden()
+        elif i in (6,7,9,11):expect(page.locator(".senior-bottom-nav")).to_be_visible()
+        expect(page.locator(".gift-overlay").get_by_role("button",name=re.compile("Écouter"))).to_have_count(0)
         gift_capture(names[i],True)
-        page.set_viewport_size({"width":844,"height":390})
-        gift_capture(names[i]+"-compact")
+        page.set_viewport_size({"width":844,"height":390});gift_capture(names[i]+"-compact")
         page.set_viewport_size({"width":1024,"height":768})
-        if i<7:click("Suivant")
-    expect(page.locator(".shell.page-add")).to_be_visible()
-    click("Terminer");expect(page.get_by_text("Créé par Bapt, pour sa mamie chérie.",exact=True)).to_be_visible()
+        if i==0:
+            click("Suivant");page.reload(wait_until="domcontentloaded");expect(page.locator(".gift-overlay")).to_have_attribute("data-gift-stage","1")
+        elif i in (7,9,11):
+            nav_page={7:"week",9:"add",11:"today"}[i]
+            target=page.locator('.senior-bottom-nav button[data-gift-nav="'+nav_page+'"]')
+            expect(target).to_be_enabled();target.click()
+            if i!=11:
+                expect(page.locator(".shell.page-"+nav_page)).to_be_visible()
+                page.wait_for_function("()=>!document.querySelector('[data-gift-sliding]')")
+        else:click("Suivant")
+    expect(page.locator(".shell.page-today")).to_be_visible()
+    expect(page.get_by_text("Créé par Bapt, pour sa mamie chérie.",exact=True)).to_be_visible()
+    assert page.evaluate("window.__speech.length")==0
     gift_capture("end");click("Découvrir mon Journy")
     expect(page.locator(".gift-overlay")).to_have_count(0);expect(page.locator(".focus-display.page-today")).to_be_visible()
     assert page.evaluate("JSON.stringify(JSON.parse(localStorage.getItem('journy-beta-v091')).events)")==before_events
