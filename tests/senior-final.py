@@ -221,16 +221,29 @@ with sync_playwright() as p:
     before_events=page.evaluate("JSON.stringify(JSON.parse(localStorage.getItem('journy-beta-v091')).events)")
     click("Senior");gift=page.get_by_role("dialog",name=re.compile("Bonjour"))
     expect(gift).to_be_visible();expect(page.locator("header.bar")).to_have_count(0)
-    page.screenshot(path=f"tests/settings-photos-{ENGINE}-gift-welcome.png")
+    def gift_capture(name,spot=False):
+        card=page.locator(".gift-card")
+        expect(card).to_be_visible()
+        assert card.evaluate("""e=>{const r=e.getBoundingClientRect();return r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&e.scrollHeight<=e.clientHeight+1}"""),name
+        if spot:expect(page.locator(".gift-spotlight")).to_be_visible()
+        page.screenshot(path=f"tests/settings-photos-{ENGINE}-gift-{name}.png",animations="disabled")
+    gift_capture("welcome")
+    click("Écouter le message de Noël")
+    assert "Bonjour" in page.evaluate("window.__speech.at(-1).text")
     click("Ouvrir mon cadeau");expect(page.locator(".gift-overlay")).to_have_attribute("data-gift-stage","0")
-    expect(page.locator(".gift-spotlight")).to_be_visible();page.screenshot(path=f"tests/settings-photos-{ENGINE}-gift-clock.png")
+    gift_capture("01-clock",True)
     click("Suivant");page.reload(wait_until="domcontentloaded");expect(page.locator(".gift-overlay")).to_have_attribute("data-gift-stage","1")
-    for i in range(1,7):
-        expect(page.locator(".gift-overlay")).to_have_attribute("data-gift-stage",str(i));click("Suivant")
-    expect(page.locator(".gift-overlay")).to_have_attribute("data-gift-stage","7")
-    expect(page.locator(".shell.page-add")).to_be_visible();page.screenshot(path=f"tests/settings-photos-{ENGINE}-gift-add.png")
+    names=["01-clock","02-weather","03-photos","04-hello","05-note","06-agenda","07-week","08-add"]
+    for i in range(1,8):
+        expect(page.locator(".gift-overlay")).to_have_attribute("data-gift-stage",str(i))
+        gift_capture(names[i],True)
+        page.set_viewport_size({"width":844,"height":390})
+        gift_capture(names[i]+"-compact")
+        page.set_viewport_size({"width":1024,"height":768})
+        if i<7:click("Suivant")
+    expect(page.locator(".shell.page-add")).to_be_visible()
     click("Terminer");expect(page.get_by_text("Créé par Bapt, pour sa mamie chérie.",exact=True)).to_be_visible()
-    page.screenshot(path=f"tests/settings-photos-{ENGINE}-gift-end.png");click("Découvrir mon Journy")
+    gift_capture("end");click("Découvrir mon Journy")
     expect(page.locator(".gift-overlay")).to_have_count(0);expect(page.locator(".focus-display.page-today")).to_be_visible()
     assert page.evaluate("JSON.stringify(JSON.parse(localStorage.getItem('journy-beta-v091')).events)")==before_events
     page.reload(wait_until="domcontentloaded");expect(page.locator(".focus-display.page-today")).to_be_visible();expect(page.locator(".gift-overlay")).to_have_count(0)

@@ -739,3 +739,5 @@ body:has(.gift-overlay) #pwa-notices{visibility:hidden}
 @keyframes gift-spark{0%{opacity:0;transform:translate(0,0) rotate(0)}25%{opacity:.9}100%{opacity:0;transform:translate(var(--spark-x),var(--spark-y)) rotate(100deg)}}
 @media(min-width:900px) and (orientation:landscape){.gift-overlay[data-gift-stage="5"] .gift-tip{width:min(310px,30vw)}}
 @media(prefers-reduced-motion:reduce){.gift-sparkles{display:none}.gift-tour[data-gift-stage="0"] .gift-tip{animation:none}}
+
+.gift-intro .gift-listen{background:transparent;border:0;color:var(--accent);font-size:clamp(14px,1.5vw,18px);min-height:44px;padding:4px 14px}
