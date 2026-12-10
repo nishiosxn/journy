@@ -24,6 +24,9 @@ def account(page):
 def ready(page):
     expect(page.locator(".cloud-indicator")).to_have_attribute("data-state","ready",timeout=30000)
     expect(page.locator(".cloud-indicator")).to_have_text("Synchronisé")
+    if page.locator(".cloud-sync-square").count():
+        expect(page.locator(".cloud-sync-square")).to_have_attribute("data-tone","green")
+        assert page.locator(".cloud-sync-square svg").count()==1
 def load(context):
     page=context.new_page()
     page.goto(URL,wait_until="domcontentloaded")

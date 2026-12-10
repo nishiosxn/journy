@@ -38,7 +38,9 @@ with sync_playwright() as p:
     assert page.evaluate("window.__speech.length")>=1
     assert page.evaluate("window.__speech.at(-1).text").strip()
     expect(page.locator(".appointment-overlay")).to_have_count(0)
+    expect(page.locator(".speech-status")).to_have_count(0)
     page.evaluate("window.__speech.at(-1).onend()")
+    expect(page.locator(".speech-status")).to_have_count(0)
     print("PASS",ENGINE,"appointment tap reads locally and next appointment displays countdown",flush=True)
     # Finger direction matches physical tab positions; two real panels animate in opposite directions.
     def swipe(selector,dx,dy=0):
@@ -76,6 +78,13 @@ with sync_playwright() as p:
     active(".cal-slot").first.click();expect(page.get_by_role("dialog",name="Nouveau rendez-vous")).to_be_visible()
     swipe(".appointment-overlay h2",-180,10);expect(page.locator(".focus-display.page-today")).to_be_visible();settled()
     expect(page.locator(".appointment-overlay")).to_have_count(0)
+    # At tablet size each hour is centered in its corresponding slot, controls are large.
+    page.set_viewport_size({"width":1024,"height":768})
+    nav("Ma semaine");settled()
+    assert page.evaluate("""()=>{const a=[...document.querySelectorAll('.cal-axis span')],s=[...document.querySelector('.cal-lane').querySelectorAll('.cal-slot')];return a.length===s.length&&a.every((e,i)=>{const x=e.getBoundingClientRect(),y=s[i].getBoundingClientRect();return Math.abs(x.top+x.height/2-y.top-y.height/2)<2&&parseFloat(getComputedStyle(e).fontSize)>=14})}""")
+    assert active(".weekhead button[aria-label='Semaine précédente']").bounding_box()["width"]>=48
+    expect(active(".week-range")).to_contain_text("Semaine du")
+    nav("Aujourd’hui");settled()
     # At varied sizes, all four creation steps and the calendar fit without scroll.
     for w,h in [(390,844),(844,390),(1024,600),(1180,820),(800,450)]:
         page.set_viewport_size({"width":w,"height":h})
