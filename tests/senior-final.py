@@ -236,6 +236,7 @@ with sync_playwright() as p:
     gift_capture("welcome")
     expect(page.locator(".gift-overlay").get_by_role("button",name=re.compile("Écouter"))).to_have_count(0)
     speech_before=page.evaluate("window.__speech.length")
+    page.add_init_script("""window.__giftSlides=[];new MutationObserver(records=>{for(const r of records){if(r.attributeName==='data-gift-sliding'&&r.target.hasAttribute('data-gift-sliding'))window.__giftSlides.push(r.target.dataset.slideDirection)}}).observe(document,{subtree:true,attributes:true,attributeFilter:['data-gift-sliding']})""")
     click("Ouvrir mon cadeau");expect(page.locator(".gift-overlay")).to_have_attribute("data-gift-stage","0")
     selectors=[".bento-clock",".weather-card",".rotating-album",".daily-heading",".rotating-note",".day-list"]
     names=["01-clock","02-weather","03-photos","04-hello","05-note","06-agenda","07-today-nav","08-week-nav","09-week","10-add-nav","11-add","12-return"]
@@ -252,7 +253,9 @@ with sync_playwright() as p:
         page.set_viewport_size({"width":844,"height":390});gift_capture(names[i]+"-compact")
         page.set_viewport_size({"width":1024,"height":768})
         if i==0:
+            assert page.evaluate("window.__speech.length")==speech_before
             click("Suivant");page.reload(wait_until="domcontentloaded");expect(page.locator(".gift-overlay")).to_have_attribute("data-gift-stage","1")
+            speech_before=page.evaluate("window.__speech.length")
         elif i in (7,9,11):
             nav_page={7:"week",9:"add",11:"today"}[i]
             target=page.locator('.senior-bottom-nav button[data-gift-nav="'+nav_page+'"]')
@@ -263,7 +266,9 @@ with sync_playwright() as p:
         else:click("Suivant")
     expect(page.locator(".shell.page-today")).to_be_visible()
     expect(page.get_by_text("Créé par Bapt, pour sa mamie chérie.",exact=True)).to_be_visible()
-    assert page.evaluate("window.__speech.length")==0
+    page.wait_for_function("()=>!document.querySelector('[data-gift-sliding]')")
+    assert page.evaluate("window.__giftSlides")==["right","left","right"],page.evaluate("window.__giftSlides")
+    assert page.evaluate("window.__speech.length")==speech_before
     gift_capture("end");click("Découvrir mon Journy")
     expect(page.locator(".gift-overlay")).to_have_count(0);expect(page.locator(".focus-display.page-today")).to_be_visible()
     assert page.evaluate("JSON.stringify(JSON.parse(localStorage.getItem('journy-beta-v091')).events)")==before_events

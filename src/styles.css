@@ -778,3 +778,10 @@ body:has(.gift-overlay) #pwa-notices{visibility:hidden}
 .shell[data-gift-running] .senior-slide-viewport[data-gift-sliding] .senior-slide-page{pointer-events:none}
 @media(max-height:500px){.gift-actions button{min-height:50px;font-size:16px;padding:6px 8px}.shell.senior[data-gift-full="true"]{padding-bottom:122px}.gift-full-tip .gift-tip{padding:7px 12px;gap:3px 8px}.gift-full-tip .gift-card h2{font-size:20px}.gift-full-tip .gift-card p:not(.gift-kicker){font-size:14px}.gift-full-tip .gift-skip{min-height:28px!important}}
 @media(prefers-reduced-motion:reduce){.shell[data-gift-reveal] *{animation:none!important}}
+
+/* The homeward slide remains visible before the closing message fades in. */
+.gift-cover[data-gift-finish="true"]{transition:opacity .32s ease-out}
+body:has([data-gift-sliding]) .gift-cover[data-gift-finish="true"]{opacity:0}
+body:has([data-gift-sliding]) .gift-cover[data-gift-finish="true"] .gift-intro{visibility:hidden}
+.shell.senior.focus-display[data-gift-running] .senior-bottom-nav{padding-right:0!important}
+@media(prefers-reduced-motion:reduce){.gift-cover[data-gift-finish="true"]{transition:none}}
