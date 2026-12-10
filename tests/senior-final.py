@@ -230,6 +230,8 @@ with sync_playwright() as p:
             page.screenshot(path=f"tests/settings-photos-{ENGINE}-gift-{name}-failure.png",animations="disabled")
             raise AssertionError((name,card.evaluate("e=>({rect:e.getBoundingClientRect().toJSON(),scroll:e.scrollHeight,client:e.clientHeight,width:innerWidth,height:innerHeight})")))
         if spot:expect(page.locator(".gift-spotlight")).to_be_visible()
+        # Wait for the real spotlight rectangle, not a stale rectangle from the previous viewport.
+        page.wait_for_function("""()=>{const overlay=document.querySelector('.gift-overlay'),sel=overlay?.dataset.giftTarget;if(!sel)return true;const target=document.querySelector('.shell.senior '+sel),r=target?.getBoundingClientRect(),s=overlay.querySelector('.gift-spotlight')?.getBoundingClientRect();if(!r||!r.width||!r.height)return !s;const x=Math.max(4,r.left-4),y=Math.max(4,r.top-4),right=Math.min(innerWidth-4,r.right+4),bottom=Math.min(innerHeight-4,r.bottom+4);return !!s&&Math.abs(s.left-x)<2&&Math.abs(s.top-y)<2&&Math.abs(s.right-right)<2&&Math.abs(s.bottom-bottom)<2}""",timeout=5000)
         page.screenshot(path=f"tests/settings-photos-{ENGINE}-gift-{name}.png",animations="disabled")
     gift_capture("welcome")
     click("Écouter le message de Noël")
