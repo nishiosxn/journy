@@ -6,7 +6,7 @@ const urls=new Set(FILES.map(f=>new URL(f,root).href));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
  try{
-  await cache.addAll([...urls].map(url=>new Request(url,{credentials:'same-origin'})));
+  await cache.addAll([...urls].map(url=>new Request(url,{credentials:'same-origin',cache:'reload'})));
   const response=await cache.match(shell);
   if(!response||!response.ok)throw Error('Missing app shell');
   await cache.put(root.href,response.clone());
@@ -17,7 +17,7 @@ self.addEventListener('message',event=>{if(event.data?.type==='SKIP_WAITING')eve
 self.addEventListener('fetch',event=>{
  const req=event.request,u=new URL(req.url);
  if(req.method!=='GET'||u.origin!==root.origin||!u.pathname.startsWith(root.pathname))return;
- if(u.pathname.startsWith(new URL('natural-voice/',root).pathname))return;
+ if(u.pathname.startsWith(new URL('natural-voice/',root).pathname)||u.pathname===new URL('release.json',root).pathname)return;
  if(req.mode==='navigate'){
   event.respondWith((async()=>{
    const cache=await caches.open(CACHE);

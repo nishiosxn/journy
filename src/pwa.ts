@@ -1,8 +1,9 @@
 import { flushStorage, getStorageError } from './storage';
 import {cloudBridge} from './cloud-bridge';
+import {BUILD} from './version';
 type InstallEvent=Event & {prompt:()=>Promise<void>;userChoice:Promise<{outcome:string}>};
 type Wake= {released:boolean;release:()=>Promise<void>;addEventListener:(name:string,fn:()=>void)=>void};
-type PwaState={online:boolean;ready:boolean;update:boolean;applying:boolean;installable:boolean;installed:boolean;wakeSupported:boolean;wakeEnabled:boolean;wakeActive:boolean;message:string};
+type PwaState={online:boolean;ready:boolean;update:boolean;applying:boolean;installable:boolean;installed:boolean;wakeSupported:boolean;wakeEnabled:boolean;wakeActive:boolean;message:string;remoteBuild?:string};
 const readWake=()=>{try{return localStorage.getItem('journy-beta-wake')!=='off'}catch{return true}};
 let state:PwaState={online:navigator.onLine,ready:false,update:false,applying:false,installable:false,installed:matchMedia('(display-mode: standalone)').matches||!!(navigator as Navigator & {standalone?:boolean}).standalone,wakeSupported:'wakeLock' in navigator,wakeEnabled:readWake(),wakeActive:false,message:''};
 const listeners=new Set<()=>void>();const set=(patch:Partial<PwaState>)=>{state={...state,...patch};listeners.forEach(fn=>fn());};
@@ -27,7 +28,7 @@ export async function checkUpdate(automatic=false){
  if(checking)return checking;
  if(automatic&&lastCheck&&Date.now()-lastCheck>=0&&Date.now()-lastCheck<60000)return;
  lastCheck=Date.now();
- checking=(async()=>{try{await registration!.update();set({update:!!registration?.waiting&&!!navigator.serviceWorker.controller});if(!automatic)set({message:registration?.waiting?'Une mise à jour est prête.':registration?.installing?'Une nouvelle version se prépare.':'Aucune nouvelle version détectée.'});}catch{if(!automatic)set({message:'Vérification indisponible pour le moment.'});}})();
+ checking=(async()=>{let remote:string|undefined;try{const u=new URL('release.json',document.baseURI);u.searchParams.set('check',String(Date.now()));const response=await fetch(u,{cache:'no-store',credentials:'same-origin'});if(response.ok){const data=await response.json();if(typeof data.revision==='string'&&/^[a-f0-9]{40}$/.test(data.revision))remote=data.revision}}catch{}try{await registration!.update();set({remoteBuild:remote,update:!!registration?.waiting&&!!navigator.serviceWorker.controller});if(!automatic)set({message:registration?.waiting?'Une mise à jour est prête.':registration?.installing?'Une nouvelle version se prépare.':remote&&remote!==BUILD?'Nouvelle compilation détectée ('+remote.slice(0,7)+'). Fermez puis rouvrez Journy et vérifiez à nouveau, sans effacer vos données.':remote?'Votre compilation est à jour.':'Vérification effectuée, version serveur non confirmée.'});}catch{if(!automatic)set({remoteBuild:remote,message:'Vérification indisponible pour le moment.'});}})();
  try{await checking;}finally{checking=undefined;}
 }
 export async function applyUpdate(){
@@ -53,6 +54,7 @@ export function startPwa(){
  addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e as InstallEvent;set({installable:true});});
  addEventListener('appinstalled',()=>{installEvent=undefined;set({installed:true,installable:false});});
  document.addEventListener('visibilitychange',()=>{void syncWake();if(document.visibilityState==='visible'&&navigator.onLine&&registration?.active&&!registration.installing)void checkUpdate(true);});
+ window.addEventListener('pageshow',()=>{if(navigator.onLine)void checkUpdate(true)});window.addEventListener('focus',()=>{if(navigator.onLine)void checkUpdate(true)});
  document.addEventListener('pointerdown',()=>{void syncWake();},{passive:true});
  void syncWake();
  if(!('serviceWorker' in navigator)||!import.meta.env.PROD)return;
@@ -60,7 +62,7 @@ export function startPwa(){
  navigator.serviceWorker.addEventListener('controllerchange',()=>{set({ready:true,update:false});reloadWhenActivated();});
  const url=new URL('sw.js',document.baseURI);
  const scope=new URL('./',url).href;
- const obtain=async()=>{const existing=await navigator.serviceWorker.getRegistration(scope);if(existing&&existing.scope===scope&&(existing.active||existing.installing||existing.waiting))return existing;if(!navigator.onLine)throw Error('offline');return navigator.serviceWorker.register(url,{scope,updateViaCache:'none'});};
+ const obtain=async()=>{const existing=await navigator.serviceWorker.getRegistration(scope);if(!navigator.onLine){if(existing)return existing;throw Error('offline')}try{return await navigator.serviceWorker.register(url,{scope,updateViaCache:'none'})}catch(e){if(existing)return existing;throw e}};
  obtain().then(reg=>{
    registration=reg;const inspect=()=>set({update:!!reg.waiting&&!!navigator.serviceWorker.controller,ready:!!navigator.serviceWorker.controller});inspect();
    reg.addEventListener('updatefound',()=>{const worker=reg.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed')inspect();});});

@@ -23,7 +23,7 @@ void startJourny(view=>{
  const opening=!!(view.overlay||view.reminder);if(opening&&!dialogOpen){previousFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;previousLabel=previousFocus?.getAttribute('aria-label')||null;}
  const slide=captureSeniorSlide(view);
  setSeniorMode(view.mode==='senior');
- flushSync(()=>root.render(<CloudRoot><App key={(view.mode==='senior'&&['today','week'].includes(view.page)||view.mode==='family')?view.mode+'-'+view.page:++revision} view={view}/></CloudRoot>));
+ flushSync(()=>root.render(<CloudRoot><App key={(view.mode==='senior'||view.mode==='family')?view.mode+'-'+view.page:++revision} view={view}/></CloudRoot>));
  playSeniorSlide(slide,view);
  document.getElementById('startup')?.remove();
  for(const el of document.querySelectorAll<HTMLElement>('.shell,#pwa-notices')){el.inert=opening;}

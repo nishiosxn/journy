@@ -42,6 +42,14 @@ with sync_playwright() as p:
     page.evaluate("window.__speech.at(-1).onend()")
     expect(page.locator(".speech-status")).to_have_count(0)
     print("PASS",ENGINE,"appointment tap reads locally and next appointment displays countdown",flush=True)
+    # Real touch tap opens and closes the photo frame; its clock is independent of the dashboard.
+    page.locator(".album-open").tap();expect(page.get_by_role("dialog",name="Cadre photo plein écran")).to_be_visible()
+    expect(page.locator(".photo-frame-weekday")).to_have_text("jeudi")
+    expect(page.locator(".photo-frame-time")).to_have_text("08:00")
+    expect(page.locator(".photo-frame-date")).to_have_text("3 décembre")
+    page.screenshot(path=f"tests/settings-photos-{ENGINE}-photo-frame.png",animations="disabled")
+    page.locator(".photo-frame-close").tap();expect(page.locator(".photo-frame")).to_have_count(0)
+    expect(page.locator(".focus-display.page-today")).to_be_visible()
     # Finger direction matches physical tab positions; two real panels animate in opposite directions.
     def swipe(selector,dx,dy=0):
         page.locator(selector).evaluate("""(el,{dx,dy})=>{const x=innerWidth/2,y=innerHeight/2;const t=(a,b)=>({identifier:1,clientX:a,clientY:b});const fire=(name,touches,changed)=>{const e=new Event(name,{bubbles:true,cancelable:true});Object.defineProperties(e,{touches:{value:touches},changedTouches:{value:changed}});el.dispatchEvent(e)};fire('touchstart',[t(x,y)],[t(x,y)]);fire('touchmove',[t(x+dx,y+dy)],[t(x+dx,y+dy)]);fire('touchend',[],[t(x+dx,y+dy)])}""",{"dx":dx,"dy":dy})
@@ -52,6 +60,9 @@ with sync_playwright() as p:
     def sliding(direction):
         assert page.evaluate("""dir=>{const v=document.querySelector('.senior-slide-viewport'),g=v?.querySelector('[data-slide-ghost]'),n=v?.querySelector('.senior-slide-page:not([data-slide-ghost])');return v?.dataset.slideDirection===dir&&g?.inert&&g.getAnimations().length>0&&n.getAnimations().length>0}""",direction),direction
         settled()
+    page.locator('.senior-bottom-nav button[data-gift-nav="week"]').tap();expect(page.locator(".focus-display.page-week")).to_be_visible();settled()
+    expect(page.locator(".appointment-overlay")).to_have_count(0)
+    page.locator('.senior-bottom-nav button[data-gift-nav="today"]').tap();expect(page.locator(".focus-display.page-today")).to_be_visible();settled()
     # Pause midway, reverse the finger, then release a short gesture. Both panels must move pixel-for-pixel.
     partial=page.locator(".rc32-today").evaluate("""el=>{const x=innerWidth/2,y=innerHeight/2,t=a=>({identifier:1,clientX:x+a,clientY:y});const fire=(name,a,end=false)=>{const e=new Event(name,{bubbles:true,cancelable:true});Object.defineProperties(e,{touches:{value:end?[]:[t(a)]},changedTouches:{value:[t(a)]}});el.dispatchEvent(e)};const measure=()=>{const v=document.querySelector('.senior-slide-viewport'),a=v.querySelector('.senior-slide-page:not([data-slide-preview])'),b=v.querySelector('[data-slide-preview]');return {x:a.getBoundingClientRect().left-v.getBoundingClientRect().left,edge:b?.getBoundingClientRect().right-v.getBoundingClientRect().left,inert:b?.inert,page:b?.dataset.seniorPage}};fire('touchstart',0);fire('touchmove',120);const first=measure();fire('touchmove',40);const second=measure();fire('touchend',40,true);return {first,second}}""")
     assert partial["first"]["inert"] and partial["first"]["page"]=="week" and abs(partial["first"]["x"]-120)<2 and abs(partial["first"]["edge"]-120)<2,partial
@@ -261,7 +272,7 @@ with sync_playwright() as p:
     expect(page.locator(".gift-overlay").get_by_role("button",name=re.compile("Écouter"))).to_have_count(0)
     speech_before=page.evaluate("window.__speech.length")
     page.add_init_script("""window.__giftSlides=[];new MutationObserver(records=>{for(const r of records){if(r.attributeName==='data-gift-sliding'&&r.target.hasAttribute('data-gift-sliding'))window.__giftSlides.push(r.target.dataset.slideDirection)}}).observe(document,{subtree:true,attributes:true,attributeFilter:['data-gift-sliding']})""")
-    click("Ouvrir mon cadeau");expect(page.locator(".gift-overlay")).to_have_attribute("data-gift-stage","0")
+    button("Ouvrir mon cadeau").tap();expect(page.locator(".gift-overlay")).to_have_attribute("data-gift-stage","0")
     selectors=[".bento-clock",".weather-card",".rotating-album",".daily-heading",".rotating-note",".day-list"]
     names=["01-clock","02-weather","03-photos","04-hello","05-note","06-agenda","07-today-nav","08-week-nav","09-week","10-add-nav","11-add","12-return"]
     stable_size=None
@@ -296,7 +307,7 @@ with sync_playwright() as p:
         elif i in (7,9,11):
             nav_page={7:"week",9:"add",11:"today"}[i]
             target=page.locator('.senior-bottom-nav button[data-gift-nav="'+nav_page+'"]')
-            expect(target).to_be_enabled();target.click()
+            expect(target).to_be_enabled();target.tap()
             if i!=11:
                 expect(page.locator(".shell.page-"+nav_page)).to_be_visible()
                 page.wait_for_function("()=>!document.querySelector('[data-gift-sliding]')")

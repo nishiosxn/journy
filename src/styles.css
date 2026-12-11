@@ -798,3 +798,26 @@ body:has([data-gift-sliding]) .gift-cover[data-gift-finish="true"] .gift-intro{v
 @media(min-width:651px) and (max-height:650px){.senior .rc32-today .bento-left .bento-clock .clock-weekday{font-size:min(12cqi,4.3vh,36px)}.senior .rc32-today .bento-left .bento-clock .clock{font-size:min(23cqi,7.3vh,84px)}.senior .rc32-today .bento-left .bento-clock .date{font-size:min(8.7cqi,3.4vh,28px)}}
 @media(max-height:500px) and (orientation:landscape){.senior .rc32-today .bento-left .bento-clock{gap:1px;padding:4px 8px}.senior .rc32-today .bento-left .bento-clock .clock-weekday{font-size:min(11.5cqi,4.3vh,24px);padding:2px 4px}.senior .rc32-today .bento-left .bento-clock .clock{font-size:min(22cqi,8vh,42px)}.senior .rc32-today .bento-left .bento-clock .date{font-size:min(8.5cqi,3.5vh,20px)}}
 @media(max-width:650px) and (orientation:portrait){.senior .rc32-today .bento-left .bento-clock{gap:2px}.senior .rc32-today .bento-left .bento-clock .clock-weekday{font-size:min(12cqi,3vh,26px);padding:2px 4px}.senior .rc32-today .bento-left .bento-clock .clock{font-size:min(23cqi,5.5vh,54px)}.senior .rc32-today .bento-left .bento-clock .date{font-size:min(8.7cqi,2.4vh,19px)}}
+
+/* Tablet photo frame: preserve the dashboard card and display the complete photo. */
+.album-open{display:flex;flex:1 1 0;min-width:0;min-height:0;width:100%;height:100%;padding:0;border:0;border-radius:inherit;background:transparent;overflow:hidden;touch-action:manipulation}
+.album-open:disabled{opacity:1;cursor:default}.album-open:focus-visible{outline-offset:-4px}
+.photo-frame{position:fixed;inset:0;z-index:70;isolation:isolate;background:#111b17;overflow:hidden;touch-action:manipulation;transform-origin:center;animation:photo-frame-in .36s cubic-bezier(.22,.7,.25,1) both}
+.photo-frame-closing{animation:photo-frame-out .32s cubic-bezier(.4,0,.2,1) both;pointer-events:none}
+.photo-frame-layer{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
+.photo-frame-layer img,.photo-frame-layer svg{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
+.photo-frame-current{animation:photo-frame-fade .85s ease-in-out both}
+.photo-frame-current img,.photo-frame-current svg{animation:photo-frame-drift var(--photo-duration,60s) linear both}
+.photo-frame-clock{position:absolute;left:clamp(20px,5vw,68px);bottom:clamp(24px,6vh,80px);color:white;display:grid;gap:4px;text-shadow:0 2px 6px #000,0 4px 20px #000,0 0 36px #000a;pointer-events:none;font-family:Manrope,system-ui,sans-serif}
+.photo-frame-weekday{font-size:clamp(26px,min(5vw,7vh),64px);font-weight:800;text-transform:capitalize;line-height:1.13}
+.photo-frame-time{font-size:clamp(58px,min(12vw,18vh),160px);font-weight:750;line-height:1;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.photo-frame-date{font-size:clamp(22px,min(4vw,5.5vh),48px);font-weight:700;line-height:1.15}
+.photo-frame-close{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;background:transparent;padding:0;touch-action:manipulation}
+.photo-frame-close:focus-visible{outline-offset:-5px}
+body:has(.photo-frame) #pwa-notices{visibility:hidden}
+@keyframes photo-frame-in{from{transform:translate(var(--frame-x),var(--frame-y)) scale(var(--frame-sx),var(--frame-sy));opacity:.6;border-radius:24px}to{transform:none;opacity:1;border-radius:0}}
+@keyframes photo-frame-out{from{transform:none;opacity:1}to{transform:translate(var(--frame-x),var(--frame-y)) scale(var(--frame-sx),var(--frame-sy));opacity:.2;border-radius:24px}}
+@keyframes photo-frame-fade{from{opacity:0}to{opacity:1}}
+@keyframes photo-frame-drift{from{transform:scale(1.035)}to{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.photo-frame,.photo-frame-current,.photo-frame-current img,.photo-frame-current svg{animation:none}}
+@media(pointer:coarse){.senior-bottom-nav button,.gift-overlay button,.album-open{touch-action:manipulation;-webkit-tap-highlight-color:transparent}.gift-tour .gift-tip{will-change:left,top}}

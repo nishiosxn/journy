@@ -5,8 +5,15 @@ const key='journy-senior-swipe-v1';
 let suppressTouchClickUntil=0;
 // Survives the page remount after a successful swipe; a fresh touch or mouse press clears it.
 document.addEventListener('touchstart',()=>{suppressTouchClickUntil=0},{capture:true,passive:true});
-document.addEventListener('pointerdown',()=>{suppressTouchClickUntil=0},{capture:true,passive:true});
-document.addEventListener('click',e=>{if(Date.now()<suppressTouchClickUntil&&e.detail!==0&&e.target instanceof Element&&e.target.closest('.shell.senior,.appointment-overlay')){e.preventDefault();e.stopImmediatePropagation();suppressTouchClickUntil=0}},true);
+document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.pointerType==='pen')suppressTouchClickUntil=0},{capture:true,passive:true});
+document.addEventListener('click',e=>{if(Date.now()<suppressTouchClickUntil&&e.isTrusted&&e.target instanceof Element&&e.target.closest('.shell.senior,.appointment-overlay,.gift-overlay,.photo-frame')){e.preventDefault();e.stopImmediatePropagation();suppressTouchClickUntil=0}},true);
+// Native touch taps on the navigation and gift controls must not turn into a second click on iPad.
+let tap:{button:HTMLButtonElement;id:number;x:number;y:number}|null=null;
+const touchControls='.senior-bottom-nav button,.gift-overlay button,.album-open,.photo-frame-close';
+document.addEventListener('touchstart',e=>{tap=null;if(e.touches.length!==1||!(e.target instanceof Element))return;const b=e.target.closest<HTMLButtonElement>(touchControls),t=e.touches[0];if(b&&!b.disabled)tap={button:b,id:t.identifier,x:t.clientX,y:t.clientY}},{capture:true,passive:true});
+document.addEventListener('touchmove',e=>{const t=e.touches[0];if(tap&&(!t||e.touches.length!==1||Math.hypot(t.clientX-tap.x,t.clientY-tap.y)>12))tap=null},{capture:true,passive:true});
+document.addEventListener('touchcancel',()=>{tap=null},{capture:true,passive:true});
+document.addEventListener('touchend',e=>{const a=tap;tap=null;if(!a||!a.button.isConnected||a.button.disabled||e.touches.length)return;const t=Array.from(e.changedTouches).find(t=>t.identifier===a.id);if(!t||Math.hypot(t.clientX-a.x,t.clientY-a.y)>12)return;if(e.cancelable)e.preventDefault();suppressTouchClickUntil=Date.now()+650;a.button.click()},{capture:true,passive:false});
 function enabled(){try{return localStorage.getItem(key)!=='off'}catch{return true}}
 export function SwipeSetting(){const [on,setOn]=React.useState(enabled);return React.createElement(React.Fragment,null,React.createElement('label',{className:'setting'},'Navigation gestuelle',React.createElement('input',{type:'checkbox',checked:on,onChange:(e:React.ChangeEvent<HTMLInputElement>)=>{const value=e.currentTarget.checked;try{localStorage.setItem(key,value?'on':'off')}catch{}setOn(value)}})),React.createElement('p',{className:'muted'},'Déplacez le doigt de gauche à droite pour aller vers Ma semaine, ou de droite à gauche pour aller vers Ajouter. Les trois pages sont côte à côte. Les rappels et les champs de saisie restent protégés.'))}
 export function useSeniorSwipe(view:ViewSnapshot,focused:boolean){
