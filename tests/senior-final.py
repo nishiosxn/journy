@@ -121,6 +121,25 @@ with sync_playwright() as p:
     print("PASS",ENGINE,"full display uses extra height, survives reload, ignores tap, exits only after sustained press",flush=True)
     click("Famille");click("Paramètres");setting("configuration")
     assert page.locator(".family.page-settings .content").evaluate("e=>['auto','scroll'].includes(getComputedStyle(e).overflowY)")
+    # The weekday banner is a device-local color-only preference.
+    banner=page.get_by_label("Bandeau vert du jour",exact=True)
+    expect(banner).to_be_checked();banner.uncheck()
+    click("Senior");expect(page.locator(".bento-clock")).to_have_attribute("data-day-banner","false")
+    page.set_viewport_size({"width":1024,"height":768})
+    def clock_geometry():
+        return page.locator(".bento-clock").evaluate("""e=>[...e.children].map(c=>{const r=c.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})""")
+    plain_geometry=clock_geometry()
+    page.screenshot(path=f"tests/settings-photos-{ENGINE}-clock-plain.png",animations="disabled")
+    page.reload(wait_until="domcontentloaded");expect(page.locator(".bento-clock")).to_have_attribute("data-day-banner","false")
+    click("Famille");click("Paramètres");setting("configuration")
+    expect(banner).not_to_be_checked();banner.check()
+    click("Senior");expect(page.locator(".bento-clock")).to_have_attribute("data-day-banner","true")
+    assert clock_geometry()==plain_geometry
+    page.screenshot(path=f"tests/settings-photos-{ENGINE}-clock-banner.png",animations="disabled")
+    for w,h in [(390,844),(844,390),(1024,600),(1024,768),(1180,820)]:
+        page.set_viewport_size({"width":w,"height":h})
+        assert page.locator(".bento-clock").evaluate("""e=>{const r=e.getBoundingClientRect(),a=[...e.children];return a.every(c=>{const b=c.getBoundingClientRect();return b.top>=r.top-1&&b.bottom<=r.bottom+1&&c.scrollWidth<=c.clientWidth+1})&&a.every((c,i)=>!i||c.getBoundingClientRect().top>=a[i-1].getBoundingClientRect().bottom-1)}"""),(w,h,"clock containment")
+    click("Famille");click("Paramètres");setting("configuration")
     # Device-local options preserve manual theme and detailed calendar.
     page.get_by_label("Vue semaine simplifiée",exact=True).check()
     page.get_by_label("Début du mode nuit",exact=True).fill("07:00")

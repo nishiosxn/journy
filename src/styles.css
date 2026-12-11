@@ -788,3 +788,13 @@ body:has([data-gift-sliding]) .gift-cover[data-gift-finish="true"] .gift-intro{v
 @keyframes gift-copy-in{from{opacity:0}to{opacity:1}}
 @media(max-height:500px){.gift-tour .gift-tip{--gift-width:min(340px,calc(100vw - 24px));height:180px;padding:10px;gap:5px;border-width:3px}.gift-step-copy{gap:4px}.gift-step-copy h2{font-size:21px}.gift-tour .gift-step-copy p:not(.gift-kicker){font-size:15px}.gift-tour .gift-actions button{min-height:48px;font-size:15px}}
 @media(prefers-reduced-motion:reduce){.gift-tour .gift-tip{transition:none}.gift-step-copy{animation:none}}
+
+/* Senior clock: weekday, time and date have independent visual hierarchy. The local banner option only changes color, never geometry. */
+.senior .rc32-today .bento-left .bento-clock{gap:clamp(2px,.55vh,5px);justify-content:center}
+.senior .rc32-today .bento-left .bento-clock .clock-weekday{font-size:min(12cqi,4.7vh,46px);font-weight:800;line-height:1.13;letter-spacing:-.025em;text-transform:capitalize;white-space:nowrap;align-self:stretch;border-radius:10px;padding:3px 6px;color:var(--ink);background:transparent}
+.senior .rc32-today .bento-left .bento-clock[data-day-banner="true"] .clock-weekday{color:var(--accent);background:var(--soft)}
+.senior .rc32-today .bento-left .bento-clock .clock{font-size:min(23cqi,8vh,100px);line-height:1.06}
+.senior .rc32-today .bento-left .bento-clock .date{font-size:min(8.7cqi,3.8vh,35px);font-weight:700;line-height:1.15;white-space:nowrap;margin:0}
+@media(min-width:651px) and (max-height:650px){.senior .rc32-today .bento-left .bento-clock .clock-weekday{font-size:min(12cqi,4.3vh,36px)}.senior .rc32-today .bento-left .bento-clock .clock{font-size:min(23cqi,7.3vh,84px)}.senior .rc32-today .bento-left .bento-clock .date{font-size:min(8.7cqi,3.4vh,28px)}}
+@media(max-height:500px) and (orientation:landscape){.senior .rc32-today .bento-left .bento-clock{gap:1px;padding:4px 8px}.senior .rc32-today .bento-left .bento-clock .clock-weekday{font-size:min(11.5cqi,4.3vh,24px);padding:2px 4px}.senior .rc32-today .bento-left .bento-clock .clock{font-size:min(22cqi,8vh,42px)}.senior .rc32-today .bento-left .bento-clock .date{font-size:min(8.5cqi,3.5vh,20px)}}
+@media(max-width:650px) and (orientation:portrait){.senior .rc32-today .bento-left .bento-clock{gap:2px}.senior .rc32-today .bento-left .bento-clock .clock-weekday{font-size:min(12cqi,3vh,26px);padding:2px 4px}.senior .rc32-today .bento-left .bento-clock .clock{font-size:min(23cqi,5.5vh,54px)}.senior .rc32-today .bento-left .bento-clock .date{font-size:min(8.7cqi,2.4vh,19px)}}
