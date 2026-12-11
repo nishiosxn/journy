@@ -42,12 +42,31 @@ with sync_playwright() as p:
     page.evaluate("window.__speech.at(-1).onend()")
     expect(page.locator(".speech-status")).to_have_count(0)
     print("PASS",ENGINE,"appointment tap reads locally and next appointment displays countdown",flush=True)
+    # Shuffle without replacement; keep the active photo on navigation, including a passive swipe preview.
+    album=page.locator(".album-picture[data-photo-key]")
+    first_photo=album.get_attribute("data-photo-key")
+    page.locator('.senior-bottom-nav button[data-gift-nav="week"]').tap()
+    expect(page.locator(".focus-display.page-week")).to_be_visible()
+    expect(page.locator("[data-slide-ghost]")).to_have_count(0)
+    page.locator('.senior-bottom-nav button[data-gift-nav="today"]').tap()
+    expect(page.locator("[data-slide-ghost]")).to_have_count(0)
+    expect(album).to_have_attribute("data-photo-key",first_photo)
+    # Start just after a page return, so every simulated interval is a complete slot.
+    seen=[first_photo]
+    for _ in range(2):
+        page.clock.fast_forward(60000)
+        seen.append(album.get_attribute("data-photo-key"))
+    assert len(set(seen))==3,seen
+    page.clock.fast_forward(60000)
+    assert album.get_attribute("data-photo-key")!=seen[-1],seen
+    print("PASS",ENGINE,"photo shuffle without replacement and same photo after navigation",flush=True)
     # Real touch tap opens and closes the photo frame; its clock is independent of the dashboard.
     page.locator(".album-open").tap();expect(page.get_by_role("dialog",name="Cadre photo plein écran")).to_be_visible()
     expect(page.locator(".photo-frame-weekday")).to_have_text("jeudi")
-    expect(page.locator(".photo-frame-time")).to_have_text("08:00")
+    expect(page.locator(".photo-frame-time")).to_have_text(re.compile(r"08:0[34]"))
     expect(page.locator(".photo-frame-date")).to_have_text("3 décembre")
     assert page.locator(".photo-frame").evaluate("e=>getComputedStyle(e).animationName==='photo-frame-in'&&e.getAnimations().length>0")
+    assert page.locator(".photo-frame-current svg").evaluate("""e=>{const a=e.getAnimations().find(a=>a.animationName==='photo-frame-drift');if(!a)return false;const k=a.effect.getKeyframes();return a.effect.getTiming().duration===60000&&k[0].transform.includes('1.075')}""")
     page.screenshot(path=f"tests/settings-photos-{ENGINE}-photo-frame.png",animations="disabled")
     page.locator(".photo-frame-close").tap();expect(page.locator(".photo-frame")).to_have_count(0)
     expect(page.locator(".focus-display.page-today")).to_be_visible()
@@ -64,7 +83,7 @@ with sync_playwright() as p:
     def settled():
         expect(page.locator("[data-slide-ghost]")).to_have_count(0,timeout=5000)
     def sliding(direction):
-        assert page.evaluate("""dir=>{const v=document.querySelector('.senior-slide-viewport'),g=v?.querySelector('[data-slide-ghost]'),n=v?.querySelector('.senior-slide-page:not([data-slide-ghost])');return v?.dataset.slideDirection===dir&&g?.inert&&g.getAnimations().length>0&&n.getAnimations().length>0}""",direction),direction
+        assert page.evaluate("""dir=>{const v=document.querySelector('.senior-slide-viewport'),g=v?.querySelector('[data-slide-ghost]'),n=v?.querySelector('.senior-slide-page:not([data-slide-ghost])');return v?.dataset.slideDirection===dir&&g?.inert&&g.getAnimations().some(a=>a.effect.getTiming().duration===520)&&n.getAnimations().some(a=>a.effect.getTiming().duration===520)}""",direction),direction
         settled()
     page.locator('.senior-bottom-nav button[data-gift-nav="week"]').tap();expect(page.locator(".focus-display.page-week")).to_be_visible();settled()
     expect(page.locator(".appointment-overlay")).to_have_count(0)

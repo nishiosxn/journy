@@ -32,5 +32,5 @@ export function playSeniorSlide(slide:Slide|undefined,view:ViewSnapshot){
  if(!slide||slide.scope!==view.viewScope)return;
  const panel=document.querySelector<HTMLElement>('.senior-slide-page:not([data-slide-ghost]):not([data-slide-preview])'),viewport=panel?.parentElement;if(!panel||!viewport)return;
  const dir=slide.to>slide.from?1:-1,w=viewport.clientWidth;if(!w)return;const {ghost}=slide,offset=Math.max(-w,Math.min(w,slide.offset));viewport.append(ghost);viewport.dataset.sliding='true';viewport.dataset.slideDirection=dir>0?'left':'right';
- let stop=()=>{};const finish=()=>{stop();ghost.remove();delete viewport.dataset.sliding;delete viewport.dataset.slideDirection;if(cleanup===finish)cleanup=undefined};cleanup=finish;stop=animateSeniorPanels(panel,ghost,dir*w+offset,offset,-dir*w,400,'cubic-bezier(.22,.75,.22,1)',finish);
+ let stop=()=>{};const finish=()=>{stop();ghost.remove();delete viewport.dataset.sliding;delete viewport.dataset.slideDirection;if(cleanup===finish)cleanup=undefined};cleanup=finish;stop=animateSeniorPanels(panel,ghost,dir*w+offset,offset,-dir*w,520,'cubic-bezier(.22,.75,.22,1)',finish);
 }
