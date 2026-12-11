@@ -47,9 +47,15 @@ with sync_playwright() as p:
     expect(page.locator(".photo-frame-weekday")).to_have_text("jeudi")
     expect(page.locator(".photo-frame-time")).to_have_text("08:00")
     expect(page.locator(".photo-frame-date")).to_have_text("3 décembre")
+    assert page.locator(".photo-frame").evaluate("e=>getComputedStyle(e).animationName==='photo-frame-in'&&e.getAnimations().length>0")
     page.screenshot(path=f"tests/settings-photos-{ENGINE}-photo-frame.png",animations="disabled")
     page.locator(".photo-frame-close").tap();expect(page.locator(".photo-frame")).to_have_count(0)
     expect(page.locator(".focus-display.page-today")).to_be_visible()
+    page.emulate_media(reduced_motion="reduce")
+    page.locator(".album-open").tap();expect(page.locator(".photo-frame")).to_be_visible()
+    assert page.locator(".photo-frame").evaluate("e=>getComputedStyle(e).animationName==='none'")
+    page.locator(".photo-frame-close").tap();expect(page.locator(".photo-frame")).to_have_count(0)
+    page.emulate_media(reduced_motion="no-preference")
     # Finger direction matches physical tab positions; two real panels animate in opposite directions.
     def swipe(selector,dx,dy=0):
         page.locator(selector).evaluate("""(el,{dx,dy})=>{const x=innerWidth/2,y=innerHeight/2;const t=(a,b)=>({identifier:1,clientX:a,clientY:b});const fire=(name,touches,changed)=>{const e=new Event(name,{bubbles:true,cancelable:true});Object.defineProperties(e,{touches:{value:touches},changedTouches:{value:changed}});el.dispatchEvent(e)};fire('touchstart',[t(x,y)],[t(x,y)]);fire('touchmove',[t(x+dx,y+dy)],[t(x+dx,y+dy)]);fire('touchend',[],[t(x+dx,y+dy)])}""",{"dx":dx,"dy":dy})

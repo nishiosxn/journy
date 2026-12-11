@@ -825,3 +825,21 @@ body:has(.photo-frame) #pwa-notices{visibility:hidden}
 .photo-frame-previous{animation:photo-frame-fade-out .85s ease-in-out both}
 @keyframes photo-frame-fade-out{from{opacity:1}to{opacity:0}}
 @media(prefers-reduced-motion:reduce){.photo-frame-previous{display:none;animation:none}}
+
+/* Fill the available album box, not a second 16:9 box inside it. */
+.senior .rc32-today .bento-left .rotating-album .album-picture img,
+.senior .rc32-today .bento-left .rotating-album .album-picture svg{width:100%;height:100%;max-width:none;max-height:none;min-width:0;min-height:0;aspect-ratio:auto;object-fit:cover;object-position:center;border-radius:inherit}
+.senior .rc32-today .bento-left .rotating-album .album-picture{border-radius:inherit}
+.photo-frame-layer{display:flex;align-items:center;justify-content:center}
+.photo-frame-layer img,.photo-frame-layer svg{width:100%;height:auto;max-width:none;max-height:none;flex:none;object-fit:contain;object-position:center}
+.photo-frame{background:#121916;animation-duration:.48s;will-change:transform,opacity}
+.photo-frame-closing{animation-duration:.42s}
+.photo-frame-clock{font-family:"Manrope Variable","Avenir Next","Trebuchet MS","Segoe UI",Arial,sans-serif;left:clamp(18px,4vw,48px);bottom:clamp(18px,4vh,48px);gap:3px;text-shadow:0 1px 3px #000b,0 3px 12px #0007}
+.photo-frame-weekday{font-size:clamp(23px,min(3.7vw,5.4vh),44px);font-weight:750;letter-spacing:-.025em}
+.photo-frame-time{font-size:clamp(52px,min(9vw,13vh),104px);font-weight:750;line-height:1.04}
+.photo-frame-date{font-size:clamp(19px,min(2.9vw,4.2vh),35px);font-weight:650;letter-spacing:-.015em}
+.photo-frame-clock::before{content:"";position:absolute;z-index:-1;inset:-26px -40px;background:radial-gradient(ellipse at 38% 65%,#0004 0%,transparent 73%);pointer-events:none}
+.photo-frame-current img,.photo-frame-current svg{will-change:transform}
+@keyframes photo-frame-in{from{transform:translate3d(var(--frame-x),var(--frame-y),0) scale(var(--frame-scale));opacity:.85;border-radius:18px}to{transform:translate3d(0,0,0) scale(1);opacity:1;border-radius:0}}
+@keyframes photo-frame-out{from{transform:translate3d(0,0,0) scale(1);opacity:1}to{transform:translate3d(var(--frame-x),var(--frame-y),0) scale(var(--frame-scale));opacity:.25;border-radius:18px}}
+@media(prefers-reduced-motion:reduce){.photo-frame,.photo-frame-closing,.photo-frame-current,.photo-frame-current img,.photo-frame-current svg{animation:none;will-change:auto}}

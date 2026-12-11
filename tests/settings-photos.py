@@ -67,7 +67,7 @@ with sync_playwright() as p:
   img=page.locator('.family-gallery img[alt="Portrait fictif"]');img.wait_for()
   ratio(img);assert img.evaluate("e=>e.naturalHeight>e.naturalWidth")
   page.screenshot(path=str(ROOT/"tests"/f"settings-photos-{BROWSER}-{w}-gallery.png"))
-  click("Senior");album=page.locator('.album-picture img[alt="Portrait fictif"]');album.wait_for();ratio(album)
+  click("Senior");album=page.locator('.album-picture img[alt="Portrait fictif"]');album.wait_for();assert album.evaluate("e=>getComputedStyle(e).objectFit==='cover'&&getComputedStyle(e).objectPosition==='50% 50%'")
   assert page.evaluate("document.documentElement.scrollHeight<=innerHeight+1")
   nav=page.locator(".senior-bottom-nav");expect(nav).to_have_count(1)
   assert nav.get_by_role("button").all_text_contents()==["Ma semaine","Aujourd’hui","Ajouter"]
@@ -80,17 +80,25 @@ with sync_playwright() as p:
    for col in [".bento-left",".daily-main"]:
     widths=page.locator(".rc32-today "+col+" > *:visible").evaluate_all("els=>els.map(e=>e.getBoundingClientRect().width)")
     assert max(widths)-min(widths)<3,widths
-  # Full width if the available album height allows; otherwise retain 16:9 inside its card.
-  geometry=page.locator(".rotating-album").evaluate("""e=>{const b=e.querySelector('.album-picture').getBoundingClientRect(),i=e.querySelector('img').getBoundingClientRect();return {b:b.toJSON(),i:i.toJSON(),ok:Math.abs(i.width-Math.min(b.width,b.height*16/9))<3&&i.left>=b.left-1&&i.right<=b.right+1&&i.top>=b.top-1&&i.bottom<=b.bottom+1}}""")
+  # The photo fills both dimensions of the actual album card without distortion.
+  geometry=page.locator(".rotating-album").evaluate("""e=>{const b=e.querySelector('.album-picture').getBoundingClientRect(),i=e.querySelector('img').getBoundingClientRect();return {b:b.toJSON(),i:i.toJSON(),ok:Math.abs(i.width-b.width)<2&&Math.abs(i.height-b.height)<2&&Math.abs(i.left-b.left)<2&&Math.abs(i.top-b.top)<2}}""")
   assert geometry["ok"],(w,h,geometry)
   fits=page.locator(".rc32-today,.rc32-today .bento-left,.rc32-today .daily-main,.rc32-today .day-list,.rc32-today .day-pages,.rc32-today .day-pages .events").evaluate_all("""els=>els.map(e=>({name:e.className,w:e.clientWidth,h:e.clientHeight,sw:e.scrollWidth,sh:e.scrollHeight,overflow:getComputedStyle(e).overflowY,ok:e.scrollHeight<=e.clientHeight+2&&e.scrollWidth<=e.clientWidth+2&&!['auto','scroll'].includes(getComputedStyle(e).overflowY)}))""")
   assert all(f["ok"] for f in fits),(w,h,fits)
   inside=page.locator(".rc32-today .bento-left,.rc32-today .daily-main").evaluate_all("""els=>els.every(e=>{const b=e.getBoundingClientRect();return Array.from(e.children).filter(c=>c.getClientRects().length).every(c=>{const r=c.getBoundingClientRect();return r.top>=b.top-1&&r.bottom<=b.bottom+1&&r.left>=b.left-1&&r.right<=b.right+1})})""")
   assert inside,(w,h,"card outside column")
   page.screenshot(path=str(ROOT/"tests"/f"settings-photos-{BROWSER}-{w}-senior.png"))
+  if (w,h) in [(1024,600),(390,844),(1280,800)]:
+   click("Afficher les photos en plein écran")
+   frame=page.locator(".photo-frame");expect(frame).to_be_visible()
+   page.wait_for_function("""()=>{const f=document.querySelector('.photo-frame');return f&&Math.abs(f.getBoundingClientRect().width-innerWidth)<2}""")
+   assert frame.locator(".photo-frame-current img").evaluate("""e=>{const f=e.closest('.photo-frame'),s=getComputedStyle(e),w=parseFloat(s.width),h=parseFloat(s.height),r=e.getBoundingClientRect(),b=f.getBoundingClientRect();return Math.abs(w-f.clientWidth)<2&&Math.abs(w/h-e.naturalWidth/e.naturalHeight)<.015&&Math.abs((r.left+r.right-b.left-b.right)/2)<2&&Math.abs((r.top+r.bottom-b.top-b.bottom)/2)<2}"""),(w,h,"full width with intrinsic aspect ratio and centered photo")
+   assert frame.locator(".photo-frame-clock").evaluate("e=>getComputedStyle(e).fontFamily.includes('Manrope Variable')")
+   page.screenshot(path=str(ROOT/"tests"/f"settings-photos-{BROWSER}-{w}-frame-portrait.png"),animations="disabled")
+   click("Revenir à l’accueil");expect(frame).to_have_count(0)
   click("Famille");click("Photos")
   if page.get_by_role("button",name="Carnet (4)",exact=True).is_visible():click("Carnet (4)")
- print("PASS",BROWSER,"portrait source retained, 16:9 centered crop gallery and senior eight viewports",flush=True)
+ print("PASS",BROWSER,"portrait source retained, 16:9 gallery, full-container senior card and full-width frame",flush=True)
  page.set_viewport_size({"width":1024,"height":600});click("Senior");click("Ajouter");page.get_by_label("Nom du rendez-vous").fill("Test sélecteur fictif");click("Continuer");click("Continuer");page.get_by_label("Heure du rendez-vous",exact=True).select_option("11");page.get_by_label("Minutes du rendez-vous",exact=True).select_option("35");click("Continuer");expect(page.locator(".wizard .time")).to_have_text("11h35");print("PASS",BROWSER,"hour and minute selectors produce exact appointment time",flush=True)
  assert not errors,errors
  ctx.close();b.close()
