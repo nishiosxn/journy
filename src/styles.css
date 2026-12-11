@@ -725,7 +725,6 @@ body:has(.shell.senior .cloud-sync-square) .pwa-offline{display:none}
 .gift-tip p:not(.gift-kicker){font-size:clamp(15px,1.8vw,20px)}
 .gift-actions{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}
 .gift-actions button{flex:1;padding:8px;font-size:clamp(13px,1.5vw,17px)}
-.gift-skip{border:0;background:none;color:var(--muted);font-size:13px;min-height:36px!important;padding:4px}
 body:has(.gift-overlay) #pwa-notices{visibility:hidden}
 @keyframes gift-reveal{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
 @media(max-height:500px){.gift-card{gap:7px;padding:12px}.gift-intro h1{font-size:clamp(24px,6vh,36px)}.gift-intro p:not(.gift-kicker){font-size:16px}.gift-card button{min-height:44px}.gift-tip{width:min(330px,calc(100vw - 24px))}.gift-tip h2{font-size:22px}.gift-tip p:not(.gift-kicker){font-size:15px}}
@@ -737,17 +736,13 @@ body:has(.gift-overlay) #pwa-notices{visibility:hidden}
 .gift-tour[data-gift-stage="0"] .gift-tip{animation:gift-fade .45s ease-out}
 @keyframes gift-fade{from{opacity:0}to{opacity:1}}
 @keyframes gift-spark{0%{opacity:0;transform:translate(0,0) rotate(0)}25%{opacity:.9}100%{opacity:0;transform:translate(var(--spark-x),var(--spark-y)) rotate(100deg)}}
-@media(min-width:900px) and (orientation:landscape){.gift-overlay[data-gift-stage="5"] .gift-tip{width:min(310px,30vw)}}
 @media(prefers-reduced-motion:reduce){.gift-sparkles{display:none}.gift-tour[data-gift-stage="0"] .gift-tip{animation:none}}
 
-.gift-intro .gift-listen{background:transparent;border:0;color:var(--accent);font-size:clamp(14px,1.5vw,18px);min-height:44px;padding:4px 14px}
 
 /* Bound the card even while ResizeObserver recomputes its target. */
 .gift-tip{--gift-width:min(390px,calc(100vw - 24px));width:var(--gift-width)}
-@media(min-width:900px) and (orientation:landscape){.gift-overlay[data-gift-stage="5"] .gift-tip{--gift-width:min(310px,30vw);width:var(--gift-width)}}
 @media(max-height:500px){.gift-tip{--gift-width:min(330px,calc(100vw - 24px));width:var(--gift-width)}}
 
-@media (max-height:500px) and (min-width:700px){.gift-overlay[data-gift-stage="5"] .gift-tip{--gift-width:min(300px,34vw);width:var(--gift-width)}}
 
 /* Progressive gift tour: preserve card geometry, reveal only the learned content. */
 .shell[data-gift-running] .senior-bottom-nav button:disabled{opacity:1;cursor:default}
@@ -766,17 +761,8 @@ body:has(.gift-overlay) #pwa-notices{visibility:hidden}
 .shell[data-gift-running] .senior-bottom-nav button[data-gift-active="true"]{cursor:pointer;outline:3px solid var(--accent);outline-offset:-3px}
 .gift-actions button{min-height:60px;font-size:clamp(17px,2.1vw,22px);padding:10px 12px}
 .gift-actions button:disabled{opacity:.45}
-.shell.senior[data-gift-full="true"]{padding-bottom:clamp(142px,22vh,174px)}
-.shell[data-gift-full="true"] .senior-bottom-nav{display:none!important}
-.gift-full-tip .gift-tip{left:50%;top:auto;bottom:10px;transform:translateX(-50%);width:min(900px,calc(100vw - 24px));max-height:none;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);grid-template-rows:auto auto auto;padding:10px 16px;gap:4px 14px;align-items:center}
-.gift-full-tip .gift-kicker{grid-column:1;grid-row:1}
-.gift-full-tip h2{grid-column:1;grid-row:2;font-size:clamp(20px,2.6vw,29px)}
-.gift-full-tip .gift-card p:not(.gift-kicker){grid-column:1;grid-row:3;max-width:none;font-size:clamp(14px,1.7vw,18px)}
-.gift-full-tip .gift-actions{grid-column:2;grid-row:1/3}
-.gift-full-tip .gift-skip{grid-column:2;grid-row:3}
 .gift-full-tip .gift-card{z-index:3}
 .shell[data-gift-running] .senior-slide-viewport[data-gift-sliding] .senior-slide-page{pointer-events:none}
-@media(max-height:500px){.gift-actions button{min-height:50px;font-size:16px;padding:6px 8px}.shell.senior[data-gift-full="true"]{padding-bottom:122px}.gift-full-tip .gift-tip{padding:7px 12px;gap:3px 8px}.gift-full-tip .gift-card h2{font-size:20px}.gift-full-tip .gift-card p:not(.gift-kicker){font-size:14px}.gift-full-tip .gift-skip{min-height:28px!important}}
 @media(prefers-reduced-motion:reduce){.shell[data-gift-reveal] *{animation:none!important}}
 
 /* The homeward slide remains visible before the closing message fades in. */
@@ -789,3 +775,16 @@ body:has([data-gift-sliding]) .gift-cover[data-gift-finish="true"] .gift-intro{v
 /* Center the protected full-screen exit on the actual bottom navigation row. */
 .shell.senior .senior-nav-row{position:relative;flex:0 0 auto;min-width:0;width:100%}
 .shell.senior.focus-display .senior-nav-row>.focus-exit{top:50%;bottom:auto;right:0;transform:translateY(-50%)}
+
+/* One persistent, high-contrast tutorial card, independent of the page layout. */
+.gift-tour .gift-tip{--gift-width:min(420px,calc(100vw - 24px));width:var(--gift-width);height:clamp(210px,30vh,250px);max-height:calc(100dvh - 24px);padding:clamp(12px,2vw,20px);border:3px solid var(--accent);box-shadow:0 12px 30px 12px #11251b70,0 3px 8px #11251b50;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:8px;align-items:stretch;justify-items:stretch;transition:left .48s cubic-bezier(.4,0,.2,1),top .48s cubic-bezier(.4,0,.2,1);z-index:3;overflow:auto}
+.gift-step-copy{display:grid;align-content:center;gap:6px;min-height:0;animation:gift-copy-in .38s cubic-bezier(.4,0,.2,1) both}
+.gift-step-copy .gift-kicker{font-size:clamp(12px,1.4vw,16px)}
+.gift-step-copy h2{font-size:clamp(22px,2.7vw,32px);line-height:1.12}
+.gift-tour .gift-step-copy p:not(.gift-kicker){font-size:clamp(16px,1.9vw,21px);line-height:1.3;max-width:none}
+.gift-tour .gift-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gift-tour .gift-actions button{min-width:0;white-space:nowrap;min-height:58px;padding:8px 4px;font-size:clamp(15px,1.8vw,20px)}
+.gift-cover[data-gift-finish="true"]{transition:opacity .45s cubic-bezier(.4,0,.2,1)}
+@keyframes gift-copy-in{from{opacity:0}to{opacity:1}}
+@media(max-height:500px){.gift-tour .gift-tip{--gift-width:min(340px,calc(100vw - 24px));height:180px;padding:10px;gap:5px;border-width:3px}.gift-step-copy{gap:4px}.gift-step-copy h2{font-size:21px}.gift-tour .gift-step-copy p:not(.gift-kicker){font-size:15px}.gift-tour .gift-actions button{min-height:48px;font-size:15px}}
+@media(prefers-reduced-motion:reduce){.gift-tour .gift-tip{transition:none}.gift-step-copy{animation:none}}

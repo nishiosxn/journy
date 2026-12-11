@@ -236,6 +236,7 @@ with sync_playwright() as p:
         if spot:expect(page.locator(".gift-spotlight")).to_be_visible()
         # Wait for the real spotlight rectangle, not a stale rectangle from the previous viewport.
         page.wait_for_function("""()=>{const overlay=document.querySelector('.gift-overlay'),sel=overlay?.dataset.giftTarget;if(!sel)return true;const target=document.querySelector('.shell.senior '+sel),r=target?.getBoundingClientRect(),s=overlay.querySelector('.gift-spotlight')?.getBoundingClientRect();if(!r||!r.width||!r.height)return !s;const x=Math.max(4,r.left-4),y=Math.max(4,r.top-4),right=Math.min(innerWidth-4,r.right+4),bottom=Math.min(innerHeight-4,r.bottom+4);return !!s&&Math.abs(s.left-x)<2&&Math.abs(s.top-y)<2&&Math.abs(s.right-right)<2&&Math.abs(s.bottom-bottom)<2}""",timeout=5000)
+        page.wait_for_function("""()=>{const e=document.querySelector('.gift-card');return e&&e.getAnimations().every(a=>a.playState!=='running')}""",timeout=5000)
         page.screenshot(path=f"tests/settings-photos-{ENGINE}-gift-{name}.png",animations="disabled")
     gift_capture("welcome")
     expect(page.locator(".gift-overlay").get_by_role("button",name=re.compile("Écouter"))).to_have_count(0)
@@ -244,6 +245,7 @@ with sync_playwright() as p:
     click("Ouvrir mon cadeau");expect(page.locator(".gift-overlay")).to_have_attribute("data-gift-stage","0")
     selectors=[".bento-clock",".weather-card",".rotating-album",".daily-heading",".rotating-note",".day-list"]
     names=["01-clock","02-weather","03-photos","04-hello","05-note","06-agenda","07-today-nav","08-week-nav","09-week","10-add-nav","11-add","12-return"]
+    stable_size=None
     for i in range(12):
         expect(page.locator(".gift-overlay")).to_have_attribute("data-gift-stage",str(i))
         if i<6:
@@ -253,7 +255,19 @@ with sync_playwright() as p:
             expect(page.locator(".senior-bottom-nav")).to_be_hidden()
         elif i in (6,7,9,11):expect(page.locator(".senior-bottom-nav")).to_be_visible()
         expect(page.locator(".gift-overlay").get_by_role("button",name=re.compile("Écouter"))).to_have_count(0)
+        expect(page.locator(".gift-overlay").get_by_role("button",name="Passer la découverte")).to_have_count(0)
         gift_capture(names[i],True)
+        card=page.locator(".gift-card")
+        size=card.evaluate("e=>[e.offsetWidth,e.offsetHeight]")
+        if i==0:stable_size=size
+        else:assert size==stable_size,(i,size,stable_size)
+        if i not in (7,9,11):
+            assert card.evaluate("""e=>{const b=[...e.querySelectorAll('.gift-actions button')].map(x=>x.getBoundingClientRect());return b.length===2&&Math.abs(b[0].top-b[1].top)<1&&b[0].right<=b[1].left}"""),i
+        if i>=6:
+            expect(page.locator(".senior-bottom-nav")).to_be_visible()
+            page.wait_for_function("""()=>{const p=document.querySelector('.gift-card').getBoundingClientRect(),n=document.querySelector('.senior-bottom-nav').getBoundingClientRect();return p.bottom<=n.top-1}""")
+        if i==1:page.evaluate("window.__persistentGiftCard=document.querySelector('.gift-card')")
+        if i>=2:assert page.evaluate("window.__persistentGiftCard===document.querySelector('.gift-card')")
         page.set_viewport_size({"width":844,"height":390});gift_capture(names[i]+"-compact")
         page.set_viewport_size({"width":1024,"height":768})
         if i==0:
