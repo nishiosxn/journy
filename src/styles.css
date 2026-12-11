@@ -821,3 +821,7 @@ body:has(.photo-frame) #pwa-notices{visibility:hidden}
 @keyframes photo-frame-drift{from{transform:scale(1.035)}to{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.photo-frame,.photo-frame-current,.photo-frame-current img,.photo-frame-current svg{animation:none}}
 @media(pointer:coarse){.senior-bottom-nav button,.gift-overlay button,.album-open{touch-action:manipulation;-webkit-tap-highlight-color:transparent}.gift-tour .gift-tip{will-change:left,top}}
+
+.photo-frame-previous{animation:photo-frame-fade-out .85s ease-in-out both}
+@keyframes photo-frame-fade-out{from{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.photo-frame-previous{display:none;animation:none}}

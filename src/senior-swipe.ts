@@ -5,8 +5,8 @@ const key='journy-senior-swipe-v1';
 let suppressTouchClickUntil=0;
 // Survives the page remount after a successful swipe; a fresh touch or mouse press clears it.
 document.addEventListener('touchstart',()=>{suppressTouchClickUntil=0},{capture:true,passive:true});
-document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.pointerType==='pen')suppressTouchClickUntil=0},{capture:true,passive:true});
-document.addEventListener('click',e=>{if(Date.now()<suppressTouchClickUntil&&e.isTrusted&&e.target instanceof Element&&e.target.closest('.shell.senior,.appointment-overlay,.gift-overlay,.photo-frame')){e.preventDefault();e.stopImmediatePropagation();suppressTouchClickUntil=0}},true);
+document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.pointerType==='pen'||(e as PointerEvent&{sourceCapabilities?:{firesTouchEvents:boolean}}).sourceCapabilities?.firesTouchEvents===false)suppressTouchClickUntil=0},{capture:true,passive:true});
+document.addEventListener('click',e=>{if(Date.now()<suppressTouchClickUntil&&e.isTrusted&&e.detail!==0&&e.target instanceof Element&&e.target.closest('.shell.senior,.appointment-overlay,.gift-overlay,.photo-frame')){e.preventDefault();e.stopImmediatePropagation();suppressTouchClickUntil=0}},true);
 // Native touch taps on the navigation and gift controls must not turn into a second click on iPad.
 let tap:{button:HTMLButtonElement;id:number;x:number;y:number}|null=null;
 const touchControls='.senior-bottom-nav button,.gift-overlay button,.album-open,.photo-frame-close';
@@ -31,7 +31,7 @@ export function useSeniorSwipe(view:ViewSnapshot,focused:boolean){
   const down=(e:TouchEvent)=>{reset();if(e.touches.length!==1||!(e.target instanceof Element))return;const target=e.target,slot=!!target.closest('.appointment-overlay');
    if(!(el.contains(target)||slot)||!valid(slot)||target.closest('input,textarea,select,a,[contenteditable],.bar,.senior-bottom-nav,.focus-exit'))return;
    // Calendar cells are tappable; a recognized horizontal gesture cancels the eventual click instead.
-   if(target.closest('button')&&!(latest.current.page==='week'&&!slot&&target.closest('.calendar-scroll,.day-detail,.simple-week'))&&!target.closest('.rc32-today .event'))return;
+   if(target.closest('button')&&!(latest.current.page==='week'&&!slot&&target.closest('.calendar-scroll,.day-detail,.simple-week'))&&!target.closest('.rc32-today .event,.album-open'))return;
    const t=e.touches[0];if(t.clientX<24||t.clientX>innerWidth-24)return;start={id:t.identifier,x:t.clientX,y:t.clientY,at:Date.now(),slot,horizontal:false}
   };
   const next=(dx:number)=>{const v=latest.current;if(v.page==='week')return dx<0?'today':null;if(v.page==='today')return dx>0?'week':v.seniorOnly?null:'add';return dx>0?'today':null};

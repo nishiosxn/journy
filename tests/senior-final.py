@@ -63,6 +63,14 @@ with sync_playwright() as p:
     page.locator('.senior-bottom-nav button[data-gift-nav="week"]').tap();expect(page.locator(".focus-display.page-week")).to_be_visible();settled()
     expect(page.locator(".appointment-overlay")).to_have_count(0)
     page.locator('.senior-bottom-nav button[data-gift-nav="today"]').tap();expect(page.locator(".focus-display.page-today")).to_be_visible();settled()
+    # The CSS fallback is exercised with the native animation API disabled, not merely mocked success.
+    page.evaluate("window.__nativeAnimate=Element.prototype.animate;Element.prototype.animate=undefined")
+    page.locator('.senior-bottom-nav button[data-gift-nav="week"]').tap()
+    expect(page.locator(".focus-display.page-week")).to_be_visible()
+    expect(page.locator("[data-slide-ghost]")).to_have_count(1)
+    settled()
+    page.locator('.senior-bottom-nav button[data-gift-nav="today"]').tap();settled()
+    page.evaluate("Element.prototype.animate=window.__nativeAnimate")
     # Pause midway, reverse the finger, then release a short gesture. Both panels must move pixel-for-pixel.
     partial=page.locator(".rc32-today").evaluate("""el=>{const x=innerWidth/2,y=innerHeight/2,t=a=>({identifier:1,clientX:x+a,clientY:y});const fire=(name,a,end=false)=>{const e=new Event(name,{bubbles:true,cancelable:true});Object.defineProperties(e,{touches:{value:end?[]:[t(a)]},changedTouches:{value:[t(a)]}});el.dispatchEvent(e)};const measure=()=>{const v=document.querySelector('.senior-slide-viewport'),a=v.querySelector('.senior-slide-page:not([data-slide-preview])'),b=v.querySelector('[data-slide-preview]');return {x:a.getBoundingClientRect().left-v.getBoundingClientRect().left,edge:b?.getBoundingClientRect().right-v.getBoundingClientRect().left,inert:b?.inert,page:b?.dataset.seniorPage}};fire('touchstart',0);fire('touchmove',120);const first=measure();fire('touchmove',40);const second=measure();fire('touchend',40,true);return {first,second}}""")
     assert partial["first"]["inert"] and partial["first"]["page"]=="week" and abs(partial["first"]["x"]-120)<2 and abs(partial["first"]["edge"]-120)<2,partial
