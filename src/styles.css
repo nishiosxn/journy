@@ -843,3 +843,6 @@ body:has(.photo-frame) #pwa-notices{visibility:hidden}
 @keyframes photo-frame-in{from{transform:translate3d(var(--frame-x),var(--frame-y),0) scale(var(--frame-scale));opacity:.85;border-radius:18px}to{transform:translate3d(0,0,0) scale(1);opacity:1;border-radius:0}}
 @keyframes photo-frame-out{from{transform:translate3d(0,0,0) scale(1);opacity:1}to{transform:translate3d(var(--frame-x),var(--frame-y),0) scale(var(--frame-scale));opacity:.25;border-radius:18px}}
 @media(prefers-reduced-motion:reduce){.photo-frame,.photo-frame-closing,.photo-frame-current,.photo-frame-current img,.photo-frame-current svg{animation:none;will-change:auto}}
+
+/* Static slideshow by default: only the per-photo drift is optional, not the crossfade or frame transitions. */
+.photo-frame[data-photo-zoom="false"] .photo-frame-current img,.photo-frame[data-photo-zoom="false"] .photo-frame-current svg{animation:none;transform:none;will-change:auto;backface-visibility:visible}
