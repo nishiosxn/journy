@@ -206,9 +206,15 @@ def run(browser,engine):
         assert phone.evaluate("()=>!document.dispatchEvent(new Event('gesturestart',{cancelable:true}))")
         assert pc.evaluate("()=>document.dispatchEvent(new Event('gesturestart',{cancelable:true}))")
         senior.screenshot(path=str(PROOF/(engine+"-simple-senior.png")))
+        # A synchronized new photo enters the existing shuffled cycle, rather than resetting to newest.
+        button(pc,"Paramètres").click();pc.locator("[data-setting=comfort]").click()
+        pc.get_by_label("Rotation des photos",exact=True).select_option("30");ready(pc)
+        album=senior.locator(".rotating-album");expect(album).to_have_attribute("data-photo-interval","30",timeout=30000)
+        old_count=int(album.get_attribute("data-photo-count"))
         upload(pc,"Souvenir nouveau",[10,70,200])
-        expect(senior.locator('.album-picture img[alt="Souvenir nouveau"]')).to_be_visible(timeout=30000)
-        print(engine,"PASS senior receives newly uploaded image without reload",flush=True)
+        expect(album).to_have_attribute("data-photo-count",str(old_count+1),timeout=30000)
+        expect(senior.locator('.album-picture img[alt="Souvenir nouveau"]')).to_be_visible(timeout=(old_count+1)*30000+10000)
+        print(engine,"PASS senior receives newly uploaded image without reload and displays it within the shuffled cycle",flush=True)
         # Actual reminder on an independent read-only senior, acknowledged while offline,
         # queued in the encrypted vault and synchronized to the family's live view.
         button(pc,"Rappels").click();button(pc,"＋ Nouveau rendez-vous").click()

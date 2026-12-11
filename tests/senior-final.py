@@ -215,7 +215,7 @@ with sync_playwright() as p:
     print("PASS",ENGINE,"senior and wall scroll lock, settings scroll, exact appointment time and custom reminder",flush=True)
     click("Paramètres");setting("reminders");page.get_by_label("Type de rappel",exact=True).select_option("sound");page.get_by_label("Sonnerie",exact=True).select_option("chime")
     # 3h before 13:00. No dismissal when appointment time arrives.
-    click("Senior");page.clock.fast_forward(2*60*60*1000)
+    click("Senior");page.clock.fast_forward(max(1,page.evaluate("()=>new Date().setHours(10,0,1,0)-Date.now()")))
     reminder=page.get_by_role("dialog",name="Rappel de rendez-vous");expect(reminder).to_contain_text("Kinésithérapeute",timeout=15000)
     page.clock.run_for(3000);before=page.evaluate("window.__alarm.started");assert before>=3,before
     page.keyboard.press("Escape");expect(reminder).to_be_visible()
