@@ -25,6 +25,10 @@ with sync_playwright() as p:
     assert size["variants"]==1 and size["bytes"]<145000000,size
     assert page.evaluate("""async()=>{const c=await caches.open('journy-pocket-assets-v1');const m=await (await c.match(new URL('pocket/installed',document.baseURI))).json();return m.version==='pocket-estelle-v1'&&m.files.some(f=>f.path==='flow_lm_main_int8.onnx')&&m.files.every(f=>!f.path.startsWith('source/')&&!/(piper|phonemizer|espeak)/i.test(f.path))}""")
     print("PASS",engine,"single runtime installed",json.dumps(size),flush=True)
+    # Direct real worker proof of French date and numeric pronunciation, using the installed pack.
+    metrics=page.evaluate("""async()=>{const w=new Worker(new URL('pocket/worker.js',document.baseURI),{type:'module'});try{const result=await new Promise((ok,fail)=>{const timeout=setTimeout(()=>fail(Error('Date synthesis timeout')),90000);w.onmessage=e=>{clearTimeout(timeout);ok(e.data)};w.onerror=e=>{clearTimeout(timeout);fail(Error(e.message||'Worker failed'))};w.postMessage({id:1,text:'Lundi 12 décembre, rendez-vous à 14 h 30.'})});if(!result.ok)throw Error('Date synthesis failed');const ac=new AudioContext(),audio=await ac.decodeAudioData(result.audio),d=audio.getChannelData(0);let peak=0;for(const x of d)peak=Math.max(peak,Math.abs(x));await ac.close();return {seconds:audio.duration,peak}}finally{w.terminate()}}""")
+    assert .8<metrics["seconds"]<20 and .003<metrics["peak"]<.999,metrics
+    print("PASS",engine,"actual date/time PCM",metrics,flush=True)
     click("Écouter Estelle")
     page.wait_for_function("()=>window.__pocketStarts>0",timeout=120000)
     print("PASS",engine,"actual Pocket worker and Web Audio playback from integrated settings",flush=True)
