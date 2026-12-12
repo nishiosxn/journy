@@ -1,6 +1,7 @@
 // Journy experimental fixed-voice Pocket TTS renderer. No cloning or network inference.
 // Model interface documented by Vincweb: export/generate_onnx.py and manifest.json.
 // https://huggingface.co/Vincweb/pocket-tts-french-onnx
+import {Tokenizer} from './runtime/tokenizer.mjs';
 const here=new URL('./',import.meta.url);
 const fetchLocal=async p=>{const u=new URL(p,here);if(u.origin!==here.origin||!u.pathname.startsWith(here.pathname))throw Error('Asset outside local scope');const r=await fetch(u,{redirect:'error'});if(!r.ok)throw Error('Missing '+p);return r;};
 const half=h=>{const s=h&32768?-1:1,e=(h>>>10)&31,f=h&1023;return e===0?s*f*2**-24:e===31?f?NaN:s*Infinity:s*(1+f/1024)*2**(e-15)};
@@ -17,6 +18,8 @@ export async function createPocket(){
  ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths=new URL('runtime/',here).href;
  const open=key=>ort.InferenceSession.create(new URL(manifest.models[key],here).href,{executionProviders:['wasm']});
  const main=await open('flow_lm_main'),flow=await open('flow_lm_flow'),decoder=await open('mimi_decoder');
+ const tokenizer=new Tokenizer(await (await fetchLocal('tokenizer.json')).json(),{});
+ function tokenize(text){if(typeof text!=='string'||!text.trim()||text.length>500)throw Error('Invalid text');let prepared=text.trim();for(const [a,b] of Object.entries(manifest.replace_characters))prepared=prepared.replaceAll(a,b);if(manifest.remove_semicolons)prepared=prepared.replaceAll(';',',');if(manifest.capitalize_first_letter)prepared=prepared[0].toLocaleUpperCase('fr-FR')+prepared.slice(1);if(manifest.append_terminal_punctuation&&!/[.!?…]$/u.test(prepared))prepared+='.';return Array.from(tokenizer.encode(prepared).ids);}
  const offsets=manifest.voices.estelle.offsets;
  const expected=manifest.flow_layers.reduce((n,l,i)=>n+2*offsets[i]*l.heads*l.head_dim,0);
  if(voice.length!==expected)throw Error('Invalid preset length '+voice.length+' expected '+expected);
@@ -65,5 +68,5 @@ export async function createPocket(){
    return {wave,metrics:{duration,ms,generatedMs,firstChunkMs,rtf:ms/1000/duration,peak,rms:Math.sqrt(sum/samples.length),frames,eos,tokens:ids.length}};
   }finally{seq?.dispose?.();empty.dispose?.();dispose(state);dispose(mimi);}
  }
- return {generate,release:async()=>{await main.release();await flow.release();await decoder.release()}};
+ return {generate,tokenize,speak:(text,seed)=>generate(tokenize(text),seed),release:async()=>{await main.release();await flow.release();await decoder.release()}};
 }
