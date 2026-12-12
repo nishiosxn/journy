@@ -1,0 +1,51 @@
+name: Journy Piper comparison reference
+on:
+  push:
+    branches: [experiment/pocket-tts-fr]
+    paths:
+      - '.github/workflows/voice-piper-comparison.yml'
+      - 'experiments/pocket-tts-fr/piper-comparison.py'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build pinned phonemizer only for private CI inference
+        run: |
+          git clone --depth 1 --branch 3.1.47 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install 3.1.47
+          "$RUNNER_TEMP/emsdk/emsdk" activate 3.1.47
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          bash experiments/phonemizer-source/build.sh
+      - name: Local pinned model and runtime
+        run: |
+          npm ci --prefix experiments/voice-lite-browser --ignore-scripts --no-audit --no-fund
+          OUT=experiments/phonemizer-source/out
+          R=experiments/voice-lite-browser/node_modules/onnxruntime-web/dist
+          mkdir -p "$OUT/runtime"
+          cp "$R/ort.min.js" "$R/ort-wasm.wasm" "$R/ort-wasm-simd.wasm" "$OUT/runtime/"
+          B=https://huggingface.co/rhasspy/piper-voices/resolve/c10ece1aade47bb51c153c893d14e5bf8e5b7117/fr/fr_FR/siwis/medium
+          for f in fr_FR-siwis-medium.onnx fr_FR-siwis-medium.onnx.json; do curl -fsSL --retry 2 "$B/$f" -o "$OUT/$f"; done
+          (cd "$OUT"; printf '%s\n' '641d1ab097da2b81128c076810edb052b385decc8be3381814802a64a73baf99  fr_FR-siwis-medium.onnx' '39479916c2db192b5ac9764daddd0c744d83e023ad890c6976c0633ae4df8959  fr_FR-siwis-medium.onnx.json' | sha256sum -c -)
+      - run: python -m pip install playwright==1.65.2 psutil==7.0.0
+      - run: python -m playwright install --with-deps chromium webkit
+      - name: Compare speed, aggregate process memory and real WAV
+        run: python experiments/pocket-tts-fr/piper-comparison.py
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: piper-siwis-synthetic-audio
+          path: piper-audio-proof/*.wav
+          retention-days: 3
+          if-no-files-found: error
