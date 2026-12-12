@@ -1,0 +1,85 @@
+name: Journy production candidate — voice and tablet
+on:
+  push:
+    branches: [release/rc1-voice-tablet-20261212]
+    paths:
+      - 'src/**'
+      - 'index.html'
+      - 'public/manifest.webmanifest'
+      - '.github/workflows/rc1-voice-tablet-release.yml'
+      - 'tests/tablet-display.py'
+      - 'scripts/**'
+      - 'tests/pocket-*.py'
+      - 'tests/pocket-*.mjs'
+      - 'experiments/pocket-tts-fr/**'
+      - 'docs/POCKET-THIRD-PARTY-NOTICES.txt'
+      - '.github/workflows/voice-estelle-integration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: estelle-integration-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      VITE_JOURNY_SYNC_PREVIEW: 'false'
+      VITE_JOURNY_LOCAL_TEST: 'false'
+      VITE_CONVEX_URL: ''
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --no-audit --no-fund
+      - run: node --experimental-transform-types --test tests/pocket-scope.test.mjs
+      - run: npm run build
+      - name: Build exact Estelle pack and validate all hashes
+        id: pack
+        run: |
+          bash experiments/pocket-tts-fr/build-integration.sh
+          test ! -d dist/piper
+          test -s dist/pocket/THIRD-PARTY-NOTICES.txt
+          test -s dist/pocket/pack.json
+          node scripts/build-pwa.mjs
+          node -e "const fs=require('fs');const m=JSON.parse(fs.readFileSync('dist/pocket/pack.json'));if(m.files.some(f=>/piper|phonemizer|espeak/i.test(f.path)))process.exit(1);if(fs.readFileSync('dist/sw.js','utf8').split('const FILES=')[1].split(';')[0].includes('pocket/'))process.exit(1)"
+          find dist/pocket/licenses -type f -print
+      - run: python -m pip install playwright==1.65.2 psutil==7.0.0
+      - id: browsers
+        run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Real Estelle worker, French date, offline playback and senior regressions
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort >/tmp/journy-preview.log 2>&1 &
+          trap 'kill $! || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          export JOURNY_TEST_URL=http://127.0.0.1:4173/ JOURNY_BROWSER=${{ matrix.browser }}
+          set +e
+          python tests/pocket-integration.py; voice=$?
+          python tests/tablet-display.py; tablet=$?
+          python tests/senior-final.py; senior=$?
+          echo "RESULT voice=$voice tablet=$tablet senior=$senior"
+          test "$voice" = 0 && test "$tablet" = 0 && test "$senior" = 0
+      - name: Verify sync-enabled production-shaped build with fictional backend origin
+        run: |
+          JOURNY_PLAN=free JOURNY_REGION=aws-eu-west-1 JOURNY_NO_PAYMENT_METHOD=confirmed JOURNY_STATIC_HOST=render-free JOURNY_RC_SHA="$GITHUB_SHA" JOURNY_APP_ORIGIN=https://journy-v11-fixture.onrender.com VITE_JOURNY_SYNC_PREVIEW=true VITE_CONVEX_URL=https://journy-rc-fixture.eu-west-1.convex.cloud npm run build:rc1
+          test ! -f dist/tests/browser-sync.html
+          grep -q 'https://journy-rc-fixture.eu-west-1.convex.cloud' dist/index.html
+          node -e "const m=require('fs').readFileSync('dist/manifest.webmanifest','utf8');if(JSON.parse(m).id!=='./?channel=v11-rc1')process.exit(1)"
+          bash experiments/pocket-tts-fr/build-integration.sh
+          node scripts/build-pwa.mjs
+      - name: Check isolated LAN preview syntax
+        run: |
+          bash -n scripts/prepare-pocket-preview.sh
+          node --check scripts/serve-piper-preview.mjs
+          echo "No physical iPad or public preview verified. No deployment."
