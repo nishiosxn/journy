@@ -5,3 +5,5 @@ Measured full candidate pack: 103,101,929 bytes (includes both non-SIMD and SIMD
 
 ## Finalization candidate
 Installation now selects a single ORT runtime based on browser SIMD support (both variants available locally; only one cached). Simplified primary voice UI; old engine under details. Added package notices/provenance, local-only HTTPS preview script and instructions. The upstream phonemizer build recipe does not pin the two cloned source repositories; exact corresponding source is still not established. Do not distribute public binary. See PIPER-TABLET-TEST.md and PIPER-THIRD-PARTY-NOTICES.txt.
+
+Validation of 8cb44d6: CI 48964511959, both Chromium and WebKit green. Installed 93,388,579 bytes per browser (one WASM variant). Offline reloading, synthesis, targeted removal, scope and reminder tests passed. The local HTTPS launch script remains subject to physical-device certificate setup. Registry proof: @diffusionstudio/piper-wasm gitHead 69522c832bd52d7c16389e9a8aee568065027689; npm sha512-4Hgh7wJ1PuGEVgVi1CpducESnyXwjFRJN4zXjYRpxgquM+Zh6Eqq8ZaiGpCKm4yXvT1Y2SPQXbv0dEckFD9NaQ==. No corresponding-source clearance. See license notes.

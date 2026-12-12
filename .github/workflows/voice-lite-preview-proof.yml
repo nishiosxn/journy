@@ -1,0 +1,45 @@
+name: Journy Piper local HTTPS preview proof
+on:
+  push:
+    branches: [experiment/voice-lite]
+    paths:
+      - '.github/workflows/voice-lite-preview-proof.yml'
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Lockfile provenance from public npm packages
+        working-directory: experiments/voice-lite-browser
+        run: |
+          npm install --package-lock-only --no-audit --no-fund
+          sha256sum package-lock.json
+          node -e "const fs=require('fs');const lines=fs.readFileSync('package-lock.json','utf8').split('\n');for(let i=0;i<lines.length;i+=40)console.log('LOCK_CHUNK '+JSON.stringify(lines.slice(i,i+40)));"
+      - name: Verify local preview syntax and HTTPS transport
+        run: |
+          bash -n scripts/prepare-piper-preview.sh
+          node --check scripts/serve-piper-preview.mjs
+          IP="$(hostname -I | tr ' ' '\n' | grep -E '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)' | head -n1)"
+          test -n "$IP"
+          mkdir -p dist/piper
+          printf 'TEST-ONLY' > dist/index.html
+          printf 'PACK-FIXTURE' > dist/piper/manifest.json
+          T="$(mktemp -d)"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout "$T/key.pem" -out "$T/cert.pem" -subj "/CN=$IP" -addext "subjectAltName=IP:$IP" >/dev/null 2>&1
+          node scripts/serve-piper-preview.mjs "$IP" "$T/cert.pem" "$T/key.pem" > "$T/server.log" 2>&1 &
+          PID=$!
+          trap 'kill "$PID" 2>/dev/null || true; rm -rf "$T"' EXIT
+          for i in $(seq 1 30); do if curl --noproxy '*' --cacert "$T/cert.pem" -fsS "https://$IP:8443/" > "$T/body"; then break; fi; sleep 1; done
+          grep -qx 'TEST-ONLY' "$T/body"
+          test "$(curl --noproxy '*' --cacert "$T/cert.pem" -fsS "https://$IP:8443/piper/manifest.json")" = PACK-FIXTURE
+          test "$(curl --noproxy '*' --cacert "$T/cert.pem" -s -o /dev/null -w '%{http_code}' "https://$IP:8443/missing")" = 404
+          test "$(curl --noproxy '*' --cacert "$T/cert.pem" -s -o /dev/null -w '%{http_code}' -X POST "https://$IP:8443/")" = 405
+          echo "PASS local HTTPS preview binds private IPv4, serves known files only and refuses writes"
