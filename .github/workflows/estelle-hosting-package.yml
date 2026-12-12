@@ -1,0 +1,25 @@
+name: Package exact green Estelle preview for independent hosting
+on:
+  push:
+    branches: [preview/estelle-tablet-hosting]
+    paths: ['.github/workflows/estelle-hosting-package.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: bash scripts/build-estelle-hosting.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: journy-estelle-static-preview
+          path: estelle-preview-output/
+          retention-days: 3
+          if-no-files-found: error
