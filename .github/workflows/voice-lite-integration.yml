@@ -6,6 +6,7 @@ on:
       - 'src/**'
       - 'scripts/**'
       - 'tests/piper-integration.py'
+      - 'tests/piper-scope.test.mjs'
       - 'experiments/voice-lite-browser/**'
       - '.github/workflows/voice-lite-integration.yml'
 permissions:
@@ -29,6 +30,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci --no-audit --no-fund
+      - run: node --experimental-transform-types --test tests/piper-scope.test.mjs
       - run: npm run build
       - run: bash experiments/voice-lite-browser/build-integration.sh
       - run: python -m pip install playwright==1.65.2
