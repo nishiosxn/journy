@@ -7,7 +7,7 @@ const add=(d:Date,n:number)=>{const x=new Date(d);x.setDate(x.getDate()+n);retur
 const label=(d:Date,o:Intl.DateTimeFormatOptions)=>new Intl.DateTimeFormat('fr-FR',o).format(d);
 const cats={'Famille':'cat-family','Santé':'cat-health','Loisirs':'cat-leisure','Autre':'cat-other'};
 export function Week({view}:{view:ViewSnapshot}){
- const now=new Date(view.today.now),start=add(now,-((now.getDay()+6)%7)+view.week.offset*7),days=Array.from({length:7},(_,i)=>add(start,i)),keys=days.map(localDate),all=view.data.events.filter(e=>keys.includes(e.date)),lo=Math.min(420,...all.map(e=>Math.floor(mins(e.time)/60)*60)),hi=Math.max(1320,...all.map(e=>Math.min(1440,Math.ceil((mins(e.time)+(e.duration||60))/60)*60))),hours=(hi-lo)/60,percent=(m:number)=>(m-lo)/(hi-lo)*100,cur=now.getHours()*60+now.getMinutes();
+ const now=new Date(view.today.now),start=add(now,-((now.getDay()+6)%7)+view.week.offset*7),days=Array.from({length:7},(_,i)=>add(start,i)),keys=days.map(localDate),all=view.data.events.filter(e=>keys.includes(e.date)),lo=Math.min(view.mode==='senior'?480:420,...all.map(e=>Math.floor(mins(e.time)/60)*60)),hi=Math.max(view.mode==='senior'?1200:1320,...all.map(e=>Math.min(1440,Math.ceil((mins(e.time)+(e.duration||60))/60)*60))),hours=(hi-lo)/60,percent=(m:number)=>(m-lo)/(hi-lo)*100,cur=now.getHours()*60+now.getMinutes();
  const [details,setDetails]=React.useState<string|null>(null);
  const [slotPage,setSlotPage]=React.useState(0);const [hourPage,setHourPage]=React.useState(0);
  const selected=view.week.selected;
