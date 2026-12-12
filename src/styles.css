@@ -855,10 +855,13 @@ body:has(.photo-frame) #pwa-notices{visibility:hidden}
 .shell.senior .tablet-week .cal-event{font-size:clamp(10px,1.35vw,17px)}
 .shell.senior .tablet-week .cal-event span{font-size:inherit}
 .shell.senior .simple-week-days small{white-space:normal;line-height:1.12;font-size:clamp(8px,1.15vw,14px)}
-/* Keep the title editor in one column when the keyboard reduces the available height. */
-.shell.senior .wizard-step-0:has(#draftTitle:focus){grid-template-columns:minmax(0,1fr);align-content:start;align-items:stretch;gap:6px;max-width:min(900px,100%);overflow-y:auto!important;touch-action:pan-y}
-.shell.senior .wizard-step-0:has(#draftTitle:focus)>*{grid-column:1!important;grid-row:auto!important}
-.shell.senior .wizard-step-0:has(#draftTitle:focus)>.mic,.shell.senior .wizard-step-0:has(#draftTitle:focus)>.choices,.shell.senior .wizard-step-0:has(#draftTitle:focus)>.muted{display:none}
-.shell.senior .wizard-step-0:has(#draftTitle:focus)>h1{font-size:clamp(18px,3vw,26px)}
-.shell.senior .wizard-step-0:has(#draftTitle:focus)>#draftTitle{width:100%;min-height:44px}
-.shell.senior .wizard-step-0:has(#draftTitle:focus)>.actions{display:flex;justify-content:center}
+/* Compact, vertical title editor only when a virtual keyboard really reduces visible height. */
+html[data-title-keyboard=open] .shell.senior.page-add{height:var(--journy-keyboard-height,100dvh);padding:4px 10px;gap:4px}
+html[data-title-keyboard=open] .shell.senior.page-add .senior-nav-row,html[data-title-keyboard=open] .shell.senior.page-add .senior-bottom-nav,html[data-title-keyboard=open] .shell.senior.page-add .bar{display:none}
+html[data-title-keyboard=open] .shell.senior .wizard-step-0{grid-template-columns:minmax(0,1fr);align-content:start;align-items:stretch;gap:4px;max-width:min(900px,100%);overflow:clip!important}
+html[data-title-keyboard=open] .shell.senior .wizard-step-0>*{grid-column:1!important;grid-row:auto!important}
+html[data-title-keyboard=open] .shell.senior .wizard-step-0>.mic,html[data-title-keyboard=open] .shell.senior .wizard-step-0>.choices,html[data-title-keyboard=open] .shell.senior .wizard-step-0>.muted,html[data-title-keyboard=open] .shell.senior .wizard-step-0>small{display:none}
+html[data-title-keyboard=open] .shell.senior .wizard-step-0>h1{font-size:clamp(18px,3vw,26px)}
+html[data-title-keyboard=open] .shell.senior .wizard-step-0>#draftTitle{width:100%;min-height:44px}
+html[data-title-keyboard=open] .shell.senior .wizard-step-0>.actions{display:flex;justify-content:center}
+html[data-title-keyboard=open] .shell.senior .wizard-step-0>.status{font-size:12px}
