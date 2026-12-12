@@ -1,7 +1,7 @@
 name: Journy Piper candidate — isolated integration
 on:
   push:
-    branches: [experiment/voice-lite]
+    branches: [experiment/voice-lite, work/piper-pinned-integration]
     paths:
       - 'src/**'
       - 'scripts/**'
@@ -32,18 +32,26 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: node --experimental-transform-types --test tests/piper-scope.test.mjs
       - run: npm run build
-      - run: bash experiments/voice-lite-browser/build-integration.sh
-      - name: Record dependency provenance, not binary files
+      - name: Build pinned phonemizer and integrated pack
         run: |
-          cat dist/piper/licenses/*-npm-metadata.json
-          mkdir -p voice-lite-proof
-          cp dist/piper/licenses/*-npm-metadata.json voice-lite-proof/
-          cp experiments/voice-lite-browser/package-lock.json voice-lite-proof/
-      - uses: actions/upload-artifact@v4
-        with:
-          name: voice-provenance-${{ matrix.browser }}
-          path: voice-lite-proof/
-          retention-days: 7
+          git clone --depth 1 --branch 3.1.47 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install 3.1.47
+          "$RUNNER_TEMP/emsdk/emsdk" activate 3.1.47
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          bash experiments/voice-lite-browser/build-integration.sh
+      - name: Verify source archive inventory and absence of legacy binary
+        run: |
+          D=dist/piper
+          test -s "$D/licenses/espeak-GPL.txt"
+          test -s "$D/runtime/phonemizer.wasm"
+          test ! -e "$D/runtime/piper_phonemize.wasm"
+          tar -tzf "$D/source/phonemizer-corresponding-source.tar.gz" > /tmp/voice-source-inventory
+          for p in ./upstream/espeak/COPYING ./upstream/phonemize/src/phoneme_ids.cpp ./experiments/phonemizer-source/driver.cpp ./experiments/phonemizer-source/build.sh ./experiments/voice-lite-browser/worker.js ./espeak.patch ./phonemize.patch ./provenance.txt; do grep -Fx "$p" /tmp/voice-source-inventory; done
+          test "$(sha256sum "$D/source/phonemizer-corresponding-source.tar.gz" | cut -d' ' -f1)" = "$(cat "$D/source/sha256.txt")"
+          cat "$D/licenses/phonemizer-provenance.txt"
+          node -e "const m=require('./dist/piper/manifest.json');if(m.version!=='piper-siwis-medium-pinned-v2'||m.files.some(f=>f.path.startsWith('source/')))process.exit(1);console.log('PASS source separate from runtime cache')"
+          echo "Archive inventory check only, not a legal clearance. No artifact upload."
+
       - run: python -m pip install playwright==1.65.2
       - run: python -m playwright install --with-deps ${{ matrix.browser }}
       - name: Test real integration locally with fictional data, no deployment
