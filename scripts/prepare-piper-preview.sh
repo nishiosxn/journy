@@ -7,8 +7,9 @@ IP="${1:-}"
 command -v mkcert >/dev/null || { echo "Install mkcert yourself first: https://github.com/FiloSottile/mkcert"; exit 1; }
 # Never use a production working copy, credentials, or config.
 if [ -e .env.local ] || [ -e .env.production ] || [ -e .env ]; then echo "Refusing local env files. Use a fresh clone."; exit 1; fi
-if [ "$(git branch --show-current)" != experiment/voice-lite ]; then echo "Refusing non-experimental branch."; exit 1; fi
+if [[ "$(git branch --show-current)" != experiment/voice-lite && "$(git branch --show-current)" != work/piper-pinned-integration ]]; then echo "Refusing non-experimental branch."; exit 1; fi
 export VITE_JOURNY_SYNC_PREVIEW=false VITE_JOURNY_LOCAL_TEST=false VITE_CONVEX_URL=""
+command -v emcc >/dev/null || { echo 'Activate emsdk 3.1.47 first (Linux/WSL recommended)'; exit 1; }
 npm ci --no-audit --no-fund
 npm run build
 bash experiments/voice-lite-browser/build-integration.sh
