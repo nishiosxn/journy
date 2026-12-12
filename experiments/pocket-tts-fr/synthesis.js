@@ -10,6 +10,28 @@ const prod=a=>a.reduce((x,y)=>x*y,1),tensor=(type,data,dims)=>new ort.Tensor(typ
 const dispose=o=>{for(const t of Object.values(o))t?.dispose?.()};
 function rng(seed){let n=seed>>>0||1;return ()=>{n^=n<<13;n^=n>>>17;n^=n<<5;return ((n>>>0)+1)/4294967297}}
 function gaussian(random){return Math.sqrt(-2*Math.log(random()))*Math.cos(2*Math.PI*random())}
+// Conservative French spoken-number normalization for agenda announcements.
+const small=['zéro','un','deux','trois','quatre','cinq','six','sept','huit','neuf','dix','onze','douze','treize','quatorze','quinze','seize'];
+const tens={20:'vingt',30:'trente',40:'quarante',50:'cinquante',60:'soixante'};
+function numberWords(n){
+ if(!Number.isSafeInteger(n)||n<0||n>999999)throw Error('Unsupported number');
+ if(n<17)return small[n];
+ if(n<20)return 'dix-'+small[n-10];
+ if(n<70){const d=Math.floor(n/10)*10,r=n%10;return tens[d]+(r===0?'':r===1?' et un':'-'+small[r]);}
+ if(n<80)return 'soixante'+(n===71?' et ':'-')+numberWords(n-60);
+ if(n<100)return 'quatre-vingt'+(n===80?'s':'-'+numberWords(n-80));
+ if(n<1000){const h=Math.floor(n/100),r=n%100;return (h===1?'cent':small[h]+' cent')+(r?' '+numberWords(r):h>1?'s':'');}
+ const k=Math.floor(n/1000),r=n%1000;return (k===1?'mille':numberWords(k).replace(/cents$/,'cent').replace(/vingts$/,'vingt')+' mille')+(r?' '+numberWords(r):'');
+}
+export function normalizeAgendaText(text){
+ if(typeof text!=='string'||!text.trim()||text.length>500)throw Error('Invalid text');
+ return text.normalize('NFC').trim()
+  .replace(/\b([01]?\d|2[0-3])\s*(?:[hH]\s*|:\s*)([0-5]\d)\b/g,(_,h,m)=>numberWords(+h)+' heure'+(+h===1?'':'s')+(+m?' '+numberWords(+m):''))
+  .replace(/\b([01]?\d|2[0-3])\s*[hH]\b/g,(_,h)=>numberWords(+h)+' heure'+(+h===1?'':'s'))
+  .replace(/\b1(?:er|ᵉʳ)\b/giu,'premier')
+  .replace(/\b\d+\b/g,d=>d.length<=6&&!(d.length>1&&d[0]==='0')?numberWords(+d):Array.from(d,c=>small[+c]).join(' '));
+}
+
 export async function createPocket(){
  const manifest=await (await fetchLocal('manifest.json')).json();
  if(manifest.language!=='french'||manifest.default_voice!=='estelle'||manifest.sample_rate!==24000||manifest.latent_dim!==32||manifest.conditioning_dim!==1024)throw Error('Unexpected manifest');
@@ -19,7 +41,7 @@ export async function createPocket(){
  const open=key=>ort.InferenceSession.create(new URL(manifest.models[key],here).href,{executionProviders:['wasm']});
  const main=await open('flow_lm_main'),flow=await open('flow_lm_flow'),decoder=await open('mimi_decoder');
  const tokenizer=new Tokenizer(await (await fetchLocal('tokenizer.json')).json(),{});
- function tokenize(text){if(typeof text!=='string'||!text.trim()||text.length>500)throw Error('Invalid text');let prepared=text.trim();for(const [a,b] of Object.entries(manifest.replace_characters))prepared=prepared.replaceAll(a,b);if(manifest.remove_semicolons)prepared=prepared.replaceAll(';',',');if(manifest.capitalize_first_letter)prepared=prepared[0].toLocaleUpperCase('fr-FR')+prepared.slice(1);if(manifest.append_terminal_punctuation&&!/[.!?…]$/u.test(prepared))prepared+='.';return Array.from(tokenizer.encode(prepared).ids);}
+ function tokenize(text){let prepared=normalizeAgendaText(text);for(const [a,b] of Object.entries(manifest.replace_characters))prepared=prepared.replaceAll(a,b);if(manifest.remove_semicolons)prepared=prepared.replaceAll(';',',');if(manifest.capitalize_first_letter)prepared=prepared[0].toLocaleUpperCase('fr-FR')+prepared.slice(1);if(manifest.append_terminal_punctuation&&!/[.!?…]$/u.test(prepared))prepared+='.';const ids=Array.from(tokenizer.encode(prepared).ids);if(ids.includes(0))throw Error('Unsupported French token; use system voice fallback');return ids;}
  const offsets=manifest.voices.estelle.offsets;
  const expected=manifest.flow_layers.reduce((n,l,i)=>n+2*offsets[i]*l.heads*l.head_dim,0);
  if(voice.length!==expected)throw Error('Invalid preset length '+voice.length+' expected '+expected);
@@ -51,7 +73,7 @@ export async function createPocket(){
     const step=await flow.run({c:condition,s,t,x}),delta=step[flow.outputNames[0]],next=Float32Array.from(noise,(v,j)=>v+delta.data[j]);
     dispose({condition,x,s,t,delta});latents.push(next);seq=tensor('float32',next,[1,1,32]);frames++;
    }
-   if(!frames)throw Error('Empty generation');
+   if(!frames||eos===null)throw Error('Incomplete generation');
    const generatedMs=performance.now()-start;
    let firstChunkMs=null;
    for(let i=0;i<latents.length;i+=12){
