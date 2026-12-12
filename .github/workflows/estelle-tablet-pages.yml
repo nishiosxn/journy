@@ -33,7 +33,24 @@ jobs:
           test "$(jq -r .html_url /tmp/journy-pages.json)" = "https://nishiosxn.github.io/journy/"
           test "$(jq -r .cname /tmp/journy-pages.json)" = null
           code="$(curl -sS -L --max-time 25 -o /dev/null -w '%{http_code}' https://nishiosxn.github.io/journy/)"
-          if [ "$code" != 404 ]; then echo "::error::Refusing to overwrite an existing Pages site or uncertain HTTP status ($code)."; exit 1; fi
+          if [ "$code" != 404 ]; then
+            # Read-only diagnostics. Never overwrite an existing responding site.
+            curl -fsSL --max-time 25 https://nishiosxn.github.io/journy/ -o /tmp/journy-existing.html || true
+            python - <<'PY'
+          import re, pathlib
+          p=pathlib.Path('/tmp/journy-existing.html')
+          if p.exists():
+              s=p.read_text(errors='replace')
+              print("EXISTING_ROOT_TITLE", re.search(r'<title[^>]*>(.*?)</title>',s,re.I|re.S).group(1)[:200] if re.search(r'<title[^>]*>(.*?)</title>',s,re.I|re.S) else "(none)")
+              print("EXISTING_ROOT_BYTES",len(s))
+              print("EXISTING_ROOT_HAS_JOURNY",bool(re.search('journy',s,re.I)))
+              print("EXISTING_ROOT_HAS_APP",bool(re.search(r'id=["\']app["\']',s,re.I)))
+          PY
+            curl -fsSL --max-time 15 https://nishiosxn.github.io/journy/release.json | jq -c '{revision}' || true
+            curl -fsSL --max-time 15 https://nishiosxn.github.io/journy/manifest.webmanifest | jq -c '{name,id,display}' || true
+            echo "::error::Refusing to overwrite an existing Pages site or uncertain HTTP status ($code)."
+            exit 1
+          fi
           echo "PASS: unoccupied preview URL, Pages Actions configured"
   build:
     needs: preflight
