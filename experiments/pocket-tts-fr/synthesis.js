@@ -23,11 +23,12 @@ function numberWords(n){
  if(n<1000){const h=Math.floor(n/100),r=n%100;return (h===1?'cent':small[h]+' cent')+(r?' '+numberWords(r):h>1?'s':'');}
  const k=Math.floor(n/1000),r=n%1000;return (k===1?'mille':numberWords(k).replace(/cents$/,'cent').replace(/vingts$/,'vingt')+' mille')+(r?' '+numberWords(r):'');
 }
+const hourWords=h=>numberWords(h).replace(/\bun$/,'une')+' heure'+(h===1?'':'s');
 export function normalizeAgendaText(text){
  if(typeof text!=='string'||!text.trim()||text.length>500)throw Error('Invalid text');
  return text.normalize('NFC').trim()
-  .replace(/\b([01]?\d|2[0-3])\s*(?:[hH]\s*|:\s*)([0-5]\d)\b/g,(_,h,m)=>numberWords(+h)+' heure'+(+h===1?'':'s')+(+m?' '+numberWords(+m):''))
-  .replace(/\b([01]?\d|2[0-3])\s*[hH]\b/g,(_,h)=>numberWords(+h)+' heure'+(+h===1?'':'s'))
+  .replace(/\b([01]?\d|2[0-3])\s*(?:[hH]\s*|:\s*)([0-5]\d)\b/g,(_,h,m)=>hourWords(+h)+(+m?' '+numberWords(+m):''))
+  .replace(/\b([01]?\d|2[0-3])\s*[hH]\b/g,(_,h)=>hourWords(+h))
   .replace(/\b1(?:er|ᵉʳ)\b/giu,'premier')
   .replace(/\b\d+\b/g,d=>d.length<=6&&!(d.length>1&&d[0]==='0')?numberWords(+d):Array.from(d,c=>small[+c]).join(' '));
 }
