@@ -5,6 +5,8 @@ on:
     paths:
       - 'src/**'
       - 'index.html'
+      - 'public/manifest.webmanifest'
+      - 'tests/tablet-display.py'
       - 'scripts/**'
       - 'tests/pocket-*.py'
       - 'tests/pocket-*.mjs'
@@ -43,6 +45,7 @@ jobs:
       - run: node --experimental-transform-types --test tests/pocket-scope.test.mjs
       - run: npm run build
       - name: Build exact Estelle pack and validate all hashes
+        id: pack
         run: |
           bash experiments/pocket-tts-fr/build-integration.sh
           test ! -d dist/piper
@@ -51,16 +54,33 @@ jobs:
           node scripts/build-pwa.mjs
           node -e "const fs=require('fs');const m=JSON.parse(fs.readFileSync('dist/pocket/pack.json'));if(m.files.some(f=>/piper|phonemizer|espeak/i.test(f.path)))process.exit(1);if(fs.readFileSync('dist/sw.js','utf8').split('const FILES=')[1].split(';')[0].includes('pocket/'))process.exit(1)"
           find dist/pocket/licenses -type f -print
-      - run: python -m pip install playwright==1.65.2
-      - run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - run: python -m pip install playwright==1.65.2 psutil==7.0.0
+      - id: browsers
+        run: python -m playwright install --with-deps ${{ matrix.browser }}
       - name: Real Estelle worker, French date, offline playback and senior regressions
         run: |
           npm run preview -- --host 127.0.0.1 --port 4173 --strictPort >/tmp/journy-preview.log 2>&1 &
           trap 'kill $! || true' EXIT
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
           export JOURNY_TEST_URL=http://127.0.0.1:4173/ JOURNY_BROWSER=${{ matrix.browser }}
-          python tests/pocket-integration.py
-          python tests/senior-final.py
+          set +e
+          python tests/pocket-integration.py; voice=$?
+          python tests/tablet-display.py; tablet=$?
+          python tests/senior-final.py; senior=$?
+          echo "RESULT voice=$voice tablet=$tablet senior=$senior"
+          test "$voice" = 0 && test "$tablet" = 0 && test "$senior" = 0
+      - name: Matched cold RAM and identical PCM before and after optimization
+        if: always() && steps.pack.outcome == 'success' && steps.browsers.outcome == 'success'
+        run: |
+          git fetch --depth=1 origin cc4b27e66293dd933511bbd184d11ba8e71076ae
+          git show cc4b27e66293dd933511bbd184d11ba8e71076ae:experiments/pocket-tts-fr/synthesis.js > dist/pocket/benchmark-baseline-synthesis.js
+          sed "s|'./synthesis.js'|'./benchmark-baseline-synthesis.js'|" dist/pocket/worker.js > dist/pocket/benchmark-baseline-worker.js
+          printf '<!doctype html><meta charset=utf-8><title>Local RAM proof</title>' > dist/pocket/benchmark.html
+          npm run preview -- --host 127.0.0.1 --port 4174 --strictPort >/tmp/journy-ram.log 2>&1 &
+          trap 'kill $! || true; rm -f dist/pocket/benchmark-* dist/pocket/benchmark.html' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4174/pocket/benchmark.html >/dev/null && break; sleep 1; done
+          export JOURNY_TEST_URL=http://127.0.0.1:4174/ JOURNY_BROWSER=${{ matrix.browser }}
+          python tests/pocket-memory.py
       - name: Check isolated LAN preview syntax
         run: |
           bash -n scripts/prepare-pocket-preview.sh
