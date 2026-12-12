@@ -8,6 +8,9 @@ on:
       - 'tests/piper-integration.py'
       - 'tests/piper-scope.test.mjs'
       - 'experiments/voice-lite-browser/**'
+      - 'experiments/phonemizer-source/**'
+      - 'docs/PIPER-SOURCE-OFFER.md'
+      - 'docs/PIPER-THIRD-PARTY-NOTICES.txt'
       - '.github/workflows/voice-lite-integration.yml'
 permissions:
   contents: read
@@ -52,6 +55,21 @@ jobs:
           node -e "const m=require('./dist/piper/manifest.json');if(m.version!=='piper-siwis-medium-pinned-v2'||m.files.some(f=>f.path.startsWith('source/')))process.exit(1);console.log('PASS source separate from runtime cache')"
           echo "Archive inventory check only, not a legal clearance. No artifact upload."
 
+      - name: Rebuild phonemizer from offered source archive and compare bytes
+        if: matrix.browser == 'chromium'
+        run: |
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          A="$(mktemp -d)"
+          trap 'rm -rf "$A"' EXIT
+          tar -xzf dist/piper/source/phonemizer-corresponding-source.tar.gz -C "$A"
+          test -s "$A/docs/PIPER-SOURCE-OFFER.md"
+          test -s "$A/licenses/upstream-notice-inventory.txt"
+          cat "$A/licenses/upstream-notice-inventory.txt"
+          (cd "$A"; JOURNY_SOURCE_ARCHIVE="$A" bash experiments/phonemizer-source/build.sh)
+          for ext in mjs wasm data; do
+            cmp "dist/piper/runtime/phonemizer.$ext" "$A/experiments/phonemizer-source/out/phonemizer.$ext"
+          done
+          echo "PASS all three rebuilt phonemizer assets match the offered binary byte for byte"
       - run: python -m pip install playwright==1.65.2
       - run: python -m playwright install --with-deps ${{ matrix.browser }}
       - name: Test real integration locally with fictional data, no deployment
