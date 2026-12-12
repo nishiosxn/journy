@@ -16,7 +16,7 @@ int main(int argc,char** argv){
  const char* data=std::getenv("JOURNY_ESPEAK_DATA");if(!data)return 2;
 #endif
  if(espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS,0,data,0)<0)return 3;
- piper::eSpeakPhonemeConfig config;config.voice="fr-fr";
+ piper::eSpeakPhonemeConfig config;config.voice="fr";
  piper::PhonemeIdConfig idsConfig;
  std::vector<std::vector<piper::Phoneme>> sentences;
  piper::phonemize_eSpeak(argv[1],config,sentences);
