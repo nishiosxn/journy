@@ -9,3 +9,5 @@ function measure(){if(!titleFocused()){if(root.dataset.titleKeyboard!=='open')re
 document.addEventListener('focusin',e=>{if(!(e.target instanceof HTMLInputElement)||e.target.id!=='draftTitle')return;if(dismissTimer!==undefined){clearTimeout(dismissTimer);dismissTimer=undefined}restingHeight=Math.max(restingHeight,visibleHeight());measure()});
 document.addEventListener('focusout',e=>{if(!(e.target instanceof HTMLInputElement)||e.target.id!=='draftTitle')return;if(dismissTimer!==undefined)clearTimeout(dismissTimer);dismissTimer=window.setTimeout(()=>{if(!titleFocused()){clear();restingHeight=visibleHeight()}},180)});
 window.addEventListener('resize',measure);window.visualViewport?.addEventListener('resize',measure);
+
+export function resetKeyboardIfEditorClosed(){if(!document.getElementById('draftTitle')){clear();restingHeight=visibleHeight()}}
