@@ -62,7 +62,23 @@ function toReact(node:Node,dispatch:Dispatch,key:string):React.ReactNode {
     props[propertyNames[n]||n]=v;
   }
   if(tag==='input'&&['date','time'].includes(node.getAttribute('name')||'')){const old=props.onInput as ((e:UiEvent)=>void)|undefined;props.onInput=(e:UiEvent)=>{(e.currentTarget as HTMLInputElement).form?.querySelector<HTMLInputElement>('input[name=time]')?.setCustomValidity('');old?.(e)};}
-  if(tag==='input'&&node.id==='draftTitle'){props.enterKeyHint='next';props.onKeyDown=(e:React.KeyboardEvent<HTMLInputElement>)=>{if(e.key!=='Enter'||e.nativeEvent.isComposing||e.keyCode===229)return;e.preventDefault();dispatch('draft.title',[e.currentTarget.value],e);e.currentTarget.blur();dispatch('advance',[],e)}}
+  // Android IMEs may treat enterKeyHint="next" as focus traversal instead of submit.
+  // A real form and "go" request the submit action; hardware Enter shares that path.
+  if(tag==='input'&&node.id==='draftTitle')props.enterKeyHint='go';
+  if(tag==='form'&&node.id==='appointment-title-form'){
+    let submitted=false;
+    props.onSubmit=(e:React.FormEvent<HTMLFormElement>)=>{
+      e.preventDefault();
+      const form=e.currentTarget;
+      if(submitted||!form.isConnected||form.closest('[inert]'))return;
+      const title=form.querySelector<HTMLInputElement>('input[name="title"]');
+      if(!title)return;
+      submitted=true;
+      dispatch('draft.title',[title.value],e);
+      title.blur();
+      dispatch('advance',[],e);
+    };
+  }
   if(tag==='select'){const selected=node.querySelector('option[selected]');if(selected)props.defaultValue=selected.getAttribute('value')??selected.textContent??'';}
   return React.createElement(tag,props,...Array.from(node.childNodes).map((child,i)=>toReact(child,dispatch,key+'.'+i)));
 }
