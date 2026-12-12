@@ -3,6 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 HERE="$PWD"; WORK="$HERE/work"; OUT="$HERE/out"
+# Keep paths, dates and locale out of the shipped WASM/JS assets.
+export LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH=1700000000
+MAP="-ffile-prefix-map=$HERE=/journy/phonemizer"
 mkdir -p "$WORK" "$OUT"
 ES=0f65aa301e0d6bae5e172cc74197d32a6182200f
 PH=bfc2e7549957829b0227c66a305d11cc88167bda
@@ -28,14 +31,14 @@ else
   sed -i '/^#include <onnxruntime_cxx_api.h>$/d' "$WORK/phonemize/src/phonemize.cpp"
 fi
 FLAGS=(-DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF -DUSE_MBROLA=OFF -DUSE_LIBSONIC=OFF -DUSE_LIBPCAUDIO=OFF -DUSE_KLATT=OFF -DUSE_SPEECHPLAYER=OFF -DUSE_ASYNC=OFF -DCMAKE_BUILD_TYPE=Release)
-cmake -S "$WORK/espeak" -B "$WORK/native" "${FLAGS[@]}"
+cmake -S "$WORK/espeak" -B "$WORK/native" "${FLAGS[@]}" -DCMAKE_C_FLAGS="$MAP" -DCMAKE_CXX_FLAGS="$MAP"
 cmake --build "$WORK/native" --target data -j2
-emcmake cmake -S "$WORK/espeak" -B "$WORK/wasm" "${FLAGS[@]}" -DCMAKE_C_FLAGS="-include ctype.h -include wchar.h -include wctype.h"
+emcmake cmake -S "$WORK/espeak" -B "$WORK/wasm" "${FLAGS[@]}" -DCMAKE_C_FLAGS="$MAP -include ctype.h -include wchar.h -include wctype.h" -DCMAKE_CXX_FLAGS="$MAP"
 cmake --build "$WORK/wasm" --target espeak-ng ucd -j2
 S="$WORK/phonemize/src"
-COMMON=(-std=c++17 -O3 -I"$S" -I"$WORK/espeak/src/include" "$HERE/driver.cpp" "$S/phonemize.cpp" "$S/phoneme_ids.cpp")
+COMMON=(-std=c++17 -O3 "$MAP" -I"$S" -I"$WORK/espeak/src/include" "$HERE/driver.cpp" "$S/phonemize.cpp" "$S/phoneme_ids.cpp")
 c++ "${COMMON[@]}" "$WORK/native/src/libespeak-ng/libespeak-ng.a" "$WORK/native/src/ucd-tools/libucd.a" -lm -o "$OUT/native"
-em++ "${COMMON[@]}" "$WORK/wasm/src/libespeak-ng/libespeak-ng.a" "$WORK/wasm/src/ucd-tools/libucd.a" -sMODULARIZE=1 -sEXPORT_ES6=1 -sINVOKE_RUN=0 -sALLOW_MEMORY_GROWTH=1 -sEXIT_RUNTIME=0 -sEXPORTED_RUNTIME_METHODS=callMain --preload-file "$WORK/native/espeak-ng-data@/espeak-ng-data" -o "$OUT/phonemizer.mjs"
+em++ "${COMMON[@]}" "$WORK/wasm/src/libespeak-ng/libespeak-ng.a" "$WORK/wasm/src/ucd-tools/libucd.a" -sMODULARIZE=1 -sEXPORT_ES6=1 -sINVOKE_RUN=0 -sALLOW_MEMORY_GROWTH=1 -sEXIT_RUNTIME=0 -sEXPORTED_RUNTIME_METHODS=callMain --preload-file "work/native/espeak-ng-data@/espeak-ng-data" -o "out/phonemizer.mjs"
 # Record source identities, patches and compiler. Do not upload binaries.
 printf 'espeak=%s\nphonemize=%s\n' "$ES" "$PH" > "$OUT/provenance.txt"
 emcc --version >> "$OUT/provenance.txt"
