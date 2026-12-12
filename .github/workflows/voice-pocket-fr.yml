@@ -1,0 +1,43 @@
+name: Journy Pocket TTS French browser preflight
+on:
+  push:
+    branches: [experiment/pocket-tts-fr]
+    paths:
+      - '.github/workflows/voice-pocket-fr.yml'
+      - 'experiments/pocket-tts-fr/**'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch pinned model and local runtime (no paid service or personal data)
+        run: |
+          D="$RUNNER_TEMP/pocket-proof"
+          mkdir -p "$D/runtime" "$D/voices"
+          B=https://huggingface.co/Vincweb/pocket-tts-french-onnx/resolve/84541283b060685dbc7f9d8066f4b00235820c
+          for f in README.md manifest.json tokenizer.json text_embeddings.f16 flow_lm_main_int8.onnx flow_lm_flow_int8.onnx mimi_decoder_int8.onnx voices/estelle.f16; do
+            curl -fsSL --retry 2 --max-time 120 "$B/$f" -o "$D/$f"
+          done
+          npm ci --prefix experiments/voice-lite-browser --ignore-scripts --no-audit --no-fund
+          R=experiments/voice-lite-browser/node_modules/onnxruntime-web/dist
+          cp "$R/ort.min.js" "$R/ort-wasm.wasm" "$R/ort-wasm-simd.wasm" "$D/runtime/"
+          (cd "$D"; find . -type f -print0 | sort -z | xargs -0 sha256sum)
+          cat "$D/README.md"
+          echo "POCKET_PROOF_DIR=$D" >> "$GITHUB_ENV"
+      - run: python -m pip install playwright==1.65.2
+      - run: python -m playwright install --with-deps chromium webkit
+      - name: Initialize real graphs online and offline in both engines
+        run: |
+          printf '<!doctype html>' > "$POCKET_PROOF_DIR/index.html"
+          python experiments/pocket-tts-fr/test.py
