@@ -1,0 +1,103 @@
+name: Journy isolated Estelle tablet Pages preview
+on:
+  push:
+    branches: [preview/estelle-tablet-pages]
+    paths:
+      - '.github/workflows/estelle-tablet-pages.yml'
+permissions:
+  contents: read
+concurrency:
+  group: journy-estelle-pages-preview
+  cancel-in-progress: false
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - name: Confirm public repository and unused Pages site without changing settings
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = nishiosxn/journy
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = false
+          if ! gh api "repos/$GITHUB_REPOSITORY/pages" > /tmp/journy-pages.json; then
+            echo "::error::Pages is not enabled or not readable. In this repository only, Settings > Pages > Source: GitHub Actions. Never change an existing Pages site. Then rerun the failed jobs."
+            exit 1
+          fi
+          jq '{html_url,build_type,status,cname,https_enforced}' /tmp/journy-pages.json
+          test "$(jq -r .build_type /tmp/journy-pages.json)" = workflow
+          test "$(jq -r .html_url /tmp/journy-pages.json)" = "https://nishiosxn.github.io/journy/"
+          test "$(jq -r .cname /tmp/journy-pages.json)" = null
+          code="$(curl -sS -L --max-time 25 -o /dev/null -w '%{http_code}' https://nishiosxn.github.io/journy/)"
+          if [ "$code" != 404 ]; then echo "::error::Refusing to overwrite an existing Pages site or uncertain HTTP status ($code)."; exit 1; fi
+          echo "PASS: unoccupied preview URL, Pages Actions configured"
+  build:
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      VITE_JOURNY_SYNC_PREVIEW: 'false'
+      VITE_JOURNY_LOCAL_TEST: 'false'
+      VITE_CONVEX_URL: ''
+      JOURNY_RC_SHA: eda62b6b66db967915ce36686832c0019ee3a673
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: eda62b6b66db967915ce36686832c0019ee3a673
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build exact tested candidate and validated assets
+        run: |
+          test "$(git rev-parse HEAD)" = "$JOURNY_RC_SHA"
+          test ! -e .env.local && test ! -e .env.production && test ! -e .env
+          npm ci --no-audit --no-fund
+          npm run build
+          bash experiments/pocket-tts-fr/build-integration.sh
+          test ! -d dist/piper
+          test -s dist/pocket/THIRD-PARTY-NOTICES.txt
+          test -s dist/pocket/licenses/onnxruntime-upstream-LICENSE.txt
+          test -s dist/pocket/licenses/onnxruntime-upstream-ThirdPartyNotices.txt
+          test "$(jq -r .revision dist/release.json)" = "$JOURNY_RC_SHA"
+          test "$(jq -r .display dist/manifest.webmanifest)" = fullscreen
+          printf 'User-agent: *\nDisallow: /\n' > dist/robots.txt
+          touch dist/.nojekyll
+          node scripts/build-pwa.mjs
+          test "$(du -sb dist | cut -f1)" -lt 1000000000
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+          retention-days: 1
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
+      - name: Verify live HTTPS revision and voice manifest
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          test "$PAGE_URL" = "https://nishiosxn.github.io/journy/"
+          for i in $(seq 1 12); do
+            if curl -fsS --max-time 15 "${PAGE_URL}release.json" | jq -e '.revision=="eda62b6b66db967915ce36686832c0019ee3a673"'; then break; fi
+            sleep 5
+          done
+          curl -fsS "${PAGE_URL}release.json" | jq -e '.revision=="eda62b6b66db967915ce36686832c0019ee3a673"'
+          curl -fsS "${PAGE_URL}manifest.webmanifest" | jq -e '.display=="fullscreen" and .id=="./?channel=estelle-tablet-test"'
+          curl -fsS "${PAGE_URL}pocket/pack.json" | jq -e '.version=="pocket-estelle-v1"'
+          curl -fsS "${PAGE_URL}sw.js" >/dev/null
+          curl -fsS "${PAGE_URL}pocket/THIRD-PARTY-NOTICES.txt" >/dev/null
+          echo "LIVE_PREVIEW $PAGE_URL"
