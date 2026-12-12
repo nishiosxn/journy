@@ -24,7 +24,7 @@ self.onmessage=async e=>{const {id,text}=e.data;if(running){self.postMessage({id
  if(typeof text!=='string'||!text.trim()||text.length>1200)throw Error('Invalid text');
  const {create,cfg,session}=await (sessionPromise??=setup());
  const lines=[];const m=await create({print:s=>lines.push(s),printErr:()=>{},locateFile:p=>asset('runtime/'+p)});
- if(m.callMain([text])!==0)throw Error('Phonemizer failed');
+ const rc=m.callMain([text]);if(typeof rc==='number'&&rc!==0)throw Error('Phonemizer failed');
  const ids=JSON.parse(lines.at(-1));if(!Array.isArray(ids)||!ids.length||ids.length>12000||ids.some(x=>!Number.isInteger(x)||x<0||x>=cfg.num_symbols))throw Error('Invalid IDs');
  const inf=cfg.inference,feeds={input:new Tensor('int64',BigInt64Array.from(ids,BigInt),[1,ids.length]),input_lengths:new Tensor('int64',BigInt64Array.of(BigInt(ids.length)),[1]),scales:new Tensor('float32',Float32Array.of(inf.noise_scale,inf.length_scale,inf.noise_w),[3])};
  if(session.inputNames.includes('sid'))feeds.sid=new Tensor('int64',BigInt64Array.of(0n),[1]);
