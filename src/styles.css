@@ -846,3 +846,19 @@ body:has(.photo-frame) #pwa-notices{visibility:hidden}
 
 /* Static slideshow by default: only the per-photo drift is optional, not the crossfade or frame transitions. */
 .photo-frame[data-photo-zoom="false"] .photo-frame-current img,.photo-frame[data-photo-zoom="false"] .photo-frame-current svg{animation:none;transform:none;will-change:auto;backface-visibility:visible}
+
+
+/* Tablet feedback: avoid cutting off the current-day label, use the room gained by the shorter grid. */
+.shell.senior .tablet-week .calendar-grid{grid-template-rows:clamp(64px,11vh,96px) minmax(0,1fr)}
+.shell.senior .tablet-week .cal-head{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;line-height:1.08;overflow:hidden}
+.shell.senior .tablet-week .daytag{position:static;display:block;max-width:100%;white-space:normal;overflow-wrap:normal;font-size:clamp(8px,1.15vw,13px);line-height:1.1;padding:0;margin:0}
+.shell.senior .tablet-week .cal-event{font-size:clamp(10px,1.35vw,17px)}
+.shell.senior .tablet-week .cal-event span{font-size:inherit}
+.shell.senior .simple-week-days small{white-space:normal;line-height:1.12;font-size:clamp(8px,1.15vw,14px)}
+/* Keep the title editor in one column when the keyboard reduces the available height. */
+.shell.senior .wizard-step-0:has(#draftTitle:focus){grid-template-columns:minmax(0,1fr);align-content:start;align-items:stretch;gap:6px;max-width:min(900px,100%);overflow-y:auto!important;touch-action:pan-y}
+.shell.senior .wizard-step-0:has(#draftTitle:focus)>*{grid-column:1!important;grid-row:auto!important}
+.shell.senior .wizard-step-0:has(#draftTitle:focus)>.mic,.shell.senior .wizard-step-0:has(#draftTitle:focus)>.choices,.shell.senior .wizard-step-0:has(#draftTitle:focus)>.muted{display:none}
+.shell.senior .wizard-step-0:has(#draftTitle:focus)>h1{font-size:clamp(18px,3vw,26px)}
+.shell.senior .wizard-step-0:has(#draftTitle:focus)>#draftTitle{width:100%;min-height:44px}
+.shell.senior .wizard-step-0:has(#draftTitle:focus)>.actions{display:flex;justify-content:center}
