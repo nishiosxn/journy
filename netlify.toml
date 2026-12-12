@@ -1,6 +1,6 @@
 [build]
-  command = "bash scripts/build-estelle-hosting-preview.sh"
-  publish = "dist"
+  command = "bash scripts/build-estelle-hosting.sh"
+  publish = "estelle-preview-output"
 
 [build.environment]
   NODE_VERSION = "22"
