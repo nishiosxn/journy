@@ -28,7 +28,12 @@ git -C ../phonemizer-source/work/phonemize archive HEAD | tar -x -C "$S/upstream
 cp ../phonemizer-source/{build.sh,driver.cpp,README.md} "$S/experiments/phonemizer-source/"
 cp ../phonemizer-source/out/{espeak.patch,phonemize.patch,provenance.txt} "$S/"
 cp {worker.js,build-integration.sh,vite.integration.config.js,package.json,package-lock.json} "$S/experiments/voice-lite-browser/"
-cp ../../docs/PIPER-THIRD-PARTY-NOTICES.txt "$S/docs/"
+cp ../../docs/{PIPER-THIRD-PARTY-NOTICES.txt,PIPER-SOURCE-OFFER.md} "$S/docs/"
+mkdir -p "$S/licenses"
+cp "$D"/licenses/* "$S/licenses/"
+cp "$P/MODEL_CARD" "$S/licenses/SIWIS-MODEL_CARD"
+(cd "$S"; find upstream -type f \( -iname "*license*" -o -iname "*copying*" -o -iname "*notice*" -o -iname "*copyright*" \) | LC_ALL=C sort > licenses/upstream-notice-inventory.txt)
+cp "$S/licenses/upstream-notice-inventory.txt" "$D/licenses/upstream-notice-inventory.txt"
 cp "$S/upstream/espeak/COPYING" "$D/licenses/espeak-GPL.txt"
 tar -czf "$D/source/phonemizer-corresponding-source.tar.gz" -C "$S" .
 sha256sum "$D/source/phonemizer-corresponding-source.tar.gz" | cut -d' ' -f1 > "$D/source/sha256.txt"
