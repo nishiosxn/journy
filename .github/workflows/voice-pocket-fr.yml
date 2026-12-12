@@ -10,7 +10,7 @@ permissions:
 jobs:
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,8 +25,9 @@ jobs:
         run: |
           D="$RUNNER_TEMP/pocket-proof"
           mkdir -p "$D/runtime" "$D/voices"
-          B=https://huggingface.co/Vincweb/pocket-tts-french-onnx/resolve/84541283b060685dbc7f9d8066f4b00235820c
+          B=https://huggingface.co/Vincweb/pocket-tts-french-onnx/resolve/84541283b060685dbc7f9f9d8066f4b00235820c
           for f in README.md manifest.json tokenizer.json text_embeddings.f16 flow_lm_main_int8.onnx flow_lm_flow_int8.onnx mimi_decoder_int8.onnx voices/estelle.f16; do
+            echo "Fetching $f"
             curl -fsSL --retry 2 --max-time 120 "$B/$f" -o "$D/$f"
           done
           npm ci --prefix experiments/voice-lite-browser --ignore-scripts --no-audit --no-fund
@@ -35,7 +36,7 @@ jobs:
           (cd "$D"; find . -type f -print0 | sort -z | xargs -0 sha256sum)
           cat "$D/README.md"
           echo "POCKET_PROOF_DIR=$D" >> "$GITHUB_ENV"
-      - run: python -m pip install playwright==1.65.2
+      - run: python -m pip install playwright==1.65.2 tokenizers==0.22.1
       - run: python -m playwright install --with-deps chromium webkit
       - name: Initialize real graphs online and offline in both engines
         run: |
