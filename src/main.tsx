@@ -10,7 +10,7 @@ import {armPocket,suspendPocket} from './pocket-voice';
 import {captureSeniorSlide,playSeniorSlide} from './senior-slide';
 import '@fontsource-variable/manrope';
 import './styles.css';
-import './title-keyboard';
+import {resetKeyboardIfEditorClosed} from './title-keyboard';
 // Detect touch input even when WebKit reports pointer/media features differently; desktop keyboard/browser zoom is untouched.
 const touchScreen=window.matchMedia('(pointer: coarse)');const viewport=document.querySelector<HTMLMetaElement>('meta[name=viewport]');const initialViewport=viewport?.content??'';const applyTouchZoom=()=>{const locked=touchScreen.matches||navigator.maxTouchPoints>0||'ontouchstart' in window;document.documentElement.dataset.touchZoom=locked?'off':'on';if(viewport)viewport.content=locked?initialViewport+', maximum-scale=1, user-scalable=no':initialViewport};applyTouchZoom();touchScreen.addEventListener('change',applyTouchZoom);const stopGesture=(e:Event)=>{if(document.documentElement.dataset.touchZoom==='off'&&e.cancelable)e.preventDefault()};document.addEventListener('gesturestart',stopGesture,{passive:false});document.addEventListener('gesturechange',stopGesture,{passive:false});document.addEventListener('touchmove',e=>{if(e.touches.length>1)stopGesture(e)},{passive:false});
 const root=createRoot(document.getElementById('app')!);
@@ -26,6 +26,7 @@ void startJourny(view=>{
  const slide=captureSeniorSlide(view);
  setSeniorMode(view.mode==='senior');
  flushSync(()=>root.render(<CloudRoot><App key={(view.mode==='senior'&&['today','week'].includes(view.page)||view.mode==='family')?view.mode+'-'+view.page:++revision} view={view}/></CloudRoot>));
+ resetKeyboardIfEditorClosed();
  playSeniorSlide(slide,view);
  document.getElementById('startup')?.remove();
  for(const el of document.querySelectorAll<HTMLElement>('.shell,#pwa-notices')){el.inert=opening;}
