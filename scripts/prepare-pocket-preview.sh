@@ -14,7 +14,7 @@ npm run build
 bash experiments/pocket-tts-fr/build-integration.sh
 node --input-type=module <<'JS'
 import fs from 'node:fs';
-const m=JSON.parse(fs.readFileSync('dist/manifest.webmanifest','utf8'));m.name='Journy Estelle - Test local';m.short_name='Journy Test';m.id='./';fs.writeFileSync('dist/manifest.webmanifest',JSON.stringify(m));
+const m=JSON.parse(fs.readFileSync('dist/manifest.webmanifest','utf8'));m.name='Journy Estelle - Test tablette';m.short_name='Journy Test';m.id='./?channel=estelle-tablet-test';fs.writeFileSync('dist/manifest.webmanifest',JSON.stringify(m));
 const f='dist/index.html';fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace('Journy — V1.1 RC1','Journy Estelle — Test local').replace('content="Journy V1.1"','content="Journy Test"'));
 JS
 node scripts/build-pwa.mjs
