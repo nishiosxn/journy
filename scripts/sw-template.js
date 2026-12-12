@@ -17,6 +17,7 @@ self.addEventListener('message',event=>{if(event.data?.type==='SKIP_WAITING')eve
 self.addEventListener('fetch',event=>{
  const req=event.request,u=new URL(req.url);
  if(req.method!=='GET'||u.origin!==root.origin||!u.pathname.startsWith(root.pathname))return;
+ if(u.pathname.startsWith(new URL('pocket/',root).pathname)){event.respondWith((async()=>{const c=await caches.open('journy-pocket-assets-v1');return u.searchParams.has('install')||u.pathname===new URL('pocket/pack.json',root).pathname?fetch(req):await c.match(u.origin+u.pathname)||fetch(req)})());return}
  if(u.pathname.startsWith(new URL('piper/',root).pathname)){event.respondWith((async()=>{const c=await caches.open('journy-piper-assets-v1');return u.searchParams.has('install')?fetch(req):await c.match(u.origin+u.pathname)||fetch(req)})());return}
  if(u.pathname.startsWith(new URL('natural-voice/',root).pathname)||u.pathname===new URL('release.json',root).pathname)return;
  if(req.mode==='navigate'){
