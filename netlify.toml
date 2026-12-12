@@ -1,0 +1,26 @@
+[build]
+  command = "bash scripts/build-estelle-hosting-preview.sh"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  VITE_JOURNY_SYNC_PREVIEW = "false"
+  VITE_JOURNY_LOCAL_TEST = "false"
+  VITE_CONVEX_URL = ""
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+
+[[headers]]
+  for = "/release.json"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
