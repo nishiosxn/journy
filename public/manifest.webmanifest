@@ -1,7 +1,7 @@
 {
-  "id": "./?channel=estelle-tablet-test",
-  "name": "Journy Estelle — Test tablette",
-  "short_name": "Journy Test",
+  "id": "./?channel=v11-rc1",
+  "name": "Journy V1.1",
+  "short_name": "Journy V1.1",
   "description": "Agenda familial accessible, hors connexion.",
   "lang": "fr",
   "start_url": "./",
