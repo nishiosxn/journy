@@ -17,7 +17,7 @@ sed -i '/^#include <onnxruntime_cxx_api.h>$/d' "$WORK/phonemize/src/phonemize.cp
 FLAGS=(-DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF -DUSE_MBROLA=OFF -DUSE_LIBSONIC=OFF -DUSE_LIBPCAUDIO=OFF -DUSE_KLATT=OFF -DUSE_SPEECHPLAYER=OFF -DUSE_ASYNC=OFF -DCMAKE_BUILD_TYPE=Release)
 cmake -S "$WORK/espeak" -B "$WORK/native" "${FLAGS[@]}"
 cmake --build "$WORK/native" --target data -j2
-emcmake cmake -S "$WORK/espeak" -B "$WORK/wasm" "${FLAGS[@]}" -DCMAKE_C_FLAGS="-include wchar.h -include wctype.h"
+emcmake cmake -S "$WORK/espeak" -B "$WORK/wasm" "${FLAGS[@]}" -DCMAKE_C_FLAGS="-include ctype.h -include wchar.h -include wctype.h"
 cmake --build "$WORK/wasm" --target espeak-ng ucd -j2
 S="$WORK/phonemize/src"
 COMMON=(-std=c++17 -O3 -I"$S" -I"$WORK/espeak/src/include" "$HERE/driver.cpp" "$S/phonemize.cpp" "$S/phoneme_ids.cpp")
