@@ -1,0 +1,69 @@
+// Journy experimental fixed-voice Pocket TTS renderer. No cloning or network inference.
+// Model interface documented by Vincweb: export/generate_onnx.py and manifest.json.
+// https://huggingface.co/Vincweb/pocket-tts-french-onnx
+const here=new URL('./',import.meta.url);
+const fetchLocal=async p=>{const u=new URL(p,here);if(u.origin!==here.origin||!u.pathname.startsWith(here.pathname))throw Error('Asset outside local scope');const r=await fetch(u,{redirect:'error'});if(!r.ok)throw Error('Missing '+p);return r;};
+const half=h=>{const s=h&32768?-1:1,e=(h>>>10)&31,f=h&1023;return e===0?s*f*2**-24:e===31?f?NaN:s*Infinity:s*(1+f/1024)*2**(e-15)};
+const halfArray=buffer=>{const v=new DataView(buffer);return Float32Array.from({length:buffer.byteLength/2},(_,i)=>half(v.getUint16(i*2,true)))};
+const prod=a=>a.reduce((x,y)=>x*y,1),tensor=(type,data,dims)=>new ort.Tensor(type,data,dims),float=(dims,value=0)=>tensor('float32',new Float32Array(prod(dims)).fill(value),dims);
+const dispose=o=>{for(const t of Object.values(o))t?.dispose?.()};
+function rng(seed){let n=seed>>>0||1;return ()=>{n^=n<<13;n^=n>>>17;n^=n<<5;return ((n>>>0)+1)/4294967297}}
+function gaussian(random){return Math.sqrt(-2*Math.log(random()))*Math.cos(2*Math.PI*random())}
+export async function createPocket(){
+ const manifest=await (await fetchLocal('manifest.json')).json();
+ if(manifest.language!=='french'||manifest.default_voice!=='estelle'||manifest.sample_rate!==24000||manifest.latent_dim!==32||manifest.conditioning_dim!==1024)throw Error('Unexpected manifest');
+ const [table,voice]=await Promise.all(['text_embeddings.f16',manifest.voices.estelle.file].map(async p=>halfArray(await (await fetchLocal(p)).arrayBuffer())));
+ if(table.length!==4001*1024)throw Error('Invalid text table');
+ ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths=new URL('runtime/',here).href;
+ const open=key=>ort.InferenceSession.create(new URL(manifest.models[key],here).href,{executionProviders:['wasm']});
+ const main=await open('flow_lm_main'),flow=await open('flow_lm_flow'),decoder=await open('mimi_decoder');
+ const offsets=manifest.voices.estelle.offsets;
+ const expected=manifest.flow_layers.reduce((n,l,i)=>n+2*offsets[i]*l.heads*l.head_dim,0);
+ if(voice.length!==expected)throw Error('Invalid preset length '+voice.length+' expected '+expected);
+ function voiceState(){
+  const state={};let cursor=0;
+  manifest.flow_layers.forEach((l,i)=>{const dims=[2,1,offsets[i],l.heads,l.head_dim],len=prod(dims);state['cache_'+i]=tensor('float32',voice.slice(cursor,cursor+len),dims);cursor+=len;state['offset_'+i]=tensor('int64',BigInt64Array.of(BigInt(offsets[i])),[1]);});return state;
+ }
+ function decoderState(){
+  const state={};manifest.mimi_states.forEach((x,i)=>{const n=prod(x.shape);const data=x.dtype==='bool'?new Uint8Array(n).fill(x.key==='first'?1:0):x.dtype==='int64'?new BigInt64Array(n):new Float32Array(n);state['mimi_'+i]=tensor(x.dtype,data,x.shape)});return state;
+ }
+ function carry(state,result,names){for(const name of names){const key=name.slice(4);if(!(key in state))throw Error('Unexpected state output '+name);state[key]?.dispose?.();state[key]=result[name];}}
+ async function generate(ids,seed=123){
+  if(!Array.isArray(ids)||ids.length===0||ids.length>120||ids.some(i=>!Number.isInteger(i)||i<0||i>=4001))throw Error('Invalid token ids');
+  const start=performance.now(),state=voiceState(),mimi=decoderState(),latents=[],audio=[],random=rng(seed);
+  const empty=float([1,0,1024]);let seq=float([1,0,32]),eos=null,frames=0;
+  try{
+   const embeds=new Float32Array(ids.length*1024);ids.forEach((id,i)=>embeds.set(table.subarray(id*1024,(id+1)*1024),i*1024));
+   const text=tensor('float32',embeds,[1,ids.length,1024]);
+   let out=await main.run({...state,sequence:seq,text_embeddings:text});
+   seq.dispose?.();text.dispose?.();carry(state,out,main.outputNames.slice(2));out[main.outputNames[0]].dispose?.();out[main.outputNames[1]].dispose?.();
+   seq=float([1,1,32],NaN);
+   const maxFrames=Math.min(900,Math.ceil((ids.length/manifest.tokens_per_second+manifest.gen_seconds_padding)*manifest.frame_rate));
+   const tail=manifest.frames_after_eos??4;
+   for(let i=0;i<maxFrames;i++){
+    out=await main.run({...state,sequence:seq,text_embeddings:empty});seq.dispose?.();carry(state,out,main.outputNames.slice(2));
+    const condition=out[main.outputNames[0]],logit=out[main.outputNames[1]];if(eos===null&&i>=manifest.min_frames_before_eos&&logit.data[0]>manifest.eos_threshold)eos=i;logit.dispose?.();
+    if(eos!==null&&i>=eos+tail){condition.dispose?.();break;}
+    const noise=Float32Array.from({length:32},()=>gaussian(random)*Math.sqrt(manifest.temperature)),x=tensor('float32',noise,[1,32]),s=float([1,1]),t=float([1,1],1);
+    const step=await flow.run({c:condition,s,t,x}),delta=step[flow.outputNames[0]],next=Float32Array.from(noise,(v,j)=>v+delta.data[j]);
+    dispose({condition,x,s,t,delta});latents.push(next);seq=tensor('float32',next,[1,1,32]);frames++;
+   }
+   if(!frames)throw Error('Empty generation');
+   const generatedMs=performance.now()-start;
+   let firstChunkMs=null;
+   for(let i=0;i<latents.length;i+=12){
+    const batch=latents.slice(i,i+12),flat=new Float32Array(batch.length*32);batch.forEach((a,j)=>flat.set(a,j*32));
+    const input=tensor('float32',flat,[1,batch.length,32]),out=await decoder.run({...mimi,latent:input});input.dispose?.();
+    const pcm=out[decoder.outputNames[0]];audio.push(Float32Array.from(pcm.data));pcm.dispose?.();carry(mimi,out,decoder.outputNames.slice(1));if(firstChunkMs===null)firstChunkMs=performance.now()-start;
+   }
+   const samples=new Float32Array(audio.reduce((n,a)=>n+a.length,0));let cursor=0;for(const a of audio){samples.set(a,cursor);cursor+=a.length}
+   let peak=0,sum=0;for(const x of samples){if(!Number.isFinite(x))throw Error('Nonfinite PCM');peak=Math.max(peak,Math.abs(x));sum+=x*x}
+   const duration=samples.length/manifest.sample_rate,ms=performance.now()-start;
+   const wave=new ArrayBuffer(44+samples.length*2),v=new DataView(wave);const str=(i,s)=>{for(let j=0;j<s.length;j++)v.setUint8(i+j,s.charCodeAt(j))};
+   str(0,'RIFF');v.setUint32(4,wave.byteLength-8,true);str(8,'WAVE');str(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,24000,true);v.setUint32(28,48000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,samples.length*2,true);
+   for(let i=0;i<samples.length;i++)v.setInt16(44+2*i,Math.round(Math.max(-1,Math.min(1,samples[i]))*32767),true);
+   return {wave,metrics:{duration,ms,generatedMs,firstChunkMs,rtf:ms/1000/duration,peak,rms:Math.sqrt(sum/samples.length),frames,eos,tokens:ids.length}};
+  }finally{seq?.dispose?.();empty.dispose?.();dispose(state);dispose(mimi);}
+ }
+ return {generate,release:async()=>{await main.release();await flow.release();await decoder.release()}};
+}
