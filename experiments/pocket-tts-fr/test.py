@@ -1,4 +1,4 @@
-"""Isolated browser preflight for pinned Pocket TTS French assets. Not a speech-quality test."""
+"""Real fixed-voice synthesis, cold RSS, and offline regression. No subjective quality claim."""
 import functools, json, os, threading, base64, shutil, time
 from tokenizers import Tokenizer
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
@@ -19,12 +19,17 @@ assert all((root / x).is_file() for x in assets)
 assert (root / "text_embeddings.f16").stat().st_size == 4001 * 1024 * 2
 phrases = ["Bonjour. Vous avez rendez-vous chez le kinésithérapeute à quinze heures.", "Il est bientôt midi et demi. Votre rendez-vous commence dans quinze minutes.", "Aujourd’hui, vous avez deux rendez-vous. À neuf heures, la promenade. À quatorze heures trente, les courses.", "Lundi 12 décembre, rendez-vous à 14 h 30."]
 tokenizer = Tokenizer.from_file(str(root / "tokenizer.json"))
+spoken = phrases[:3] + ["Lundi douze décembre, rendez-vous à quatorze heures trente."]
+normalization_cases = {"Lundi 12 décembre, rendez-vous à 14 h 30.":spoken[3], "Le 1er janvier 2026 à 8h05.":"Le premier janvier deux mille vingt-six à huit heures cinq.", "Rendez-vous à 1 h et à 21:00.":"Rendez-vous à une heure et à vingt et une heures.", "Il reste 71 minutes, puis 80 et 200.":"Il reste soixante et onze minutes, puis quatre-vingts et deux cents."}
 fixtures = []
-for phrase in phrases:
+for phrase in spoken:
     prepared = phrase
     for a,b in manifest["replace_characters"].items(): prepared = prepared.replace(a,b)
+    if manifest.get("remove_semicolons"): prepared = prepared.replace(";", ",")
+    if manifest.get("capitalize_first_letter"): prepared = prepared[0].upper() + prepared[1:]
+    if manifest.get("append_terminal_punctuation") and prepared[-1] not in ".!?…": prepared += "."
     fixtures.append(tokenizer.encode(prepared).ids)
-assert all(0 < len(ids) <= 120 for ids in fixtures)
+assert all(0 < len(ids) <= 120 and 0 not in ids for ids in fixtures)
 output = Path(os.environ.get("POCKET_AUDIO_DIR", "pocket-audio-proof")).resolve()
 output.mkdir(parents=True, exist_ok=True)
 size = sum((root / x).stat().st_size for x in assets)
@@ -75,10 +80,12 @@ def synthesize(page, engine, offline=False):
     try:
         load=page.evaluate("""async()=>{const t=performance.now();window.pocket=await (await import('./synthesis.js')).createPocket();return performance.now()-t}""")
         print("POCKET_LOAD_MS",engine,offline,load,flush=True)
-        for i,ids in enumerate(fixtures if not offline else fixtures[:1]):
-            result=page.evaluate("""async({ids,seed,text})=>{const actual=window.pocket.tokenize(text);if(JSON.stringify(actual)!==JSON.stringify(ids))throw Error("Browser tokenizer mismatch "+JSON.stringify({actual,ids}));const r=await window.pocket.speak(text,seed);const bytes=new Uint8Array(r.wave);let str='';for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));const ctx=new AudioContext();const decoded=await ctx.decodeAudioData(r.wave.slice(0));await ctx.close();return {metrics:r.metrics,decodedSeconds:decoded.duration,wav:btoa(str)}}""",{"ids":ids,"seed":123+i,"text":phrases[i]})
+        assert page.evaluate("""async cases=>{const {normalizeAgendaText}=await import(\'./synthesis.js\');return Object.entries(cases).every(([raw,expected])=>normalizeAgendaText(raw)===expected)}""",normalization_cases)
+        for i in ([0,3] if offline else range(len(fixtures))):
+            ids=fixtures[i]
+            result=page.evaluate("""async({ids,seed,text})=>{const actual=window.pocket.tokenize(text);if(JSON.stringify(actual)!==JSON.stringify(ids))throw Error("Browser tokenizer mismatch "+JSON.stringify({actual,ids}));const r=await window.pocket.speak(text,seed);const bytes=new Uint8Array(r.wave);let str='';for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));const ctx=new AudioContext();const decoded=await ctx.decodeAudioData(r.wave.slice(0));const data=decoded.getChannelData(0);let clipped=0,active=0;for(const x of data){if(Math.abs(x)>=.999)clipped++;if(Math.abs(x)>.01)active++;}await ctx.close();return {metrics:{...r.metrics,clippedFraction:clipped/data.length,activeFraction:active/data.length},decodedSeconds:decoded.duration,wav:btoa(str)}}""",{"ids":ids,"seed":123+i,"text":phrases[i]})
             m=result["metrics"]
-            assert 0.8<m["duration"]<65 and m["peak"]>.003 and m["rms"]>.0001 and m["eos"] is not None, m
+            assert 0.8<m["duration"]<65 and m["peak"]>.003 and m["rms"]>.0001 and m["eos"] is not None and m["clippedFraction"]<.01 and m["activeFraction"]>.03, m
             assert abs(result["decodedSeconds"]-m["duration"])<.05, result["decodedSeconds"]
             print("PASS",engine,"Pocket real PCM decoded", "offline" if offline else "online",i,json.dumps(m),flush=True)
             (output/f"estelle-{engine}-{'offline' if offline else 'online'}-{i+1}.wav").write_bytes(base64.b64decode(result["wav"]))
@@ -102,25 +109,28 @@ try:
                     route.abort()
             ctx.route("**/*", restrict)
             page.goto(url, wait_until="load")
+            # Match the Piper baseline: no pre-initialized ORT graph or model cache.
+            synthesize(page, engine)
+            assert not denied, denied
             page.evaluate("()=>navigator.serviceWorker.register('./sw.js')")
             page.wait_for_function("()=>!!navigator.serviceWorker.controller", timeout=30000)
-            # Cache only the model and program assets, never text or generated audio.
+            # Select the single supported ORT WASM variant, as in Piper.
+            simd=page.evaluate("""()=>WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]))""")
+            selected="runtime/ort-wasm-simd.wasm" if simd else "runtime/ort-wasm.wasm"
+            installed=[a for a in assets if not a.startswith("runtime/ort-wasm") or a==selected]
+            installed_bytes=sum((root / a).stat().st_size for a in installed)
             count = page.evaluate("""async assets=>{
               const c=await caches.open('journy-pocket-proof-v1');
               for(const a of ['./',...assets])await c.add(new URL(a,location.href).href);
               return (await c.keys()).length;
-            }""",assets)
-            online = probe(page)
-            assert len(online["results"]) == 3 and not denied, (online,denied)
-            print("PASS", engine, "real local ONNX graph initialization", json.dumps(online), flush=True)
-            synthesize(page, engine)
+            }""",installed)
+            assert page.evaluate("""async()=>{const c=await caches.open('journy-pocket-proof-v1');return (await c.keys()).filter(k=>/ort-wasm(?:-simd)?\\.wasm$/.test(k.url)).length===1}""")
+            print("POCKET_INSTALLED_BYTES",engine,installed_bytes,"cached files",count,"variant",selected,flush=True)
             ctx.set_offline(True)
             page.reload(wait_until="load")
-            offline = probe(page)
-            assert [r["inputs"] for r in offline["results"]] == [r["inputs"] for r in online["results"]]
-            assert not denied, denied
-            print("PASS", engine, "offline reload and graph initialization", json.dumps(offline), "cached files",count,"asset bytes",size,flush=True)
             synthesize(page, engine, offline=True)
+            assert not denied, denied
+            print("PASS",engine,"offline real synthesis after reload with single runtime",flush=True)
             browser.close()
 finally:
     server.shutdown()
