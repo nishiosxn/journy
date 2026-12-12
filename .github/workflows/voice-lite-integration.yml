@@ -33,6 +33,17 @@ jobs:
       - run: node --experimental-transform-types --test tests/piper-scope.test.mjs
       - run: npm run build
       - run: bash experiments/voice-lite-browser/build-integration.sh
+      - name: Record dependency provenance, not binary files
+        run: |
+          cat dist/piper/licenses/*-npm-metadata.json
+          mkdir -p voice-lite-proof
+          cp dist/piper/licenses/*-npm-metadata.json voice-lite-proof/
+          cp experiments/voice-lite-browser/package-lock.json voice-lite-proof/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice-provenance-${{ matrix.browser }}
+          path: voice-lite-proof/
+          retention-days: 7
       - run: python -m pip install playwright==1.65.2
       - run: python -m playwright install --with-deps ${{ matrix.browser }}
       - name: Test real integration locally with fictional data, no deployment

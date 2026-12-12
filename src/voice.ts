@@ -24,7 +24,7 @@ export function speakVoice(text:string,p:Preferences,onEnd:()=>void=()=>{},onErr
 function speakNative(text:string,p:Preferences,onEnd:()=>void,onError:(reason:string)=>void,onFallback:(name:string)=>void,token:number){
  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){onError('Synthèse vocale indisponible sur cet appareil.');return}
  const voices=rankFrenchVoices(localFrenchVoices()),chosen=selectedFrenchVoice(p,voices);
- if(privateVoice&&!chosen){onError('Aucune voix française locale disponible.');return}
+ if((privateVoice||piperChoice())&&!chosen){onError('Aucune voix française locale disponible.');return}
  const candidates:(SpeechSynthesisVoice|undefined)[]=chosen?[chosen,...voices.filter(v=>v.voiceURI!==chosen.voiceURI)]:[undefined];
  let i=0,finished=false;
  function attempt(){

@@ -1,0 +1,13 @@
+JOURNY - PIPER PRIVATE TEST ONLY - NOT FOR REDISTRIBUTION
+Piper voice: fr_FR-siwis-medium, Rhasspy/Michael Hansen, exact revision c10ece1aade47bb51c153c893d14e5bf8e5b7117.
+https://huggingface.co/rhasspy/piper-voices/tree/c10ece1aade47bb51c153c893d14e5bf8e5b7117/fr/fr_FR/siwis/medium
+Model card: SIWIS French Speech Synthesis Database, CC BY 4.0, original dataset https://datashare.is.ed.ac.uk/handle/10283/2353 ; license https://creativecommons.org/licenses/by/4.0/ . See included MODEL_CARD.
+Model is unchanged. Upstream model repository declares MIT. 
+Runtime: @mintplex-labs/piper-tts-web 1.0.3 (MIT declared), onnxruntime-web 1.18.0 (MIT), @diffusionstudio/piper-wasm 1.0.0 (wrapper declares MIT; embedded eSpeak NG GPL-3.0-or-later). Package notices and registry metadata in licenses/.
+https://github.com/Mintplex-Labs/piper-tts-web
+https://github.com/microsoft/onnxruntime/tree/v1.18.0
+https://github.com/diffusionstudio/piper-wasm
+https://github.com/wide-video/piper-phonemize
+https://github.com/rhasspy/espeak-ng
+https://www.gnu.org/licenses/gpl-3.0.html
+Journy modifies the JS wrapper to pin asset URLs to the local origin and limit threads to one. The phonemizer binary is unchanged. Source/build provenance BLOCKER: upstream June 2024 instructions clone moving refs for piper-phonemize and espeak-ng. The exact upstream revisions and complete corresponding source of the npm binary have not been independently established. These links/credits are NOT a claim of GPL compliance. Before any distribution, obtain corresponding source (including build scripts and patches), review obligations for the linked code, supply full license notices and source at no additional charge. Do not publish this test pack to Render or any public host. Private local build downloads directly from upstream; no source or binary is uploaded by Journy.
