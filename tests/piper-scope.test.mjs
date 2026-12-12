@@ -4,7 +4,7 @@ const store=new Map([['journy-piper-choice-v1','piper']]);
 globalThis.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};
 globalThis.document={baseURI:'https://fixture.invalid/',visibilityState:'visible'};
 globalThis.window=globalThis;
-globalThis.caches={open:async()=>({match:async()=>({json:async()=>({version:'piper-siwis-medium-v1',files:[]})})})};
+globalThis.caches={open:async()=>({match:async()=>({json:async()=>({version:'piper-siwis-medium-pinned-v2',files:[]})})})};
 const workers=[],nodes=[];
 class WorkerFake{constructor(){workers.push(this)}postMessage(m){this.message=m}terminate(){this.terminated=true}reply(){this.onmessage?.({data:{id:this.message.id,ok:true,audio:new ArrayBuffer(64)}})}}
 class AudioFake{state='running';resume(){return Promise.resolve()}decodeAudioData(){return Promise.resolve({duration:2,length:44100,numberOfChannels:1})}createGain(){return {gain:{value:1},connect(){},disconnect(){}}}createBufferSource(){const node={playbackRate:{value:1},connect(){},disconnect(){},start(){this.started=true},stop(){this.stopped=true},onended:null};nodes.push(node);return node}}
