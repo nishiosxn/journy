@@ -14,7 +14,7 @@ jobs:
       - name: Verify the existing production URL without account access or data writes
         env:
           URL: https://journy-v11-rc1-f2p2.onrender.com
-          REVISION: 4733fd70335c634f061a140a806568932d1e370a
+          REVISION: 7986141d26680833ffae11b9cd44e8252885d399
         run: |
           set -euo pipefail
           for i in $(seq 1 24); do
