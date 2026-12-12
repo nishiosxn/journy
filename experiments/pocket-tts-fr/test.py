@@ -14,7 +14,7 @@ models = list(manifest["models"].values())
 assert set(models) == {"flow_lm_main_int8.onnx", "flow_lm_flow_int8.onnx", "mimi_decoder_int8.onnx"}
 assets = ["index.html", "runtime/ort.min.js", "runtime/ort-wasm.wasm",
           "runtime/ort-wasm-simd.wasm", "manifest.json", "README.md",
-          "tokenizer.json", "text_embeddings.f16", "voices/estelle.f16", "synthesis.js"] + models
+          "tokenizer.json", "text_embeddings.f16", "voices/estelle.f16", "synthesis.js", "runtime/tokenizer.mjs"] + models
 assert all((root / x).is_file() for x in assets)
 assert (root / "text_embeddings.f16").stat().st_size == 4001 * 1024 * 2
 phrases = ["Bonjour. Vous avez rendez-vous chez le kinésithérapeute à quinze heures.", "Il est bientôt midi et demi. Votre rendez-vous commence dans quinze minutes.", "Aujourd’hui, vous avez deux rendez-vous. À neuf heures, la promenade. À quatorze heures trente, les courses.", "Lundi 12 décembre, rendez-vous à 14 h 30."]
@@ -76,7 +76,7 @@ def synthesize(page, engine, offline=False):
         load=page.evaluate("""async()=>{const t=performance.now();window.pocket=await (await import('./synthesis.js')).createPocket();return performance.now()-t}""")
         print("POCKET_LOAD_MS",engine,offline,load,flush=True)
         for i,ids in enumerate(fixtures if not offline else fixtures[:1]):
-            result=page.evaluate("""async({ids,seed})=>{const r=await window.pocket.generate(ids,seed);const bytes=new Uint8Array(r.wave);let str='';for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));const ctx=new AudioContext();const decoded=await ctx.decodeAudioData(r.wave.slice(0));await ctx.close();return {metrics:r.metrics,decodedSeconds:decoded.duration,wav:btoa(str)}}""",{"ids":ids,"seed":123+i})
+            result=page.evaluate("""async({ids,seed,text})=>{const actual=window.pocket.tokenize(text);if(JSON.stringify(actual)!==JSON.stringify(ids))throw Error("Browser tokenizer mismatch "+JSON.stringify({actual,ids}));const r=await window.pocket.speak(text,seed);const bytes=new Uint8Array(r.wave);let str='';for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));const ctx=new AudioContext();const decoded=await ctx.decodeAudioData(r.wave.slice(0));await ctx.close();return {metrics:r.metrics,decodedSeconds:decoded.duration,wav:btoa(str)}}""",{"ids":ids,"seed":123+i,"text":phrases[i]})
             m=result["metrics"]
             assert 0.8<m["duration"]<65 and m["peak"]>.003 and m["rms"]>.0001 and m["eos"] is not None, m
             assert abs(result["decodedSeconds"]-m["duration"])<.05, result["decodedSeconds"]
@@ -124,4 +124,4 @@ try:
             browser.close()
 finally:
     server.shutdown()
-print("LIMIT: fixtures tokenized by pinned Python tokenizer before browser test; arbitrary browser text tokenization, subjective listening and tablet validation remain open. RSS is aggregate host process memory, not iPad RAM.", flush=True)
+print("LIMIT: browser tokenizer parity checked on four fictional announcements; broader French pronunciation, subjective listening and physical tablet validation remain open. RSS is aggregate host process memory, not iPad RAM.", flush=True)
