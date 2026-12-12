@@ -33,17 +33,36 @@ with sync_playwright() as p:
     expect(page.locator("html")).not_to_have_attribute("data-title-keyboard","open")
     page.set_viewport_size({"width":1024,"height":768})
     print("PASS",engine,"today label, 8–20 grid, unsupported dictation keyboard focus, compact editor and Enter advances",flush=True)
-    # Reopening with saved immersive and visual-focus preferences must request native
-    # fullscreen only from the first safe click, not from load.
+    # Reopening with normal header, then toggling senior focus must not exit fullscreen.
     other=browser.new_context(viewport={"width":1024,"height":768},has_touch=True)
     reopened=other.new_page()
-    reopened.add_init_script("localStorage.setItem('journy-display-focus-v1','on');localStorage.setItem('journy-tablet-display-v1',JSON.stringify({immersive:true,landscape:false}))")
+    reopened.add_init_script("if(!localStorage.getItem('journy-tablet-display-v1'))localStorage.setItem('journy-tablet-display-v1',JSON.stringify({immersive:true,landscape:false}))")
     reopened.goto(url,wait_until="domcontentloaded")
-    expect(reopened.locator(".focus-display")).to_be_visible()
+    expect(reopened.locator(".shell.senior .bar")).to_be_visible()
     assert reopened.evaluate("()=>!document.fullscreenElement"),"Fullscreen captured without gesture"
     if reopened.evaluate("()=>document.fullscreenEnabled===true"):
+        def native():assert reopened.evaluate("()=>!!document.fullscreenElement"),"System fullscreen unexpectedly exited"
+        def rclick(name):reopened.get_by_role("button",name=name,exact=True).click()
+        def rnav(name):reopened.locator(".senior-bottom-nav").get_by_role("button",name=name,exact=True).click()
         reopened.locator(".bento-clock").click()
         reopened.wait_for_function("()=>!!document.fullscreenElement",timeout=10000)
-        print("PASS",engine,"immersive restored on first safe gesture, not at load",flush=True)
+        expect(reopened.locator(".shell.senior .bar")).to_be_visible()
+        rclick("Activer l’affichage plein écran")
+        expect(reopened.locator(".focus-display")).to_be_visible();native()
+        rnav("Ma semaine");expect(reopened.locator(".shell.page-week")).to_be_visible();native()
+        rnav("Ajouter");expect(reopened.locator(".shell.page-add")).to_be_visible();native()
+        rnav("Aujourd’hui");expect(reopened.locator(".shell.page-today")).to_be_visible();native()
+        btn=reopened.locator(".focus-exit")
+        btn.hover()
+        reopened.mouse.down();reopened.wait_for_timeout(1650);reopened.mouse.up()
+        expect(reopened.locator(".shell.senior .bar")).to_be_visible();native()
+        rclick("Famille");expect(reopened.locator(".shell.family")).to_be_visible();native()
+        rclick("Paramètres");reopened.locator("[data-setting=configuration]").click();native()
+        rclick("Quitter le plein écran système")
+        reopened.wait_for_function("()=>!document.fullscreenElement")
+        expect(reopened.get_by_label("Plein écran système permanent")).to_be_checked()
+        rclick("Senior")
+        assert reopened.evaluate("()=>!document.fullscreenElement"),"Explicit system exit must not recapture this session"
+        print("PASS",engine,"fullscreen independent of header, persists through week/add/family/settings; explicit exit respected",flush=True)
     other.close()
     browser.close()
