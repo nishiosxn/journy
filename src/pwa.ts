@@ -5,7 +5,7 @@ type InstallEvent=Event & {prompt:()=>Promise<void>;userChoice:Promise<{outcome:
 type Wake= {released:boolean;release:()=>Promise<void>;addEventListener:(name:string,fn:()=>void)=>void};
 type PwaState={online:boolean;ready:boolean;update:boolean;applying:boolean;installable:boolean;installed:boolean;wakeSupported:boolean;wakeEnabled:boolean;wakeActive:boolean;message:string;remoteBuild?:string};
 const readWake=()=>{try{return localStorage.getItem('journy-beta-wake')!=='off'}catch{return true}};
-let state:PwaState={online:navigator.onLine,ready:false,update:false,applying:false,installable:false,installed:matchMedia('(display-mode: standalone)').matches||!!(navigator as Navigator & {standalone?:boolean}).standalone,wakeSupported:'wakeLock' in navigator,wakeEnabled:readWake(),wakeActive:false,message:''};
+let state:PwaState={online:navigator.onLine,ready:false,update:false,applying:false,installable:false,installed:matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||!!(navigator as Navigator & {standalone?:boolean}).standalone,wakeSupported:'wakeLock' in navigator,wakeEnabled:readWake(),wakeActive:false,message:''};
 const listeners=new Set<()=>void>();const set=(patch:Partial<PwaState>)=>{state={...state,...patch};listeners.forEach(fn=>fn());};
 export const subscribe=(fn:()=>void)=>{listeners.add(fn);return()=>{listeners.delete(fn)}};
 export const snapshot=()=>state;
@@ -54,9 +54,11 @@ export function startPwa(){
  addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e as InstallEvent;set({installable:true});});
  addEventListener('appinstalled',()=>{installEvent=undefined;set({installed:true,installable:false});});
  document.addEventListener('visibilitychange',()=>{void syncWake();if(document.visibilityState==='visible'&&navigator.onLine&&registration?.active&&!registration.installing)void checkUpdate(true);});
- window.addEventListener('pageshow',()=>{if(navigator.onLine)void checkUpdate(true)});window.addEventListener('focus',()=>{if(navigator.onLine)void checkUpdate(true)});
+ window.addEventListener('pageshow',()=>{void syncWake();if(navigator.onLine)void checkUpdate(true)});window.addEventListener('focus',()=>{void syncWake();if(navigator.onLine)void checkUpdate(true)});
  document.addEventListener('pointerdown',()=>{void syncWake();},{passive:true});
  void syncWake();
+ // The OS may revoke the lock; retry modestly while the visible senior view needs it.
+ window.setInterval(()=>{if(senior&&state.wakeEnabled&&document.visibilityState==='visible'&&!state.wakeActive)void syncWake()},30000);
  if(!('serviceWorker' in navigator)||!import.meta.env.PROD)return;
  window.setInterval(()=>{if(document.visibilityState==='visible'&&navigator.onLine&&registration?.active&&!registration.installing&&!registration.waiting)void checkUpdate(true)},60000);
  navigator.serviceWorker.addEventListener('controllerchange',()=>{set({ready:true,update:false});reloadWhenActivated();});
