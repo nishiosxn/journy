@@ -1,0 +1,46 @@
+name: Journy voice lite — isolated CPU benchmark
+on:
+  push:
+    branches: [experiment/voice-lite]
+    paths:
+      - 'experiments/voice-lite/**'
+      - '.github/workflows/voice-lite-experiment.yml'
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [piper-low, piper-medium, pocket]
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned native experiment runtime
+        run: |
+          if [ "${{ matrix.engine }}" = pocket ]; then
+            python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0
+            python -m pip install pocket-tts==4.0.1
+          else
+            python -m pip install piper-tts==1.4.2
+          fi
+          python -m pip freeze
+      - name: Generate and time identical fictional announcements
+        run: python experiments/voice-lite/benchmark.py "${{ matrix.engine }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voice-lite-${{ matrix.engine }}
+          path: voice-proof/
+          if-no-files-found: warn
+          retention-days: 7
