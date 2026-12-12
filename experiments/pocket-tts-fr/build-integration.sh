@@ -31,12 +31,25 @@ printf '%s\n' "import * as ort from 'onnxruntime-web'; globalThis.ort=ort;" > "$
 ln -s "$R/onnxruntime-web" "$T/node_modules/onnxruntime-web"
 "$R/.bin/esbuild" "$T/ort-entry.mjs" --bundle --platform=browser --format=esm --outfile="$D/runtime/ort.mjs"
 cp "$T/package-lock.json" "$D/licenses/tokenizer-lock.json"
+npm view onnxruntime-web@1.18.0 version gitHead repository dist.integrity license --json > "$D/licenses/onnxruntime-npm-metadata.json"
+npm view @huggingface/tokenizers@0.1.3 version gitHead repository dist.integrity license --json > "$D/licenses/tokenizer-npm-metadata.json"
 for pair in "$R/onnxruntime-web:onnxruntime" "$T/node_modules/@huggingface/tokenizers:tokenizer"; do
   dir="${pair%:*}"; name="${pair##*:}"; found=0
   for f in "$dir"/LICENSE* "$dir"/NOTICE* "$dir"/ThirdPartyNotices*; do
     if [ -f "$f" ]; then cp "$f" "$D/licenses/$name-$(basename "$f")"; found=1; fi
   done
-  test "$found" = 1 || { echo "Missing package notice: $name"; exit 1; }
+  if [ "$name" = onnxruntime ]; then
+    # npm package omits the notices; obtain them from the exact upstream release.
+    curl -fsSL --retry 2 https://raw.githubusercontent.com/microsoft/onnxruntime/v1.18.0/LICENSE -o "$D/licenses/onnxruntime-upstream-LICENSE.txt"
+    curl -fsSL --retry 2 https://raw.githubusercontent.com/microsoft/onnxruntime/v1.18.0/ThirdPartyNotices.txt -o "$D/licenses/onnxruntime-upstream-ThirdPartyNotices.txt"
+    grep -qi 'MIT License' "$D/licenses/onnxruntime-upstream-LICENSE.txt"
+    test -s "$D/licenses/onnxruntime-upstream-ThirdPartyNotices.txt"
+  elif [ "$found" = 0 ]; then
+    REV="$(npm view @huggingface/tokenizers@0.1.3 gitHead)"
+    [[ "$REV" =~ ^[a-f0-9]{40}$ ]] || { echo "Missing tokenizer source revision"; exit 1; }
+    curl -fsSL --retry 2 "https://raw.githubusercontent.com/huggingface/tokenizers.js/$REV/LICENSE" -o "$D/licenses/tokenizer-upstream-LICENSE.txt"
+    grep -qi 'Apache License' "$D/licenses/tokenizer-upstream-LICENSE.txt"
+  fi
 done
 cp experiments/pocket-tts-fr/{synthesis.js,worker.js} "$D/"
 cp docs/POCKET-THIRD-PARTY-NOTICES.txt "$D/THIRD-PARTY-NOTICES.txt"
