@@ -20,7 +20,8 @@ with sync_playwright() as p:
     expect(page.get_by_label("Utiliser Piper",exact=True)).to_be_checked(timeout=180000)
     assert page.evaluate("""async()=>{const c=await caches.open('journy-piper-assets-v1');const keys=await c.keys();return keys.length>5&&keys.every(k=>new URL(k.url).pathname.includes('/piper/'))}""")
     size=page.evaluate("""async()=>{const c=await caches.open('journy-piper-assets-v1');const keys=await c.keys();const runtime=keys.filter(k=>/ort-wasm(?:-simd)?\\.wasm$/.test(k.url));const m=await (await c.match(new URL('piper/installed',document.baseURI))).json();return {bytes:m.files.reduce((n,f)=>n+f.bytes,0),variants:runtime.length}}""")
-    assert size["variants"]==1 and size["bytes"]<100000000,size
+    assert size["variants"]==1 and size["bytes"]<115000000,size
+    assert page.evaluate("""async()=>{const c=await caches.open('journy-piper-assets-v1');const m=await (await c.match(new URL('piper/installed',document.baseURI))).json();return m.version==='piper-siwis-medium-pinned-v2'&&m.files.some(f=>f.path==='runtime/phonemizer.wasm')&&m.files.every(f=>!f.path.startsWith('source/')&&!f.path.includes('piper_phonemize'))}""")
     print("PASS",engine,"single runtime installed",json.dumps(size),flush=True)
     click("Écouter Piper")
     page.wait_for_function("()=>window.__piperStarts>0",timeout=120000)
