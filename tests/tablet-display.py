@@ -12,7 +12,7 @@ with sync_playwright() as p:
         click("Famille");click("Paramètres");page.locator("[data-setting=configuration]").click()
     settings()
     manifest=page.evaluate("async()=>await (await fetch('./manifest.webmanifest')).json()")
-    assert manifest["display"]=="fullscreen" and manifest["id"]=="./?channel=estelle-tablet-test" and manifest["orientation"]=="any",manifest
+    assert manifest["display"]=="fullscreen" and manifest["id"]=="./?channel=v11-rc1" and manifest["orientation"]=="any",manifest
     immersive=page.get_by_label("Plein écran immersif",exact=True)
     landscape=page.get_by_label("Verrouiller le mode paysage",exact=True)
     wake=page.get_by_label("Maintenir l’écran allumé en mode senior",exact=True)
