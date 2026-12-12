@@ -5,7 +5,8 @@ import {Tokenizer} from './runtime/tokenizer.mjs';
 const here=new URL('./',import.meta.url);
 const fetchLocal=async p=>{const u=new URL(p,here);if(u.origin!==here.origin||!u.pathname.startsWith(here.pathname))throw Error('Asset outside local scope');const r=await fetch(u,{redirect:'error'});if(!r.ok)throw Error('Missing '+p);return r;};
 const half=h=>{const s=h&32768?-1:1,e=(h>>>10)&31,f=h&1023;return e===0?s*f*2**-24:e===31?f?NaN:s*Infinity:s*(1+f/1024)*2**(e-15)};
-const halfArray=buffer=>{const v=new DataView(buffer);return Float32Array.from({length:buffer.byteLength/2},(_,i)=>half(v.getUint16(i*2,true)))};
+// Keep weights/preset in compact FP16; expand only the tokens and state actually used.
+const halfSlice=(v,start,len)=>Float32Array.from({length:len},(_,i)=>half(v.getUint16((start+i)*2,true)));
 const prod=a=>a.reduce((x,y)=>x*y,1),tensor=(type,data,dims)=>new ort.Tensor(type,data,dims),float=(dims,value=0)=>tensor('float32',new Float32Array(prod(dims)).fill(value),dims);
 const dispose=o=>{for(const t of Object.values(o))t?.dispose?.()};
 function rng(seed){let n=seed>>>0||1;return ()=>{n^=n<<13;n^=n>>>17;n^=n<<5;return ((n>>>0)+1)/4294967297}}
@@ -36,8 +37,8 @@ export function normalizeAgendaText(text){
 export async function createPocket(){
  const manifest=await (await fetchLocal('manifest.json')).json();
  if(manifest.language!=='french'||manifest.default_voice!=='estelle'||manifest.sample_rate!==24000||manifest.latent_dim!==32||manifest.conditioning_dim!==1024)throw Error('Unexpected manifest');
- const [table,voice]=await Promise.all(['text_embeddings.f16',manifest.voices.estelle.file].map(async p=>halfArray(await (await fetchLocal(p)).arrayBuffer())));
- if(table.length!==4001*1024)throw Error('Invalid text table');
+ const [table,voice]=await Promise.all(['text_embeddings.f16',manifest.voices.estelle.file].map(async p=>new DataView(await (await fetchLocal(p)).arrayBuffer())));
+ if(table.byteLength!==4001*1024*2)throw Error('Invalid text table');
  ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths=new URL('runtime/',here).href;
  const open=key=>ort.InferenceSession.create(new URL(manifest.models[key],here).href,{executionProviders:['wasm']});
  const main=await open('flow_lm_main'),flow=await open('flow_lm_flow'),decoder=await open('mimi_decoder');
@@ -45,10 +46,10 @@ export async function createPocket(){
  function tokenize(text){let prepared=normalizeAgendaText(text);for(const [a,b] of Object.entries(manifest.replace_characters))prepared=prepared.replaceAll(a,b);if(manifest.remove_semicolons)prepared=prepared.replaceAll(';',',');if(manifest.capitalize_first_letter)prepared=prepared[0].toLocaleUpperCase('fr-FR')+prepared.slice(1);if(manifest.append_terminal_punctuation&&!/[.!?…]$/u.test(prepared))prepared+='.';const ids=Array.from(tokenizer.encode(prepared).ids);if(ids.includes(0))throw Error('Unsupported French token; use system voice fallback');return ids;}
  const offsets=manifest.voices.estelle.offsets;
  const expected=manifest.flow_layers.reduce((n,l,i)=>n+2*offsets[i]*l.heads*l.head_dim,0);
- if(voice.length!==expected)throw Error('Invalid preset length '+voice.length+' expected '+expected);
+ if(voice.byteLength!==expected*2)throw Error('Invalid preset length');
  function voiceState(){
   const state={};let cursor=0;
-  manifest.flow_layers.forEach((l,i)=>{const dims=[2,1,offsets[i],l.heads,l.head_dim],len=prod(dims);state['cache_'+i]=tensor('float32',voice.slice(cursor,cursor+len),dims);cursor+=len;state['offset_'+i]=tensor('int64',BigInt64Array.of(BigInt(offsets[i])),[1]);});return state;
+  manifest.flow_layers.forEach((l,i)=>{const dims=[2,1,offsets[i],l.heads,l.head_dim],len=prod(dims);state['cache_'+i]=tensor('float32',halfSlice(voice,cursor,len),dims);cursor+=len;state['offset_'+i]=tensor('int64',BigInt64Array.of(BigInt(offsets[i])),[1]);});return state;
  }
  function decoderState(){
   const state={};manifest.mimi_states.forEach((x,i)=>{const n=prod(x.shape);const data=x.dtype==='bool'?new Uint8Array(n).fill(x.key==='first'?1:0):x.dtype==='int64'?new BigInt64Array(n):new Float32Array(n);state['mimi_'+i]=tensor(x.dtype,data,x.shape)});return state;
@@ -59,7 +60,7 @@ export async function createPocket(){
   const start=performance.now(),state=voiceState(),mimi=decoderState(),latents=[],audio=[],random=rng(seed);
   const empty=float([1,0,1024]);let seq=float([1,0,32]),eos=null,frames=0;
   try{
-   const embeds=new Float32Array(ids.length*1024);ids.forEach((id,i)=>embeds.set(table.subarray(id*1024,(id+1)*1024),i*1024));
+   const embeds=new Float32Array(ids.length*1024);ids.forEach((id,i)=>{for(let j=0;j<1024;j++)embeds[i*1024+j]=half(table.getUint16((id*1024+j)*2,true));});
    const text=tensor('float32',embeds,[1,ids.length,1024]);
    let out=await main.run({...state,sequence:seq,text_embeddings:text});
    seq.dispose?.();text.dispose?.();carry(state,out,main.outputNames.slice(2));out[main.outputNames[0]].dispose?.();out[main.outputNames[1]].dispose?.();
