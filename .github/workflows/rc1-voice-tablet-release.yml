@@ -72,6 +72,7 @@ jobs:
           test "$voice" = 0 && test "$tablet" = 0 && test "$senior" = 0
       - name: Verify sync-enabled production-shaped build with fictional backend origin
         run: |
+          unset VITE_JOURNY_LOCAL_TEST
           JOURNY_PLAN=free JOURNY_REGION=aws-eu-west-1 JOURNY_NO_PAYMENT_METHOD=confirmed JOURNY_STATIC_HOST=render-free JOURNY_RC_SHA="$GITHUB_SHA" JOURNY_APP_ORIGIN=https://journy-v11-fixture.onrender.com VITE_JOURNY_SYNC_PREVIEW=true VITE_CONVEX_URL=https://journy-rc-fixture.eu-west-1.convex.cloud npm run build:rc1
           test ! -f dist/tests/browser-sync.html
           grep -q 'https://journy-rc-fixture.eu-west-1.convex.cloud' dist/index.html
