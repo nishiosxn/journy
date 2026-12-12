@@ -14,7 +14,7 @@ with sync_playwright() as p:
     # No external service can receive a phrase. Inference assets are served by localhost.
     def route(r):
         url=r.request.url
-        if url.startswith("http://127.0.0.1:4175/"):r.continue_()
+        if url.startswith(("http://127.0.0.1:4175/","blob:http://127.0.0.1:4175/")):r.continue_()
         elif url.startswith("https://huggingface.co/diffusionstudio/piper-voices/resolve/main/") and url.split("/")[-1] in ["fr_FR-siwis-medium.onnx","fr_FR-siwis-medium.onnx.json"]:
             path=root/"public"/"models"/url.split("/")[-1]
             r.fulfill(path=str(path),headers={"access-control-allow-origin":"*","content-type":"application/octet-stream"})
@@ -33,6 +33,10 @@ with sync_playwright() as p:
     assert len(result["runs"])==9
     page.locator("#speak").click()
     page.wait_for_function("()=>window.voiceProof?.error||window.voiceProof?.playStartMs>0",timeout=120000)
+    result=page.evaluate("window.voiceProof")
+    assert not result.get("error"),result
+    page.locator("#speak-cached").click()
+    page.wait_for_function("()=>window.voiceProof?.error||window.voiceProof?.cachedPlayStartMs>0",timeout=120000)
     result=page.evaluate("window.voiceProof")
     assert not result.get("error"),result
     result["warm_median_ms"]=median(x["ms"] for x in result["runs"][3:9])
