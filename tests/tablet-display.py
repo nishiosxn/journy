@@ -13,7 +13,7 @@ with sync_playwright() as p:
     settings()
     manifest=page.evaluate("async()=>await (await fetch('./manifest.webmanifest')).json()")
     assert manifest["display"]=="fullscreen" and manifest["id"]=="./?channel=v11-rc1" and manifest["orientation"]=="any",manifest
-    immersive=page.get_by_label("Plein écran immersif",exact=True)
+    immersive=page.get_by_label("Plein écran système permanent",exact=True)
     landscape=page.get_by_label("Verrouiller le mode paysage",exact=True)
     wake=page.get_by_label("Maintenir l’écran allumé en mode senior",exact=True)
     night=page.get_by_label("Mode nuit automatique",exact=True)
@@ -32,11 +32,15 @@ with sync_playwright() as p:
     else:
         expect(page.locator("section").filter(has=page.get_by_role("heading",name="Écran et orientation")).get_by_role("status")).not_to_have_text("")
     page.reload(wait_until="domcontentloaded")
+    expect(page.locator(".shell")).to_be_visible()
+    assert page.evaluate("()=>!document.fullscreenElement"),"No native API request without activation"
     settings()
     expect(immersive).to_be_checked();expect(landscape).to_be_checked();expect(wake).not_to_be_checked()
     expect(page.get_by_label("Début du mode nuit",exact=True)).to_have_value("22:30")
     expect(page.get_by_label("Fin du mode nuit",exact=True)).to_have_value("06:45")
-    assert page.evaluate("()=>!document.fullscreenElement"),"No automatic recapture after reload"
+    if actual["fullscreen"]:
+        page.wait_for_function("()=>!!(document.fullscreenElement||document.webkitFullscreenElement)")
+        print("PASS",engine,"system fullscreen restored while navigating to family settings",flush=True)
     assert page.evaluate("""()=>{const t=JSON.parse(localStorage.getItem('journy-tablet-display-v1'));return t.immersive===true&&t.landscape===true&&localStorage.getItem('journy-beta-wake')==='off'}""")
     immersive.uncheck();landscape.uncheck();wake.check()
     click("Senior")
