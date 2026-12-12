@@ -1,0 +1,17 @@
+{
+  "framework": null,
+  "installCommand": "echo 'Dependencies installed only in pinned preview build'",
+  "buildCommand": "bash scripts/build-estelle-hosting.sh",
+  "outputDirectory": "estelle-preview-output",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    }
+  ]
+}
