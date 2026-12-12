@@ -23,4 +23,14 @@ async function pump(){if(busy||!piperChoice()||document.visibilityState!=='visib
 export function preparePiper(viewScope:number,texts:string[]){if(!piperChoice())return;if(scope!==viewScope){resetPiperScope();scope=viewScope}const next=[...new Set(texts.filter(t=>t.trim()&&t.length<=1200))].slice(0,MAX);if(JSON.stringify(next)!==JSON.stringify(wanted)){wanted=next;attempted=new Set([...attempted].filter(t=>wanted.includes(t)));prune()}void pump()}
 export function piperPrepared(text:string){return buffers.has(text)}
 export function playPiper(text:string,volume:number,rate:number,end:()=>void,fail:()=>void){if(!piperChoice())return false;const buffer=buffers.get(text);if(!buffer||!context||context.state!=='running')return false;stopPiper();const token=playing;try{const node=context.createBufferSource(),g=context.createGain();node.buffer=buffer;node.playbackRate.value=rate;g.gain.value=Math.max(0,Math.min(1,volume));node.connect(g);g.connect(context.destination);source=node;gain=g;node.onended=()=>{if(token===playing){stopPiper();end()}};node.start();return true}catch{stopPiper();fail();return true}}
-export async function preparePiperSample(text:string){if(!piperChoice()||!await piperStatus())return false;const token=epoch;armPiper();if(busy)return false;busy=true;try{const wav=await synth(text);if(token!==epoch)return false;const b=await ctx().decodeAudioData(wav);if(token!==epoch)return false;wanted=[text,...wanted.filter(t=>t!==text)].slice(0,MAX);buffers.set(text,b);prune();return true}catch{return false}finally{if(token===epoch)busy=false}}
+export async function preparePiperSample(text:string,signal?:AbortSignal){if(!piperChoice())return false;const token=epoch;armPiper();if(!await piperStatus()||token!==epoch||signal?.aborted)return false;
+ // Reuse the same serial worker queue. On a reload the agenda may already be warming up.
+ installed=true;packCheck=Promise.resolve(true);wanted=[text,...wanted.filter(t=>t!==text)].slice(0,MAX);attempted.delete(text);failedUntil=0;prune();
+ const deadline=Date.now()+100000;
+ while(token===epoch&&!signal?.aborted&&piperChoice()&&Date.now()<deadline){
+  if(buffers.has(text))return true;
+  if(failedUntil>Date.now())return false;
+  void pump();await new Promise<void>(resolve=>window.setTimeout(resolve,100));
+ }
+ return false
+}

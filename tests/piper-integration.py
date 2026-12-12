@@ -37,7 +37,8 @@ with sync_playwright() as p:
     expect(page.get_by_label("Utiliser Piper",exact=True)).to_be_checked()
     before=page.evaluate("window.__piperStarts")
     click("Écouter Piper")
-    page.wait_for_function("(n)=>window.__piperStarts>n",arg=before,timeout=120000)
+    page.wait_for_function("""n=>window.__piperStarts>n||[...document.querySelectorAll('.natural-voice-settings [role=status]')].some(e=>e.textContent.includes('indisponible'))""",arg=before,timeout=120000)
+    assert page.evaluate("window.__piperStarts")>before,page.locator(".natural-voice-settings [role=status]").all_text_contents()
     print("PASS",engine,"real offline reload and synthesis from installed pack",flush=True)
     # Removal must delete only Piper's model/runtime cache.
     page.evaluate("()=>caches.open('journy-unrelated-test-cache')")
