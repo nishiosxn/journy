@@ -7,7 +7,7 @@ services:
     branch: work/v1.1-easy-family
     autoDeployTrigger: 'off'
     buildCommand: >-
-      test "$(git rev-parse HEAD)" = 39824bdac1ccf9fda32047a15b7b83bc3153f312 &&
+      test "$(git rev-parse HEAD)" = b02a5b69395af5573fd14ccd107cd42fbfad1415 &&
       npm ci --no-audit --no-fund &&
       npm run build:rc1 &&
       bash experiments/pocket-tts-fr/build-integration.sh &&
@@ -25,7 +25,7 @@ services:
       - key: JOURNY_STATIC_HOST
         value: render-free
       - key: JOURNY_RC_SHA
-        value: 39824bdac1ccf9fda32047a15b7b83bc3153f312
+        value: b02a5b69395af5573fd14ccd107cd42fbfad1415
       - key: JOURNY_NO_PAYMENT_METHOD
         sync: false
       - key: JOURNY_APP_ORIGIN
