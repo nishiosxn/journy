@@ -1,0 +1,44 @@
+name: Journy live release read-only HTTP verification
+on:
+  push:
+    branches: [preview/estelle-tablet-hosting]
+    paths: ['.github/workflows/verify-live-journy.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify the existing production URL without account access or data writes
+        env:
+          URL: https://journy-v11-rc1-f2p2.onrender.com
+          REVISION: 39824bdac1ccf9fda32047a15b7b83bc3153f312
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 24); do
+            if curl -fsS --max-time 10 -H 'Cache-Control: no-cache' "$URL/release.json?verify=$i" -o /tmp/release.json && jq -e --arg rev "$REVISION" '.revision==$rev' /tmp/release.json >/dev/null; then break; fi
+            sleep 5
+          done
+          jq -e --arg rev "$REVISION" '.revision==$rev' /tmp/release.json
+          cat /tmp/release.json
+          curl -fsS --max-time 15 "$URL/manifest.webmanifest" -o /tmp/manifest.json
+          jq -e '.id=="./?channel=v11-rc1" and .name=="Journy V1.1" and .start_url=="./" and .scope=="./" and .display=="fullscreen"' /tmp/manifest.json
+          jq '{id,name,start_url,scope,display,display_override,orientation}' /tmp/manifest.json
+          curl -fsS --max-time 15 "$URL/pocket/pack.json" -o /tmp/pack.json
+          jq -e '.version=="pocket-estelle-v1" and (.files|length>8)' /tmp/pack.json
+          jq '{version,files:(.files|length),totalBytes:(.files|map(.bytes)|add)}' /tmp/pack.json
+          for f in worker.js synthesis.js runtime/ort.mjs flow_lm_main_int8.onnx flow_lm_flow_int8.onnx mimi_decoder_int8.onnx voices/estelle.f16; do
+            jq -e --arg f "$f" '.files|any(.path==$f)' /tmp/pack.json
+            curl -fsSI --max-time 15 "$URL/pocket/$f" | grep -Ei 'HTTP/|content-length:|content-type:'
+            echo "ASSET_AVAILABLE $f"
+          done
+          curl -fsS --max-time 15 "$URL/sw.js" -o /tmp/sw.js
+          grep -q 'journy-pocket-assets-v1' /tmp/sw.js
+          grep -q 'SKIP_WAITING' /tmp/sw.js
+          curl -fsS --max-time 15 "$URL/pocket/THIRD-PARTY-NOTICES.txt" >/tmp/notices.txt
+          grep -qi Kyutai /tmp/notices.txt
+          curl -fsS --max-time 15 "$URL/" -o /tmp/index.html
+          grep -q 'convex.cloud' /tmp/index.html
+          echo "PASS live revision, original install identity, voice assets, service worker, sync CSP and licenses. No login or data write."
