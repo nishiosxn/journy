@@ -1,3 +1,4 @@
+import {MAX_EVENT_MINUTES} from './event-span';
 export const sharedPrefs=["seniorName","messageInterval","photoInterval","albumEnabled","photos","messages","tomorrow","weather","weatherPlace","tomorrowHour","automatic","leadTimes","reminderSound","quietEnabled","quietStart","quietEnd","read","voice","visits"] as const;
 export type Kind="event"|"birthday"|"message"|"photo"|"member"|"pref";
 const id=(s:unknown)=>typeof s==="string"&&/^[a-zA-Z0-9_-]{1,100}$/.test(s);
@@ -27,7 +28,7 @@ export function validRecord(kind:Kind,key:string,payload:string|null):boolean{
  default:return typeof p==="boolean";
  }}
  if(!obj(p)||p.id!==key)return false;
- if(kind==="event")return exact(p,["id","title","date","time","cat","duration","author","authorId","visitor","location","reminder","reminderLeads"])&&str(p.title,100)&&!!String(p.title).trim()&&date(p.date)&&time(p.time)&&one(p.cat,["Famille","Santé","Loisirs","Autre"])&&str(p.author,100)&&optional(p.authorId,id)&&optional(p.duration,x=>int(x,1,1440))&&optional(p.visitor,x=>str(x,100))&&optional(p.location,x=>str(x,160))&&typeof p.reminder==="boolean"&&optional(p.reminderLeads,validReminderLeads);
+ if(kind==="event")return exact(p,["id","title","date","time","cat","duration","allDay","author","authorId","visitor","location","reminder","reminderLeads"])&&str(p.title,100)&&!!String(p.title).trim()&&date(p.date)&&time(p.time)&&one(p.cat,["Famille","Santé","Loisirs","Autre"])&&str(p.author,100)&&optional(p.authorId,id)&&optional(p.duration,x=>int(x,1,MAX_EVENT_MINUTES))&&optional(p.allDay,x=>typeof x==='boolean')&&(!p.allDay||(p.time==='00:00'&&typeof p.duration==='number'&&p.duration%1440===0&&p.reminder===false))&&optional(p.visitor,x=>str(x,100))&&optional(p.location,x=>str(x,160))&&typeof p.reminder==="boolean"&&optional(p.reminderLeads,validReminderLeads);
  if(kind==="birthday")return exact(p,["id","name","date"])&&str(p.name,100)&&!!String(p.name).trim()&&date(p.date);
  if(kind==="message")return exact(p,["id","text","author","authorId","date"])&&str(p.text,140)&&!!String(p.text).trim()&&str(p.author,60)&&optional(p.authorId,id)&&date(p.date);
  if(kind==="member")return exact(p,["id","name","role"])&&str(p.name,100)&&!!String(p.name).trim()&&one(p.role,["Administrateur","Proche","Lecteur"]);

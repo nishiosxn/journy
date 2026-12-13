@@ -1,5 +1,5 @@
 export type Category = 'Famille' | 'Santé' | 'Loisirs' | 'Autre';
-export interface CalendarEvent { id: string; title: string; date: string; time: string; cat: Category; duration?: number; author: string; authorId?:string; visitor?: string; location?:string; reminder: boolean; reminderLeads?:number[] }
+export interface CalendarEvent { id: string; title: string; date: string; time: string; cat: Category; duration?: number; allDay?:boolean; author: string; authorId?:string; visitor?: string; location?:string; reminder: boolean; reminderLeads?:number[] }
 export interface Birthday {id:string;name:string;date:string}
 export interface WeatherPlace {name:string;latitude:number;longitude:number}
 export type ReminderTone='chime'|'bell'|'soft';

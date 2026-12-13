@@ -1,0 +1,9 @@
+import * as React from 'react';
+import {MAX_EVENT_MINUTES,durationParts,durationLabel,validDuration,endParts,shiftDay,durationBetween} from '../shared/event-span';
+export function DurationFields({duration,setDuration,date,time,allDay}:{duration:number;setDuration:(n:number)=>void;date:string;time:string;allDay:boolean}){
+ const parts=durationParts(duration),end=endParts({date,time,duration,allDay});
+ const update=(key:keyof typeof parts,value:string)=>{const n=Number(value);if(!Number.isInteger(n)||n<0)return;const next={...parts,[key]:n},total=next.days*1440+next.hours*60+next.minutes;setDuration(Math.max(allDay?1440:1,Math.min(MAX_EVENT_MINUTES,total)))};
+ const endDate=allDay?shiftDay(end.date,-1):end.date;
+ const changeEnd=(d:string,t:string)=>{if(!d||!t)return;const total=durationBetween(date,allDay?'00:00':time,allDay?shiftDay(d,1):d,allDay?'00:00':t);if(validDuration(total))setDuration(total)};
+ return <div className="duration-fields"><div className="duration-units">{(['days','hours','minutes'] as const).filter(k=>!allDay||k==='days').map(k=><label key={k}>{k==='days'?'Jours':k==='hours'?'Heures':'Minutes'}<input id={k==='minutes'?'duration':'duration-'+k} type="number" inputMode="numeric" min="0" step="1" value={parts[k]} onChange={e=>update(k,e.currentTarget.value)}/></label>)}</div><small role="status">Durée : {durationLabel(duration)}</small><div className="duration-units"><label>Date de fin{allDay?' (incluse)':''}<input aria-label="Date de fin" type="date" min={date} value={endDate} onChange={e=>changeEnd(e.currentTarget.value,end.time)}/></label>{!allDay&&<label>Heure de fin<input aria-label="Heure de fin" type="time" value={end.time} onChange={e=>changeEnd(end.date,e.currentTarget.value)}/></label>}</div><small>Les minutes et heures excédentaires sont converties automatiquement.</small></div>
+}

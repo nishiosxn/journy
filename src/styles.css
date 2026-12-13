@@ -865,3 +865,6 @@ html[data-title-keyboard=open] .shell.senior .wizard-step-0>h1{font-size:clamp(1
 html[data-title-keyboard=open] .shell.senior .wizard-step-0>#draftTitle{width:100%;min-height:44px}
 html[data-title-keyboard=open] .shell.senior .wizard-step-0>.actions{display:flex;justify-content:center}
 html[data-title-keyboard=open] .shell.senior .wizard-step-0>.status{font-size:12px}
+
+/* Multi-day appointment controls and compact day information. */
+.duration-fields{display:grid;gap:6px;min-width:0}.duration-units{display:flex;gap:8px;flex-wrap:wrap}.duration-units label{flex:1;min-width:65px;display:grid;gap:3px;font-size:12px}.duration-units input{width:100%;min-width:0}.span-time{font-size:clamp(15px,2.1vw,25px)!important;letter-spacing:0}.week-span-notes{display:flex;gap:6px;overflow:auto;flex:none;max-height:76px}.week-span-notes button{font-size:12px;white-space:nowrap;padding:5px 10px;background:var(--soft)}

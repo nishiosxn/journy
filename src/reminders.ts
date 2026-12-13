@@ -18,7 +18,7 @@ export function dueReminders(events:CalendarEvent[],p:Preferences,now:Date):DueR
  if(!p.automatic)return [];
  const out:DueReminder[]=[];
  const nowMs=now.getTime(),today=localDate(now);
- for(const event of events){if(!event.reminder||event.date<today)continue;const at=appointmentTime(event.date,event.time);if(at===null||at<=nowMs)continue;
+ for(const event of events){if(event.allDay||!event.reminder||event.date<today)continue;const at=appointmentTime(event.date,event.time);if(at===null||at<=nowMs)continue;
  for(const lead of reminderLeads(event,p)){const due=at-lead*60000;const age=nowMs-due;if(age>=0&&age<5*60000)out.push({event,lead,due,key:JSON.stringify([event.id,event.date,event.time,lead])});}
  }
  return out.sort((a,b)=>a.due-b.due||a.event.id.localeCompare(b.event.id));

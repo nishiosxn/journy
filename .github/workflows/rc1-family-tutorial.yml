@@ -4,6 +4,9 @@ on:
     branches: [work/rc1-family-tutorial]
     paths:
       - 'src/**'
+      - 'shared/**'
+      - 'tests/event-span.test.mjs'
+      - 'tests/event-span.py'
       - 'index.html'
       - 'public/manifest.webmanifest'
       - '.github/workflows/rc1-family-tutorial.yml'
@@ -48,7 +51,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci --no-audit --no-fund
-      - run: node --experimental-transform-types --test tests/pocket-scope.test.mjs tests/alarm-feedback.test.mjs tests/tutorial-progress.test.mjs
+      - run: node --experimental-transform-types --test tests/pocket-scope.test.mjs tests/alarm-feedback.test.mjs tests/tutorial-progress.test.mjs tests/event-span.test.mjs
       - run: npm run build
       - name: Build exact Estelle pack and validate all hashes
         id: pack
@@ -76,8 +79,9 @@ jobs:
           python tests/tablet-feedback.py; feedback=$?
           python tests/keyboard-submit.py; keyboard=$?
           python tests/family-tutorial.py; tutorial=$?
-          echo "RESULT tutorial=$tutorial voice=$voice tablet=$tablet senior=$senior feedback=$feedback keyboard=$keyboard"
-          test "$voice" = 0 && test "$tablet" = 0 && test "$senior" = 0 && test "$feedback" = 0 && test "$keyboard" = 0 && test "$tutorial" = 0
+          python tests/event-span.py; span=$?
+          echo "RESULT span=$span tutorial=$tutorial voice=$voice tablet=$tablet senior=$senior feedback=$feedback keyboard=$keyboard"
+          test "$voice" = 0 && test "$tablet" = 0 && test "$senior" = 0 && test "$feedback" = 0 && test "$keyboard" = 0 && test "$tutorial" = 0 && test "$span" = 0
       - name: Verify sync-enabled production-shaped build with fictional backend origin
         run: |
           unset VITE_JOURNY_LOCAL_TEST
