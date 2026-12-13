@@ -1,0 +1,7 @@
+# Journy — publication familiale, phase de transition
+Candidat exact b06956238243abc4c6a8ce30081679a7c8be3ed3, CI 49107345282 et 49107345281 : succès sur Chromium et WebKit.
+Production actuelle 7986141d26680833ffae11b9cd44e8252885d399 ; sauvegarde de code 4733fd70335c634f061a140a806568932d1e370a conservée.
+Service Render existant srv-dc7lt6ei0phs73dgd5ag, Blueprint exs-dc7kskuq1p3s738btntg, autoSync=false, autoDeployTrigger=off. Même URL et même backend configuré. Pas de nouveau site, pas d'activation des écritures étendues.
+IMPORTANT : ne pas approuver le plan avant le déploiement backend additif explicitement autorisé et vérifié. Le client v2 transmet des arguments que le backend ancien ne comprend pas. Vérifier la sauvegarde réelle des données, le plan Free et les secrets existants dans Convex. Aucune clé dans GitHub ou chat. Le backend doit garder JOURNY_EXTENDED_CALENDAR désactivé et ne jamais activer les drapeaux de test.
+Après vérification backend, autorisation distincte pour approuver le plan Render. Vérifier release.json, PWA, comptes, données, synchronisation et tablette physique. Ensuite seulement préparer la famille et attendre l'expiration des anciens permis 24h05 ; activation séparée. Avant premier événement étendu, retour possible au client ancien si préparation annulée et backend compatible. Après, conserver impérativement le protocole v2. Voir docs/MULTIDAY-RC1.md du candidat pour détails.
+Aucune opération sur Convex réel ni publication autorisée par ce document.

@@ -4,10 +4,10 @@ services:
     runtime: static
     name: journy-v11-rc1
     repo: https://github.com/nishiosxn/journy
-    branch: work/v1.1-easy-family
+    branch: release/rc1-family-calendar-transition-20261213
     autoDeployTrigger: 'off'
     buildCommand: >-
-      test "$(git rev-parse HEAD)" = 7986141d26680833ffae11b9cd44e8252885d399 &&
+      test "$(git rev-parse HEAD)" = b06956238243abc4c6a8ce30081679a7c8be3ed3 &&
       npm ci --no-audit --no-fund &&
       npm run build:rc1 &&
       bash experiments/pocket-tts-fr/build-integration.sh &&
@@ -25,7 +25,7 @@ services:
       - key: JOURNY_STATIC_HOST
         value: render-free
       - key: JOURNY_RC_SHA
-        value: 7986141d26680833ffae11b9cd44e8252885d399
+        value: b06956238243abc4c6a8ce30081679a7c8be3ed3
       - key: JOURNY_NO_PAYMENT_METHOD
         sync: false
       - key: JOURNY_APP_ORIGIN
