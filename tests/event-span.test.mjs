@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {durationParts,daySegment,occursOn,endParts,validDuration,MAX_EVENT_MINUTES} from '../shared/event-span.ts';
+import {durationParts,daySegment,occursOn,endParts,validDuration,MAX_EVENT_MINUTES,allowCalendarRecord,extendedEventRecord} from '../shared/event-span.ts';
 import {validRecord} from '../shared/sync-validation.ts';
 test('normalization and calendar days',()=>{
  assert.deepEqual(durationParts(120),{days:0,hours:2,minutes:0});assert.deepEqual(durationParts(240),{days:0,hours:4,minutes:0});assert.deepEqual(durationParts(26*60),{days:1,hours:2,minutes:0});
@@ -14,4 +14,12 @@ test('normalization and calendar days',()=>{
  const rec={...a,id:'test',title:'Absence fictive',author:'Fixture',cat:'Famille',reminder:false};
  assert.equal(validRecord('event','test',JSON.stringify(rec)),true);
  assert.equal(validRecord('event','test',JSON.stringify({...rec,reminder:true})),false);
+});
+
+test('transition accepts legacy writes and fails closed for extended payloads',()=>{
+ assert.equal(allowCalendarRecord({duration:1440},false),true);
+ assert.equal(allowCalendarRecord({duration:1441},false),false);
+ assert.equal(allowCalendarRecord({allDay:false,duration:60},false),false);
+ assert.equal(allowCalendarRecord({allDay:true,duration:5760},true),true);
+ assert.equal(extendedEventRecord(undefined),false);
 });

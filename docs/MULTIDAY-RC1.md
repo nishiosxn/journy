@@ -15,3 +15,6 @@ Correction CI : import explicite .ts nécessaire aux tests Node natifs. Extensio
 6. Rollback : après création d'un enregistrement étendu, ne jamais remettre un frontend ou validateur ancien qui le rejette. Revenir au frontend compatible en lecture, écritures étendues désactivées. Ne supprimer ni convertir automatiquement aucun événement.
  
 Correctifs de compilation : directive ts-nocheck historique replacée avant le premier import du contrôleur ; import .ts et validation typée de la durée dans les sauvegardes. Aucun changement de production.
+
+### Barrière de sécurité supplémentaire
+Le serveur candidat refuse lui-même les écritures au nouveau format tant que JOURNY_EXTENDED_CALENDAR n'est pas activé (exception pour le backend anonyme de test). Les clients anciens peuvent toujours créer des rendez-vous ordinaires ; la lecture compatible et la mise à jour des appareils doivent précéder toute activation. Les événements étendus existants restent consultables mais non modifiables depuis un frontend de transition. Cette barrière ne constitue pas un contrôle de version des clients : l'activation réelle reste bloquée jusqu'à une solution de compatibilité vérifiée. Aucune variable Convex réelle n'a été changée.

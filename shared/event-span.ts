@@ -18,3 +18,11 @@ export function endLabel(e:Span){const end=endParts(e),date=e.allDay?shiftDay(en
 export function multiDay(e:Span){return e.allDay||occursOn(e,shiftDay(e.date,1))}
 
 export function spanFinished(e:Span,now:Date){const date=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-'),time=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');return eventEnd(e)<=civil(date,time)}
+
+/** New-format payloads must not be written while older clients are still supported. */
+export function extendedEventRecord(record:unknown):boolean{
+ if(!record||typeof record!=='object')return false;
+ const e=record as Record<string,unknown>;
+ return Object.prototype.hasOwnProperty.call(e,'allDay')||(typeof e.duration==='number'&&e.duration>1440);
+}
+export function allowCalendarRecord(record:unknown,enabled:boolean):boolean{return enabled||!extendedEventRecord(record)}
