@@ -1,4 +1,4 @@
-"""Only family Members scrolls; annual birthdays remain paginated and editable."""
+"""Members gains scrolling, existing exceptions stay unchanged; birthdays remain paginated."""
 import os
 from playwright.sync_api import sync_playwright,expect
 engine=os.environ["JOURNY_BROWSER"];url=os.environ["JOURNY_TEST_URL"]
@@ -42,7 +42,10 @@ with sync_playwright() as p:
         click("Supprimer")
         expect(d).to_have_count(0)
         expect(page.get_by_text("Fixture modifiée",exact=True)).to_have_count(0)
-        click("Senior");assert page.locator(".shell.senior").evaluate("e=>getComputedStyle(e).overflowY")=="hidden"
+        click("Senior")
+        expect(page.locator(".shell.senior")).to_be_visible()
+        assert page.evaluate("""()=>{const h=document.documentElement,b=document.body,s=document.querySelector('.shell.senior');window.scrollTo(0,1000);return getComputedStyle(h).overflowY==='hidden'&&getComputedStyle(b).overflowY==='hidden'&&window.scrollY===0&&s.getBoundingClientRect().bottom<=innerHeight+1}"""),size
+        print("PASS",engine,size,"members, settings, birthdays, senior scroll lock",flush=True)
         page.close()
     browser.close()
     print("PASS",engine,"members-only scroll, settings preserved, birthdays CRUD and fixed layout")
