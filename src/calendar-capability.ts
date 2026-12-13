@@ -5,3 +5,8 @@ export function extendedCalendarWrites(){
  const env=import.meta.env;
  return env.VITE_JOURNY_SYNC_PREVIEW!=='true'||((env.VITE_JOURNY_LOCAL_TEST==='true'||env.VITE_JOURNY_EXTENDED_CALENDAR==='true')&&cloudCalendarAllowed);
 }
+
+let cloudProfileAllowed=false,cloudSeniorAddAllowed=false;
+export function setCloudFamilyFeatures(permit?:{seniorProfileWrites?:boolean;seniorAdd?:boolean}){cloudProfileAllowed=permit?.seniorProfileWrites===true;cloudSeniorAddAllowed=permit?.seniorAdd===true}
+export function seniorProfileWrites(){return import.meta.env.VITE_JOURNY_SYNC_PREVIEW!=='true'||cloudProfileAllowed}
+export function seniorAppointmentWrites(){return cloudSeniorAddAllowed}
