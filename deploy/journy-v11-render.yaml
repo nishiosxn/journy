@@ -34,3 +34,7 @@ services:
         value: 'true'
       - key: VITE_CONVEX_URL
         value: https://brainy-armadillo-433.eu-west-1.convex.cloud
+      - key: VITE_JOURNY_EXTENDED_CALENDAR
+        value: 'true'
+      - key: JOURNY_EXTENDED_CALENDAR_APPROVED
+        value: confirmed
