@@ -125,7 +125,7 @@ def run(browser,engine):
         d=owner.get_by_role("dialog",name="Nouveau rendez-vous")
         d.get_by_label("Nom du rendez-vous").fill("Absence fictive plusieurs jours")
         d.get_by_label("Sans horaire / journée entière").check()
-        d.locator("#duration-days").fill("4")
+        d.locator("#duration").fill("4")
         button(d,"Enregistrer").click()
         expect(d).to_have_count(0)
         ready(owner)

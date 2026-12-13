@@ -349,8 +349,9 @@ with sync_playwright() as p:
         size=card.evaluate("e=>[e.offsetWidth,e.offsetHeight]")
         if i==0:stable_size=size
         else:assert size==stable_size,(i,size,stable_size)
-        if i not in (7,9,11):
-            assert card.evaluate("""e=>{const b=[...e.querySelectorAll('.gift-actions button')].map(x=>x.getBoundingClientRect());return b.length===2&&Math.abs(b[0].top-b[1].top)<1&&b[0].right<=b[1].left}"""),i
+        expect(card.locator(".gift-actions button")).to_have_count(1)
+        expect(card.get_by_role("button",name="Précédent")).to_have_count(0)
+        if i in (7,9,11):expect(page.locator(".gift-nav-pointer")).to_be_visible()
         if i>=6:
             expect(page.locator(".senior-bottom-nav")).to_be_visible()
             page.wait_for_function("""()=>{const p=document.querySelector('.gift-card').getBoundingClientRect(),n=document.querySelector('.senior-bottom-nav').getBoundingClientRect();return p.bottom<=n.top-1}""")
@@ -371,7 +372,7 @@ with sync_playwright() as p:
                 page.wait_for_function("()=>!document.querySelector('[data-gift-sliding]')")
         else:click("Suivant")
     expect(page.locator(".shell.page-today")).to_be_visible()
-    expect(page.get_by_text("Créé par Bapt, pour sa mamie chérie.",exact=True)).to_be_visible()
+    expect(page.get_by_role("heading",name="Créé par Bapt, pour sa mamie chérie.",exact=True)).to_be_visible()
     page.wait_for_function("()=>!document.querySelector('[data-gift-sliding]')")
     assert page.evaluate("window.__giftSlides")==["right","left","right"],page.evaluate("window.__giftSlides")
     assert page.evaluate("window.__speech.length")==speech_before

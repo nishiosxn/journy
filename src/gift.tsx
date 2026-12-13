@@ -20,13 +20,13 @@ const homeSteps:Step[]=[
 ];
 const list=(scope:GiftScope):Step[]=>[...homeSteps,
  {title:'Aujourd’hui',text:'C’est ta page d’accueil.',selector:'[data-gift-nav="today"]',page:'today'},
- {title:'Ma semaine',text:'Appuie sur Ma semaine, en bas.',selector:'[data-gift-nav="week"]',page:'today',nav:'week'},
+ {title:'Ma semaine',text:'Appuie sur Ma semaine.',selector:'[data-gift-nav="week"]',page:'today',nav:'week'},
  {title:'Toute ta semaine',text:'Tous tes rendez-vous de la semaine.',selector:'.senior-slide-page:not([data-slide-ghost]):not([data-slide-preview])',page:'week',full:true},
  ...(scope.add?[
- {title:'Ajouter un rendez-vous',text:'Appuie sur Ajouter, en bas.',selector:'[data-gift-nav="add"]',page:'week',nav:'add'},
+ {title:'Ajouter un rendez-vous',text:'Appuie sur Ajouter.',selector:'[data-gift-nav="add"]',page:'week',nav:'add'},
  {title:'Un nouveau rendez-vous',text:'Ici, tu peux noter un rendez-vous.',selector:'.senior-slide-page:not([data-slide-ghost]):not([data-slide-preview])',page:'add',full:true}
  ] as Step[]:[]),
- {title:'Retour à Aujourd’hui',text:'Appuie sur Aujourd’hui pour revenir.',selector:'[data-gift-nav="today"]',page:scope.add?'add':'week',nav:'today'}
+ {title:'Retour à Aujourd’hui',text:'Appuie sur Aujourd’hui.',selector:'[data-gift-nav="today"]',page:scope.add?'add':'week',nav:'today'}
 ];
 export function useGift(scope:GiftScope|null,view:ViewSnapshot){const [,refresh]=React.useReducer(n=>n+1,0);const stored=readGift(scope);const gift=scope&&stored&&view.mode==='senior'&&!view.reminder&&!view.overlay&&!view.editor&&!view.birthdayEditor?stored:null;const count=scope?list(scope).length:0;const stage=gift?Math.min(gift.stage,count):-1;const item=gift&&stage>=0&&stage<count&&scope?list(scope)[stage]:null;
  const pending=React.useRef<{ghost:HTMLElement;from:GiftPage;to:GiftPage}|null>(null);const activeAnimation=React.useRef<(()=>void)|null>(null);
@@ -49,9 +49,9 @@ export function GiftOverlay({state,view,onFinish}:{state:ReturnType<typeof useGi
  if(!gift)return null;
  const welcome=stage===-1,done=stage>=count;
  return <div className={'gift-overlay '+(welcome||done?'gift-cover':'gift-tour')+(item?.nav?' gift-guide':'')+(item?.full?' gift-full-tip':'')+(stage>=0&&stage<6?' gift-progressive':'')} role="dialog" aria-modal={!item?.nav} aria-labelledby="gift-title" data-gift-stage={stage} data-gift-finish={done?'true':undefined} data-gift-target={item?.selector}>
- {stage===0&&<div className="gift-sparkles" aria-hidden="true">{Array.from({length:10},(_,i)=><i key={i} style={{'--spark-x':Math.cos(i*Math.PI/5)*180+'px','--spark-y':Math.sin(i*Math.PI/5)*110+'px','--spark-delay':(i%3)*45+'ms'} as React.CSSProperties}/>)}</div>}{item&&rect&&<div className="gift-spotlight" style={{left:rect.x,top:rect.y,width:rect.w,height:rect.h}} aria-hidden="true"/>}
+ {stage===0&&<div className="gift-sparkles" aria-hidden="true">{Array.from({length:10},(_,i)=><i key={i} style={{'--spark-x':Math.cos(i*Math.PI/5)*180+'px','--spark-y':Math.sin(i*Math.PI/5)*110+'px','--spark-delay':(i%3)*45+'ms'} as React.CSSProperties}/>)}</div>}{item&&rect&&<div className={"gift-spotlight"+(item.nav?" gift-nav-pointer":"")} style={{left:rect.x,top:rect.y,width:rect.w,height:rect.h}} aria-hidden="true"/>}
  {item&&!rect&&stage>=6&&!item.full&&<div className="gift-shade" aria-hidden="true"/>}
  <div ref={panel} className={'gift-card '+(item?'gift-tip':'gift-intro')} style={item&&position?{left:'clamp(12px, '+position.left+'px, calc(100vw - var(--gift-width) - 12px))',top:'clamp(12px, '+position.top+'px, calc(100dvh - '+position.height+'px - 12px))',transform:'none'}:undefined}>
- {welcome?<><Present/><p className="gift-kicker">Joyeux Noël</p><h1 id="gift-title">Bonjour{name?' '+name:''}</h1><p>Cette année, nous avons préparé pour toi un cadeau un peu particulier.</p><button ref={primary} type="button" className="primary" onClick={()=>move(0)}>Ouvrir mon cadeau</button><small>Avec tout notre amour</small></>:done?<><Present/><h1 id="gift-title">Bienvenue dans Journy</h1><p>Un petit compagnon pour tes grandes journées.</p><p className="gift-signature">{finishText}</p><button ref={primary} type="button" className="primary" onClick={finish}>Découvrir mon Journy</button></>:<><div className="gift-step-copy" key={stage}><p className="gift-kicker">{stage===0?'Voici Journy':'Découvrons Journy'} · {stage+1}/{count}</p><h2 id="gift-title">{item?.title}</h2><p>{item?.text}</p></div><div className="gift-actions"><button type="button" disabled={stage===0} onClick={()=>move(stage-1)}>Précédent</button>{!item?.nav&&<button ref={primary} type="button" className="primary" onClick={()=>move(stage+1)}>Suivant</button>}</div></>}
+ {welcome?<><Present/><p className="gift-kicker">Joyeux Noël</p><h1 id="gift-title">Bonjour{name?' '+name:''}</h1><p>Cette année, nous avons préparé pour toi un cadeau un peu particulier.</p><button ref={primary} type="button" className="primary" onClick={()=>move(0)}>Ouvrir mon cadeau</button><small>Avec tout notre amour</small></>:done?<><Present/><h1 id="gift-title" className="gift-signature">{finishText}</h1><p>Bienvenue dans Journy, ton petit compagnon du quotidien.</p><button ref={primary} type="button" className="primary" onClick={finish}>Découvrir mon Journy</button></>:<><div className="gift-step-copy" key={stage}><p className="gift-kicker">{stage===0?'Voici Journy':'Découvrons Journy'} · {stage+1}/{count}</p><h2 id="gift-title">{item?.title}</h2><p>{item?.text}</p></div><div className="gift-actions"><button ref={primary} type="button" className="primary" onClick={()=>move(stage+1)}>Suivant <span aria-hidden="true">→</span></button></div></>}
  {error&&<p role="alert">{error}</p>}</div></div>
 }

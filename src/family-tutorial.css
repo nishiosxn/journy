@@ -26,3 +26,8 @@
 @media(max-height:500px){.tutorial-panel{gap:6px;padding:12px;max-height:calc(100dvh - 20px)}.tutorial-panel ol{gap:3px}}
 @media(prefers-reduced-motion:reduce){.tutorial-panel{animation:none}.tutorial-shade,.tutorial-progress span{transition:none}}
 @keyframes tutorial-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* Forward-only visit, with larger readable instructions. */
+.tutorial-panel p,.tutorial-panel li{font-size:clamp(15px,1.8vw,18px)}
+.tutorial-panel h2{font-size:clamp(24px,4vw,32px)}
+.tutorial-panel footer .primary{flex:1;min-height:48px;font-size:17px}

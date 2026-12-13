@@ -1,0 +1,3 @@
+# V1.2 — candidat isolé
+
+Base live : 4885919. Première étape : simplification des deux tutoriels, cadeau avec dédicace principale, flèche de navigation, bouton suivant unique ; durée personnalisée avec un champ et un sélecteur d’unité, normalisation et garde de compatibilité conservées. Tests Chromium et WebKit adaptés et déclenchés sur branche isolée ; les résultats restent à vérifier. Aucun déploiement, aucune donnée nominative, aucune modification Convex. À faire : profil senior et anniversaire, permissions admin/proches/senior avec preuve serveur, formulaire senior et modal sans scroll, transition réelle calendrier v2 et validation physique.
