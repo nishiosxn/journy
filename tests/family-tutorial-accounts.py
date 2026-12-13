@@ -1,5 +1,5 @@
 """Actual local Convex accounts and role gates. No production service."""
-import sys,re
+import sys,re,json,subprocess
 from uuid import uuid4
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
@@ -114,6 +114,11 @@ def run(browser,engine):
         expect(owner.locator(".family-gallery figure")).to_have_count(0)
         assert len(set(keys(owner)+keys(editor)+keys(reader)))==3
         print(engine,"PASS owner/editor/reader/senior, independent progress, reload resume, no real shared data",flush=True)
+        # Explicit admin-only protocol preparation against the verified disposable loopback backend.
+        assert re.search(r"^(?:VITE_)?CONVEX_URL=http://127\.0\.0\.1:3210/?$",Path(".env.local").read_text(),re.M)
+        family_id=keys(owner)[0].split(":")[1]
+        subprocess.run(["npx","convex","run","family:prepareCalendarV2",json.dumps({"family":family_id})],check=True,capture_output=True,text=True)
+        owner.reload(wait_until="domcontentloaded");ready(owner);family(owner)
         # Now explicitly create a real fictional all-day record in the disposable family.
         button(owner,"Vue d’ensemble").click()
         button(owner,"＋ Nouveau rendez-vous").click()

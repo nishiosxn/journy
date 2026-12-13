@@ -1,3 +1,4 @@
+import {CALENDAR_PROTOCOL} from "../shared/calendar-protocol";
 import {ConvexHttpClient} from "convex/browser";
 import {anyApi} from "convex/server";
 import type {Edit,RecordValue} from "./sync-core";
@@ -14,7 +15,7 @@ export function createTransport(url:string,family:string,token:()=>string|null):
  const client=()=>{const c=new ConvexHttpClient(exact);c.setAuth(auth());return c};
  const photoUrl=(key:string)=>{const u=new URL("/photo",site);u.searchParams.set("family",family);u.searchParams.set("key",key);return u.href};
  const checked=async(r:Response)=>{if(!r.ok)throw Error(r.status===401||r.status===403?"PHOTO_ACCESS_DENIED":"PHOTO_TRANSFER_FAILED");return r};
- return {changes:after=>client().query(anyApi.family.changes,{family,after}),commit:(operation,changes,initialize=false)=>client().mutation(anyApi.family.commit,{family,operation,changes,initialize}),
+ return {changes:after=>client().query(anyApi.family.changes,{family,after,calendarProtocol:CALENDAR_PROTOCOL}),commit:(operation,changes,initialize=false)=>client().mutation(anyApi.family.commit,{family,operation,changes,initialize,calendarProtocol:CALENDAR_PROTOCOL}),
  upload:async(key,src)=>{const blob=await compressSharedPhoto(src);await checked(await fetch(photoUrl(key),{method:"POST",headers:{Authorization:"Bearer "+auth(),"Content-Type":"image/jpeg"},body:blob,cache:"no-store",credentials:"omit",redirect:"error",signal:AbortSignal.timeout(30000)}))},
  download:async key=>{const r=await checked(await fetch(photoUrl(key),{headers:{Authorization:"Bearer "+auth()},cache:"no-store",credentials:"omit",redirect:"error",signal:AbortSignal.timeout(30000)}));const b=await r.blob();if(b.type!=="image/jpeg"||b.size>500000)throw Error("INVALID_IMAGE");return await new Promise<string>((ok,fail)=>{const f=new FileReader();f.onload=()=>ok(String(f.result));f.onerror=()=>fail(f.error);f.readAsDataURL(b)})}};
 }

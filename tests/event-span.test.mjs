@@ -23,3 +23,20 @@ test('transition accepts legacy writes and fails closed for extended payloads',(
  assert.equal(allowCalendarRecord({allDay:true,duration:5760},true),true);
  assert.equal(extendedEventRecord(undefined),false);
 });
+
+import {acceptsCalendarProtocol,calendarWritesReady,CALENDAR_OFFLINE_DRAIN_MS} from '../shared/calendar-protocol.ts';
+test('old protocol drain, rollback and explicit activation',()=>{
+ const since=1700000000000,f={calendarV2Since:since},end=since+CALENDAR_OFFLINE_DRAIN_MS;
+ assert.equal(acceptsCalendarProtocol({},undefined),true);
+ assert.equal(acceptsCalendarProtocol({},2),true);
+ assert.equal(acceptsCalendarProtocol(f,undefined),false);
+ assert.equal(acceptsCalendarProtocol(f,2),true);
+ assert.equal(acceptsCalendarProtocol(f,3),false);
+ assert.equal(acceptsCalendarProtocol({calendarV2Used:true},undefined),false);
+ assert.equal(calendarWritesReady({},2,end,true),false);
+ assert.equal(calendarWritesReady(f,undefined,end,true),false);
+ assert.equal(calendarWritesReady(f,2,end-1,true),false);
+ assert.equal(calendarWritesReady(f,2,end,false),false);
+ assert.equal(calendarWritesReady(f,2,end,true),true);
+ assert.equal(calendarWritesReady(f,2,since,true,true),true);
+});

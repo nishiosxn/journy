@@ -9,8 +9,9 @@ export function validateConfig(env,commit){
  must(env.VITE_JOURNY_SYNC_PREVIEW==='true','Enable private sync explicitly');
  must(!env.VITE_JOURNY_LOCAL_TEST&&!env.JOURNY_LOCAL_TEST&&!env.JOURNY_ORPHAN_TEST,'Local test flags forbidden');
  for(const k of ['CONVEX_DEPLOY_KEY','CONVEX_SELF_HOSTED_ADMIN_KEY','CONVEX_SELF_HOSTED_URL','CONVEX_DEPLOYMENT'])must(!env[k],'Backend credentials and targeting are forbidden in frontend build');
- for(const k of Object.keys(env))if(k.startsWith('VITE_'))must(['VITE_CONVEX_URL','VITE_JOURNY_SYNC_PREVIEW'].includes(k),'Unexpected public build environment variable');
+ for(const k of Object.keys(env))if(k.startsWith('VITE_'))must(['VITE_CONVEX_URL','VITE_JOURNY_SYNC_PREVIEW','VITE_JOURNY_EXTENDED_CALENDAR'].includes(k),'Unexpected public build environment variable');
  must(/^[0-9a-f]{40}$/.test(env.JOURNY_RC_SHA??'')&&env.JOURNY_RC_SHA===commit,'Build only the exact approved RC commit');
+ if(env.VITE_JOURNY_EXTENDED_CALENDAR!==undefined)must(env.VITE_JOURNY_EXTENDED_CALENDAR==='true'&&env.JOURNY_EXTENDED_CALENDAR_APPROVED==='confirmed','Extended calendar build requires separate explicit approval');
  const frontend=env.JOURNY_APP_ORIGIN??'';
  must(/^https:\/\/journy-v11-[a-z0-9]+(?:-[a-z0-9]+)*\.onrender\.com$/.test(frontend),'Use a separate journy-v11-* Render origin, not public RC3.4');
  if(env.RENDER_EXTERNAL_URL)must(env.RENDER_EXTERNAL_URL===frontend,'Render origin mismatch');

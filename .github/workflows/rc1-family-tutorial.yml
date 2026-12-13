@@ -51,7 +51,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci --no-audit --no-fund
-      - run: node --experimental-transform-types --test tests/pocket-scope.test.mjs tests/alarm-feedback.test.mjs tests/tutorial-progress.test.mjs tests/event-span.test.mjs
+      - run: node --experimental-transform-types --test tests/pocket-scope.test.mjs tests/alarm-feedback.test.mjs tests/tutorial-progress.test.mjs tests/event-span.test.mjs tests/v11-config.test.mjs
       - run: npm run build
       - name: Build exact Estelle pack and validate all hashes
         id: pack
