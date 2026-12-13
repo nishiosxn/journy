@@ -1,0 +1,46 @@
+"""Only family Members scrolls; annual birthdays remain paginated and editable."""
+import os
+from playwright.sync_api import sync_playwright,expect
+engine=os.environ["JOURNY_BROWSER"];url=os.environ["JOURNY_TEST_URL"]
+with sync_playwright() as p:
+    browser=getattr(p,engine).launch()
+    for size in [{"width":1200,"height":800},{"width":390,"height":844},{"width":844,"height":390}]:
+        page=browser.new_page(viewport=size)
+        page.goto(url,wait_until="domcontentloaded")
+        def click(n):page.get_by_role("button",name=n,exact=True).click()
+        def overflow():return page.locator(".shell.family .content").evaluate("e=>getComputedStyle(e).overflowY")
+        click("Famille");click("Membres");assert overflow()=="auto"
+        content=page.locator(".shell.family .content")
+        content.evaluate("e=>{const el=document.createElement('div');el.style.cssText='height:1200px;flex:none';el.dataset.fixture='scroll';e.append(el);e.scrollTop=e.scrollHeight}")
+        assert content.evaluate("e=>e.scrollTop>0")
+        assert page.evaluate("()=>document.documentElement.scrollTop===0")
+        content.evaluate("e=>e.querySelector('[data-fixture=scroll]').remove()")
+        click("Paramètres");assert overflow()=="auto"
+        for name in ["Vue d’ensemble","Calendrier","Rappels","Photos","Petits mots","Aide et tutoriels"]:
+            click(name);assert overflow()=="hidden",name
+        click("Anniversaires");assert overflow()=="hidden"
+        expect(page.get_by_role("heading",name="Anniversaires",exact=True)).to_be_visible()
+        click("Ajouter un anniversaire")
+        d=page.get_by_role("dialog",name="Anniversaire annuel")
+        d.get_by_label("Prénom ou nom").fill("Fixture anniversaire")
+        d.get_by_label("Date de naissance").fill("2000-01-15")
+        click("Enregistrer l’anniversaire")
+        expect(d).to_have_count(0)
+        # Find by pagination even if local demo contains other birthdays.
+        for _ in range(20):
+            if page.get_by_text("Fixture anniversaire",exact=True).count():break
+            page.get_by_role("button",name="Anniversaires suivants").click()
+        expect(page.get_by_text("Fixture anniversaire",exact=True)).to_be_visible()
+        click("Modifier Fixture anniversaire")
+        d.get_by_label("Prénom ou nom").fill("Fixture modifiée")
+        click("Enregistrer l’anniversaire")
+        expect(page.get_by_text("Fixture modifiée",exact=True)).to_be_visible()
+        click("Modifier Fixture modifiée")
+        page.once("dialog",lambda x:x.accept())
+        click("Supprimer")
+        expect(d).to_have_count(0)
+        expect(page.get_by_text("Fixture modifiée",exact=True)).to_have_count(0)
+        click("Senior");assert page.locator(".shell.senior").evaluate("e=>getComputedStyle(e).overflowY")=="hidden"
+        page.close()
+    browser.close()
+    print("PASS",engine,"members-only scroll, settings preserved, birthdays CRUD and fixed layout")

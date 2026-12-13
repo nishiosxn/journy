@@ -868,3 +868,20 @@ html[data-title-keyboard=open] .shell.senior .wizard-step-0>.status{font-size:12
 
 /* Multi-day appointment controls and compact day information. */
 .duration-fields{display:grid;gap:6px;min-width:0}.duration-units{display:flex;gap:8px;flex-wrap:wrap}.duration-units label{flex:1;min-width:65px;display:grid;gap:3px;font-size:12px}.duration-units input{width:100%;min-width:0}.span-time{font-size:clamp(15px,2.1vw,25px)!important;letter-spacing:0}.week-span-notes{display:flex;gap:6px;overflow:auto;flex:none;max-height:76px}.week-span-notes button{font-size:12px;white-space:nowrap;padding:5px 10px;background:var(--soft)}
+
+/* Only the Members content scrolls; keep shell/navigation pinned and Settings unchanged. */
+.family.page-members .content{overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;padding:0 10px 16px 0;scrollbar-gutter:stable;touch-action:pan-y}
+.family.page-members .content>section,.family.page-members .content>details{flex:none;min-height:max-content}
+.family.page-members .member-settings .family-list,.family.page-members .members-page .family-list{flex:none}
+.family.page-members .members-page .family-list .frow{flex:none}
+.family .birthdays-page .birthday-info{flex:none;font-size:clamp(11px,1.3vw,15px)}
+.family .birthday-list{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.family .birthday-row{flex:none;min-height:58px;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:12px;background:var(--paper)}
+.family .birthday-row .grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.family .birthday-row strong,.family .birthday-row small{display:block;line-height:1.2}
+.family .birthday-row strong{font-size:clamp(15px,1.7vw,22px)}
+.family .birthday-row small{font-size:clamp(11px,1.1vw,15px)}
+.family .birthday-row button{flex:none;min-height:44px;padding:5px 10px;font-size:13px}
+.family .birthdays-page .family-pager{flex:none}
+@media(max-width:850px) and (orientation:portrait){.family .side{grid-template-columns:repeat(5,minmax(0,1fr))}.family .side button{font-size:clamp(10px,2.7vw,15px);overflow-wrap:anywhere;min-width:0}.family.page-members .content{padding-right:4px}.family .birthdays-page .family-heading{flex-wrap:wrap}}
+@media(max-height:500px) and (orientation:landscape){.family .side button{min-height:29px;padding-block:3px}.family .birthday-row button{min-height:34px}}
