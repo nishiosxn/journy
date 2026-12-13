@@ -1,4 +1,4 @@
-import {MAX_EVENT_MINUTES} from '../shared/event-span';
+import {MAX_EVENT_MINUTES,validDuration} from '../shared/event-span.ts';
 import type { JournyData } from './types';
 import {validBirthday} from './birthdays.ts';
 import {validPlace} from './weather.ts';
@@ -21,7 +21,7 @@ export function readBackup(raw:string):JournyData{
  const arrays=['events','messages','photos','members'] as const;
  for(const k of arrays)if(!Array.isArray(d[k])||(d[k] as unknown[]).length>10000||!(d[k] as unknown[]).every(obj))throw Error('Données invalides : '+k);
  const events=d.events as Record<string,unknown>[],messages=d.messages as Record<string,unknown>[],photos=d.photos as Record<string,unknown>[],members=d.members as Record<string,unknown>[];
- if(!unique(events)||!events.every(e=>id(e.id)&&str(e.title,100)&&String(e.title).trim()&&date(e.date)&&time(e.time)&&choice(e.cat,['Famille','Santé','Loisirs','Autre'])&&str(e.author,100)&&(e.authorId===undefined||id(e.authorId))&&typeof e.reminder==='boolean'&&(e.reminderLeads===undefined||validReminderLeads(e.reminderLeads))&&(e.duration===undefined||ints(e.duration,1,MAX_EVENT_MINUTES))&&(e.allDay===undefined||typeof e.allDay==='boolean')&&(!e.allDay||(e.time==='00:00'&&e.duration%1440===0&&e.duration>=1440&&e.reminder===false))&&(e.visitor===undefined||str(e.visitor,100))&&(e.location===undefined||str(e.location,160))))throw Error('Rendez-vous invalides.');
+ if(!unique(events)||!events.every(e=>id(e.id)&&str(e.title,100)&&String(e.title).trim()&&date(e.date)&&time(e.time)&&choice(e.cat,['Famille','Santé','Loisirs','Autre'])&&str(e.author,100)&&(e.authorId===undefined||id(e.authorId))&&typeof e.reminder==='boolean'&&(e.reminderLeads===undefined||validReminderLeads(e.reminderLeads))&&(e.duration===undefined||ints(e.duration,1,MAX_EVENT_MINUTES))&&(e.allDay===undefined||typeof e.allDay==='boolean')&&(!e.allDay||(e.time==='00:00'&&validDuration(e.duration)&&e.duration%1440===0&&e.duration>=1440&&e.reminder===false))&&(e.visitor===undefined||str(e.visitor,100))&&(e.location===undefined||str(e.location,160))))throw Error('Rendez-vous invalides.');
  if(!unique(messages)||!messages.every(m=>id(m.id)&&str(m.text,140)&&str(m.author,60)&&(m.authorId===undefined||id(m.authorId))&&date(m.date)))throw Error('Messages invalides.');
  if(!photos.every(p=>(p.id===undefined||id(p.id))&&str(p.title,100)&&str(p.names,100)&&(p.art===undefined||ints(p.art,0,10000))&&(p.src===undefined||(str(p.src,8_000_000)&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p.src)))))throw Error('Souvenirs invalides.');
  if(!members.every(m=>str(m.name,100)&&(m.id===undefined||id(m.id))&&choice(m.role,['Administrateur','Proche','Lecteur'])))throw Error('Membres invalides.');
