@@ -9,3 +9,8 @@ Base Render active : 7986141d26680833ffae11b9cd44e8252885d399. Branche work/rc1-
 
 ## Recette connectée
 CI supplémentaire sur Convex anonyme exclusivement loopback, quatre comptes fictifs (administrateur, proche, lecteur, senior), contrôle de reprise après rechargement, permissions, absence de données partagées créées et captures. Aucune connexion au backend réel. Les résultats restent à vérifier.
+
+## Première recette du 13 décembre
+- CI 49102722373 : toutes les régressions Estelle, senior, plein écran, clavier et cadeau sont vertes sur les deux moteurs ; tutoriel WebKit vert. Chromium : comparaison globale localStorage échouée, susceptible d'une écriture de cache météo concurrente ; la cause exacte n'était pas journalisée. Neutraliser uniquement cette requête externe dans le test, conserver la comparaison stricte, journaliser les clés divergentes.
+- CI 49102885415 : première ouverture, reprise et scénarios des quatre rôles ont franchi les étapes précédant la vérification finale du carnet. Sur les deux moteurs l'assertion de visibilité du bouton Carnet échoue parce que les onglets ne sont affichés qu'en disposition compacte. Vérifier directement les figures du carnet en disposition desktop, sans affaiblir le contrôle de données.
+- Recette étendue à tous les exercices, appui prolongé fictif, installation, vérification des 8 étapes, captures desktop/mobile. Aucun déploiement.

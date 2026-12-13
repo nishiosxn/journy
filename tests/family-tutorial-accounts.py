@@ -109,7 +109,9 @@ def run(browser,engine):
         button(owner,"Vue d’ensemble").click()
         expect(owner.get_by_text("Aucun rendez-vous.",exact=True)).to_be_visible()
         button(owner,"Photos").click()
-        expect(owner.locator(".family-tabs").get_by_role("button",name="Carnet (0)",exact=True)).to_be_visible()
+        # On desktop the gallery is displayed directly; the tabs are only visible on compact layouts.
+        expect(owner.get_by_role("heading",name="Photos et souvenirs")).to_be_visible()
+        expect(owner.locator(".family-gallery figure")).to_have_count(0)
         assert len(set(keys(owner)+keys(editor)+keys(reader)))==3
         print(engine,"PASS owner/editor/reader/senior, independent progress, reload resume, no real shared data",flush=True)
     finally:

@@ -92,3 +92,9 @@ jobs:
           bash -n scripts/prepare-pocket-preview.sh
           node --check scripts/serve-piper-preview.mjs
           echo "No physical iPad or public preview verified. No deployment."
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: family-tutorial-layout-${{ matrix.browser }}
+          path: tutorial-proof/
+          if-no-files-found: warn
