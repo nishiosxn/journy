@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const r=JSON.parse(readFileSync('deploy/family-calendar-live-proof-request.json','utf8'));
+const origin='https://journy-v11-rc1-f2p2.onrender.com',rev='b06956238243abc4c6a8ce30081679a7c8be3ed3',cloud='https://brainy-armadillo-433.eu-west-1.convex.cloud';
+assert.equal(r.origin,origin);assert.equal(r.revision,rev);assert.equal(r.action,'read-only');
+const get=async path=>{const x=await fetch(origin+path,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(20000)});assert.equal(x.status,200,path);return x};
+const version=await (await get('/release.json?proof='+Date.now())).json();assert.equal(version.revision,rev);console.log('PASS actual public release.json = '+rev);
+const html=await (await get('/')).text();assert.ok(html.includes(cloud));assert.ok(!html.includes('127.0.0.1:3210'));console.log('PASS actual public root and regional CSP');
+const sw=await (await get('/sw.js')).text();assert.match(sw,/journy-beta-shell-[a-f0-9]{20}/);assert.ok(sw.includes('SKIP_WAITING')&&sw.includes('release.json')&&sw.includes('clients.claim()'));assert.ok(!sw.includes('__CACHE_VERSION__'));console.log('PASS actual public PWA worker and update hooks');
+const mf=await (await get('/manifest.webmanifest')).json();assert.ok(['fullscreen','standalone'].includes(mf.display));console.log('PASS actual public app manifest');
+console.log('No real account, no private data, no production mutation.');

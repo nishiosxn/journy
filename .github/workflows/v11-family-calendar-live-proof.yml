@@ -1,0 +1,19 @@
+name: Journy published transition — read-only frontend proof
+on:
+  push:
+    branches: ['work/v1.1-convex-connect']
+    paths: ['deploy/family-calendar-live-proof-request.json']
+permissions:
+  contents: read
+jobs:
+  verify-live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node deploy/family-calendar-live-proof.mjs
