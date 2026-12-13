@@ -19,14 +19,23 @@ with sync_playwright() as p:
         h0=header.bounding_box();n0=nav.bounding_box()
         rect=content.bounding_box()
         page.mouse.move(rect["x"]+rect["width"]/2,rect["y"]+rect["height"]/2)
-        page.mouse.wheel(0,600)
+        mobile_webkit=engine=="webkit" and size["width"]<900
+        if mobile_webkit:
+            # Playwright mobile WebKit has no mouse wheel or native swipe API.
+            # Verify actual DOM scrolling and geometry; physical touch remains a device check.
+            content.evaluate("e=>e.scrollBy(0,600)")
+        else:
+            page.mouse.wheel(0,600)
         page.wait_for_function("()=>document.querySelector('.shell.family .content').scrollTop>0")
         assert page.evaluate("""()=>{const h=document.documentElement,b=document.body,a=document.querySelector('#app'),s=document.querySelector('.shell.family'),l=s.querySelector('.familylayout'),c=l.querySelector('.content');window.scrollTo(0,10000);b.scrollTop=10000;a.scrollTop=10000;s.scrollTop=10000;l.scrollTop=10000;return window.scrollY===0&&[h,b,a,s,l].every(e=>e.scrollTop===0)&&c.scrollTop>0&&c.getBoundingClientRect().bottom<=innerHeight+1&&getComputedStyle(b).position==='fixed'}"""),size
         assert header.bounding_box()==h0 and nav.bounding_box()==n0,size
         content.evaluate("e=>e.scrollTop=e.scrollHeight")
         assert content.evaluate("e=>e.scrollHeight-e.scrollTop-e.clientHeight<=2")
         # At the bottom the scroll cannot transfer to the document.
-        page.mouse.wheel(0,2000)
+        if mobile_webkit:
+            content.evaluate("e=>e.scrollBy(0,2000)")
+        else:
+            page.mouse.wheel(0,2000)
         page.wait_for_timeout(150)
         assert page.evaluate("()=>window.scrollY===0&&document.body.scrollTop===0")
         assert header.bounding_box()==h0 and nav.bounding_box()==n0
