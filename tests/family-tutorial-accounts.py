@@ -114,6 +114,23 @@ def run(browser,engine):
         expect(owner.locator(".family-gallery figure")).to_have_count(0)
         assert len(set(keys(owner)+keys(editor)+keys(reader)))==3
         print(engine,"PASS owner/editor/reader/senior, independent progress, reload resume, no real shared data",flush=True)
+        # Now explicitly create a real fictional all-day record in the disposable family.
+        button(owner,"Vue d’ensemble").click()
+        button(owner,"＋ Nouveau rendez-vous").click()
+        d=owner.get_by_role("dialog",name="Nouveau rendez-vous")
+        d.get_by_label("Nom du rendez-vous").fill("Absence fictive plusieurs jours")
+        d.get_by_label("Sans horaire / journée entière").check()
+        d.locator("#duration-days").fill("4")
+        button(d,"Enregistrer").click()
+        expect(d).to_have_count(0)
+        ready(owner)
+        button(reader,"Vue d’ensemble").click()
+        expect(reader.get_by_text("Absence fictive plusieurs jours",exact=True)).to_be_visible(timeout=30000)
+        button(reader,"Calendrier").click()
+        expect(reader.get_by_label("Informations sans horaire").get_by_text("Absence fictive plusieurs jours",exact=False)).to_be_visible()
+        reader.reload(wait_until="domcontentloaded");ready(reader);family(reader)
+        expect(reader.get_by_text("Absence fictive plusieurs jours",exact=True)).to_be_visible(timeout=30000)
+        print(engine,"PASS actual Convex propagation and persistence of a multi-day all-day event",flush=True)
     finally:
         for c in contexts:c.close()
 with sync_playwright() as p:

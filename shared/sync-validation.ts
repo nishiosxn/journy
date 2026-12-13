@@ -1,4 +1,4 @@
-import {MAX_EVENT_MINUTES} from './event-span';
+import {MAX_EVENT_MINUTES} from './event-span.ts';
 export const sharedPrefs=["seniorName","messageInterval","photoInterval","albumEnabled","photos","messages","tomorrow","weather","weatherPlace","tomorrowHour","automatic","leadTimes","reminderSound","quietEnabled","quietStart","quietEnd","read","voice","visits"] as const;
 export type Kind="event"|"birthday"|"message"|"photo"|"member"|"pref";
 const id=(s:unknown)=>typeof s==="string"&&/^[a-zA-Z0-9_-]{1,100}$/.test(s);
