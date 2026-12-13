@@ -7,7 +7,7 @@ services:
     branch: release/rc1-members-birthdays-calendar-20261213
     autoDeployTrigger: 'off'
     buildCommand: >-
-      test "$(git rev-parse HEAD)" = 4673a4792cc826ab8e008f15bfb3605dee8a0fa0 &&
+      test "$(git rev-parse HEAD)" = 4885919fb6a8c2637b91c7799b88ad469418b8aa &&
       npm ci --no-audit --no-fund &&
       npm run build:rc1 &&
       bash experiments/pocket-tts-fr/build-integration.sh &&
@@ -25,7 +25,7 @@ services:
       - key: JOURNY_STATIC_HOST
         value: render-free
       - key: JOURNY_RC_SHA
-        value: 4673a4792cc826ab8e008f15bfb3605dee8a0fa0
+        value: 4885919fb6a8c2637b91c7799b88ad469418b8aa
       - key: JOURNY_NO_PAYMENT_METHOD
         sync: false
       - key: JOURNY_APP_ORIGIN
