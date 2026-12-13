@@ -1,0 +1,121 @@
+"""Actual local Convex accounts and role gates. No production service."""
+import sys,re
+from uuid import uuid4
+from pathlib import Path
+from playwright.sync_api import sync_playwright,expect
+URL="http://127.0.0.1:4173/"
+PROOF=Path("browser-proof")
+PROOF.mkdir(exist_ok=True)
+def button(page,name):
+    return page.get_by_role("button",name=name,exact=True)
+def account(page):
+    page.locator(".access-screen,.account-button").first.wait_for(timeout=30000)
+    if not page.locator(".access-screen").is_visible():page.locator(".account-button").click()
+    return page.locator(".access-card,.account-dialog")
+def auth(page,user):
+    page.goto(URL,wait_until="domcontentloaded")
+    d=account(page)
+    button(d,"Créer un compte").click()
+    d.get_by_label("Identifiant",exact=True).fill(user)
+    d.get_by_label("Mot de passe",exact=True).fill("Fixture-only-"+user)
+    d.locator("form").get_by_role("button",name="Créer un compte",exact=True).click()
+    expect(d.get_by_role("heading",name="2. Mon espace familial",exact=True)).to_be_visible(timeout=30000)
+    return d
+def ready(page):
+    expect(page.locator(".cloud-indicator")).to_have_attribute("data-state","ready",timeout=30000)
+def open_space(page,d):
+    button(d,"Ouvrir l’espace").click(timeout=30000)
+    ready(page)
+    expect(d).not_to_be_visible(timeout=30000)
+def family(page):
+    if not page.locator(".shell.family").count():button(page,"Famille").click()
+def dialog(page):
+    return page.locator(".family-tutorial-dialog")
+def keys(page):
+    return page.evaluate("()=>Object.keys(localStorage).filter(k=>k.startsWith('journy-family-tutorial-v1:'))")
+def run(browser,engine):
+    contexts=[browser.new_context(viewport={"width":1200,"height":800},service_workers="block") for _ in range(4)]
+    owner,editor,reader,senior=[c.new_page() for c in contexts]
+    suffix=uuid4().hex[:8]; code="00876543"; name="Famille tutoriel fictive"
+    try:
+        d=auth(owner,"owner_tutorial_"+suffix)
+        button(d,"Créer un espace familial").click()
+        d.get_by_label("Nom de la famille",exact=True).fill(name)
+        d.get_by_label("Code de famille à choisir",exact=True).fill(code)
+        button(d,"Créer la famille").click()
+        open_space(owner,d)
+        expect(dialog(owner)).to_have_count(0)
+        family(owner)
+        expect(dialog(owner).get_by_role("heading",name="Bienvenue sur Journy")).to_be_visible()
+        button(dialog(owner),"Passer pour le moment").click()
+        expect(dialog(owner)).to_have_count(0)
+        assert len(keys(owner))==1
+        owner.reload(wait_until="domcontentloaded");ready(owner);family(owner)
+        expect(dialog(owner)).to_have_count(0)
+        print(engine,"PASS first login offer, dismissal persisted",flush=True)
+        for role,page in [("editor",editor),("reader",reader),("senior",senior)]:
+            user=role+"_tutorial_"+suffix
+            j=auth(page,user)
+            button(j,"Rejoindre une famille").click()
+            j.get_by_label("Code de famille",exact=True).fill(code)
+            button(j,"Rejoindre").click()
+            expect(j.get_by_text("En attente d’acceptation : "+name,exact=True)).to_be_visible(timeout=30000)
+            d=account(owner)
+            d.get_by_role("combobox",name="Accès à donner à "+user,exact=True).select_option(role)
+            button(d,"Accepter").click()
+            expect(d.get_by_role("button",name="Accepter",exact=True)).to_have_count(0,timeout=30000)
+            button(d,"Fermer").click()
+            open_space(page,j)
+            if role=="senior":
+                expect(button(page,"Famille")).to_have_count(0)
+                expect(dialog(page)).to_have_count(0)
+                assert not keys(page)
+                continue
+            family(page)
+            t=dialog(page)
+            expect(t.get_by_role("heading",name="Bienvenue sur Journy")).to_be_visible()
+            expect(t.get_by_text(("8" if role=="editor" else "5")+" étapes · exercices fictifs",exact=True)).to_be_visible()
+            if role=="reader":
+                button(t,"Passer pour le moment").click()
+                button(page,"Aide et tutoriels").click()
+                for g in ["message","photo","event"]:expect(page.locator("[data-guide="+g+"]")).to_have_count(0)
+                expect(page.locator("[data-guide=reminder]")).to_be_visible()
+                continue
+            button(t,"Découvrir Journy").click()
+            button(t,"Suivant").click()
+            expect(t.get_by_role("heading",name="Envoyer un petit mot")).to_be_visible()
+            page.reload(wait_until="domcontentloaded");ready(page);family(page)
+            expect(t.get_by_role("heading",name="Envoyer un petit mot")).to_be_visible(timeout=15000)
+            button(t,"Utiliser cet exemple").click()
+            button(t,"Envoyer le petit mot (essai)").click()
+            expect(t.get_by_role("status")).to_contain_text("Aucune donnée familiale modifiée")
+            page.screenshot(path=str(PROOF/(engine+"-tutorial-editor.png")))
+            button(t,"Suivant").click()
+            button(t,"Choisir la photo exemple").click()
+            button(t,"Ajouter au carnet (essai)").click()
+            button(t,"Suivant").click()
+            button(t,"Utiliser cet exemple").click()
+            button(t,"Enregistrer (essai)").click()
+            for _ in range(4):button(t,"Suivant").click()
+            button(t,"Terminer").click()
+            expect(t).to_have_count(0)
+            button(page,"Aide et tutoriels").click()
+            expect(page.get_by_text("Visite terminée · vous pouvez la refaire.",exact=True)).to_be_visible()
+            page.screenshot(path=str(PROOF/(engine+"-tutorial-help.png")))
+            assert page.evaluate("()=>JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('journy-family-tutorial-v1:')))).status")=="complete"
+        family(owner)
+        button(owner,"Petits mots").click()
+        expect(owner.get_by_text("Aucun message.",exact=True)).to_be_visible()
+        button(owner,"Vue d’ensemble").click()
+        expect(owner.get_by_text("Aucun rendez-vous.",exact=True)).to_be_visible()
+        button(owner,"Photos").click()
+        expect(owner.locator(".family-tabs").get_by_role("button",name="Carnet (0)",exact=True)).to_be_visible()
+        assert len(set(keys(owner)+keys(editor)+keys(reader)))==3
+        print(engine,"PASS owner/editor/reader/senior, independent progress, reload resume, no real shared data",flush=True)
+    finally:
+        for c in contexts:c.close()
+with sync_playwright() as p:
+    engine=sys.argv[1]
+    browser=getattr(p,engine).launch()
+    try:run(browser,engine)
+    finally:browser.close()
