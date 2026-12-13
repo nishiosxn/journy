@@ -142,8 +142,14 @@ def run(browser,engine):
         expect(content).to_be_visible()
         assert content.evaluate("e=>getComputedStyle(e).overflowY")=="auto"
         expect(owner.get_by_role("heading",name="Espace familial synchronisé")).to_be_visible()
+        header=owner.locator(".shell.family>.bar");nav=owner.locator(".shell.family .side")
+        h0=header.bounding_box();n0=nav.bounding_box()
         content.evaluate("e=>e.scrollTop=e.scrollHeight")
         assert content.evaluate("e=>e.scrollTop>0")
+        assert content.evaluate("e=>e.scrollHeight-e.scrollTop-e.clientHeight<=2")
+        assert owner.evaluate("""()=>{window.scrollTo(0,10000);const h=document.documentElement,b=document.body,s=document.querySelector('.shell.family');return window.scrollY===0&&h.scrollTop===0&&b.scrollTop===0&&s.scrollTop===0&&getComputedStyle(b).position==='fixed'}""")
+        assert header.bounding_box()==h0 and nav.bounding_box()==n0
+        print(engine,"PASS authenticated Members panel scrolls to bottom without moving header or navigation",flush=True)
         owner.set_viewport_size({"width":1200,"height":800})
         button(owner,"Anniversaires").click()
         button(owner,"Ajouter un anniversaire").click()
