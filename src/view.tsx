@@ -6,6 +6,7 @@ import {GiftSettings,GiftOverlay,useGift} from './gift';
 import {BirthdayDialog} from './birthday-dialog';
 import {birthdayNotices} from './birthdays';
 import {SeniorProfile} from './senior-profile';
+import {SeniorDurationPicker} from './senior-duration';
 import {isSeniorBirthday} from '../shared/senior-profile';
 import {VERSION,BUILD} from './version';
 import {SeniorUnlock,CloudSettings,CloudAccount,CloudStatus,cloudEnabled,useGiftScope,useFamilyTutorialScope} from "./cloud-ui";
@@ -52,7 +53,7 @@ const safeTags=new Set('article aside br button circle div figcaption figure for
 const safeAttributes=new Set('accept alt class cx cy d fill for height id max maxlength min name placeholder r role rows src step stroke stroke-width stroke-linecap stroke-linejoin fill-opacity font-size text-anchor tabindex title type value width viewbox viewBox required disabled multiple readonly autofocus checked selected'.split(' '));
 function toReact(node:Node,dispatch:Dispatch,key:string):React.ReactNode {
   if(node.nodeType===Node.TEXT_NODE)return node.textContent;if(!(node instanceof Element))return null;
-  const tag=node.localName;if(tag==='journy-weather')return <WeatherBlock key={key}/>;if(!safeTags.has(tag))return null;
+  const tag=node.localName;if(tag==='journy-weather')return <WeatherBlock key={key}/>;if(tag==='journy-duration')return <SeniorDurationPicker key={key} initial={Number(node.getAttribute('value'))} limit={Number(node.getAttribute('max'))} dispatch={dispatch}/>;if(!safeTags.has(tag))return null;
   const props:Record<string,unknown>={key};
   for(const a of Array.from(node.attributes)){
     const n=a.name,v=a.value;

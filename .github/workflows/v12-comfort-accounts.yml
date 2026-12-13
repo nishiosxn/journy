@@ -50,6 +50,7 @@ jobs:
           for i in {1..60}; do if curl -fsS http://127.0.0.1:4173/tests/browser-sync.html >/dev/null; then break; fi; sleep 1; done
           node --input-type=module -e 'import {ConvexHttpClient} from "convex/browser";import {anyApi} from "convex/server";const c=new ConvexHttpClient("http://127.0.0.1:3210");for(let i=0;i<60;i++){try{await c.query(anyApi.auth.isAuthenticated,{});console.log("Local backend ready");process.exit(0)}catch{await new Promise(r=>setTimeout(r,1000))}}process.exit(1)'
           node --experimental-transform-types tests/calendar-protocol-local.test.mjs
+          node --experimental-transform-types tests/senior-permissions-local.test.mjs
           python tests/family-tutorial-accounts.py "${{ matrix.browser }}"
       - uses: actions/upload-artifact@v4
         if: always()

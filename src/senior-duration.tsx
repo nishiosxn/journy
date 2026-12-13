@@ -1,0 +1,11 @@
+import * as React from 'react';
+import {durationLabel,validDuration} from '../shared/event-span';
+import type {Dispatch} from './types';
+const presets=[30,60,90,120];
+const unitFor=(n:number)=>n%1440===0?'1440':n%60===0?'60':'1';
+export function SeniorDurationPicker({initial,limit,dispatch}:{initial:number;limit:number;dispatch:Dispatch}){
+ const [selected,setSelected]=React.useState(presets.includes(initial)?String(initial):'custom'),[unit,setUnit]=React.useState(unitFor(initial)),[amount,setAmount]=React.useState(String(initial/Number(unitFor(initial))));
+ const total=Number(amount)*Number(unit),n=Math.round(total),valid=amount.trim()!==''&&Number.isFinite(total)&&Math.abs(n-total)<1e-7&&validDuration(n)&&n<=limit;
+ const report=(value:string,u:string,event:unknown)=>{const total=Number(value)*Number(u),m=Math.round(total);dispatch('draft.duration',[value.trim()&&Number.isFinite(total)&&Math.abs(m-total)<1e-7&&validDuration(m)&&m<=limit?m:NaN],event)};
+ return <div className="senior-duration-picker"><label className="field">Durée<select aria-label="Durée du rendez-vous" value={selected} onChange={e=>{const s=e.currentTarget.value;setSelected(s);if(s==='custom')report(amount,unit,e);else{const n=Number(s),u=unitFor(n);setUnit(u);setAmount(String(n/Number(u)));dispatch('draft.duration',[n],e)}}}>{presets.map(n=><option key={n} value={n}>{durationLabel(n)}</option>)}<option value="custom">Personnalisée</option></select></label>{selected==='custom'&&<div className="senior-custom-duration"><label className="field">Valeur<input aria-label="Durée personnalisée" type="number" inputMode="decimal" min="0.000001" step="any" value={amount} onChange={e=>{setAmount(e.currentTarget.value);report(e.currentTarget.value,unit,e)}} onBlur={()=>{if(valid){const u=unitFor(n);setUnit(u);setAmount(String(n/Number(u)))}}}/></label><label className="field">Unité<select aria-label="Unité de durée" value={unit} onChange={e=>{const u=e.currentTarget.value;setUnit(u);const value=valid&&Number.isInteger(n/Number(u))?String(n/Number(u)):'';setAmount(value);report(value,u,e)}}><option value="1">Minutes</option><option value="60">Heures</option><option value="1440">Jours</option></select></label><strong role="status">{valid?durationLabel(n):'Durée à vérifier'}</strong></div>}</div>
+}
