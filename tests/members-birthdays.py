@@ -5,7 +5,7 @@ engine=os.environ["JOURNY_BROWSER"];url=os.environ["JOURNY_TEST_URL"]
 with sync_playwright() as p:
     browser=getattr(p,engine).launch()
     for size in [{"width":1200,"height":800},{"width":390,"height":844},{"width":844,"height":390}]:
-        page=browser.new_page(viewport=size)
+        page=browser.new_page(viewport=size,has_touch=size["width"]<900,is_mobile=size["width"]<900)
         page.goto(url,wait_until="domcontentloaded")
         def click(n):page.get_by_role("button",name=n,exact=True).click()
         def overflow():return page.locator(".shell.family .content").evaluate("e=>getComputedStyle(e).overflowY")
@@ -13,9 +13,27 @@ with sync_playwright() as p:
         content=page.locator(".shell.family .content")
         content.evaluate("e=>{const el=document.createElement('div');el.style.cssText='height:1200px;flex:none';el.dataset.fixture='scroll';e.append(el);e.scrollTop=e.scrollHeight}")
         assert content.evaluate("e=>e.scrollTop>0")
-        assert page.evaluate("()=>document.documentElement.scrollTop===0")
+        # A long Members panel must not move any ancestor, header, or nav.
+        content.evaluate("e=>e.scrollTop=0")
+        header=page.locator(".shell.family>.bar");nav=page.locator(".shell.family .side")
+        h0=header.bounding_box();n0=nav.bounding_box()
+        rect=content.bounding_box()
+        page.mouse.move(rect["x"]+rect["width"]/2,rect["y"]+rect["height"]/2)
+        page.mouse.wheel(0,600)
+        page.wait_for_function("()=>document.querySelector('.shell.family .content').scrollTop>0")
+        assert page.evaluate("""()=>{const h=document.documentElement,b=document.body,a=document.querySelector('#app'),s=document.querySelector('.shell.family'),l=s.querySelector('.familylayout'),c=l.querySelector('.content');window.scrollTo(0,10000);b.scrollTop=10000;a.scrollTop=10000;s.scrollTop=10000;l.scrollTop=10000;return window.scrollY===0&&[h,b,a,s,l].every(e=>e.scrollTop===0)&&c.scrollTop>0&&c.getBoundingClientRect().bottom<=innerHeight+1&&getComputedStyle(b).position==='fixed'}"""),size
+        assert header.bounding_box()==h0 and nav.bounding_box()==n0,size
+        content.evaluate("e=>e.scrollTop=e.scrollHeight")
+        assert content.evaluate("e=>e.scrollHeight-e.scrollTop-e.clientHeight<=2")
+        # At the bottom the scroll cannot transfer to the document.
+        page.mouse.wheel(0,2000)
+        page.wait_for_timeout(150)
+        assert page.evaluate("()=>window.scrollY===0&&document.body.scrollTop===0")
+        assert header.bounding_box()==h0 and nav.bounding_box()==n0
+
         content.evaluate("e=>e.querySelector('[data-fixture=scroll]').remove()")
         click("Paramètres");assert overflow()=="auto"
+        assert page.evaluate("()=>getComputedStyle(document.body).position!=='fixed'")
         for name in ["Vue d’ensemble","Calendrier","Rappels","Photos","Petits mots"]:
             click(name);assert overflow()=="hidden",name
         # Existing Help center already scrolls; preserve its original behavior.
