@@ -16,8 +16,10 @@ with sync_playwright() as p:
         assert page.evaluate("()=>document.documentElement.scrollTop===0")
         content.evaluate("e=>e.querySelector('[data-fixture=scroll]').remove()")
         click("Paramètres");assert overflow()=="auto"
-        for name in ["Vue d’ensemble","Calendrier","Rappels","Photos","Petits mots","Aide et tutoriels"]:
+        for name in ["Vue d’ensemble","Calendrier","Rappels","Photos","Petits mots"]:
             click(name);assert overflow()=="hidden",name
+        # Existing Help center already scrolls; preserve its original behavior.
+        click("Aide et tutoriels");assert overflow()=="auto"
         click("Anniversaires");assert overflow()=="hidden"
         expect(page.get_by_role("heading",name="Anniversaires",exact=True)).to_be_visible()
         click("Ajouter un anniversaire")
