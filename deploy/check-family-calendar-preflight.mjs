@@ -9,7 +9,7 @@ export function normalizeKey(raw){
 }
 export function validateRequest(request, raw){
  const fail=reason=>{throw Error(reason)};
- if(!request||request.action!=="dry-run-only"||request.plan!=="free"||request.region!=="aws-eu-west-1"||request.noPaymentMethod!==true||request.rcSha!=="b06956238243abc4c6a8ce30081679a7c8be3ed3")fail("REQUEST_INVALID");
+ if(!request||request.action!=="dry-run-only"||request.plan!=="free"||request.region!=="aws-eu-west-1"||request.noPaymentMethod!==true||request.rcSha!=="ba5c2eacd05a4b517de924a20b15017932c5a5dd")fail("REQUEST_INVALID");
  if(request.url!=="https://brainy-armadillo-433.eu-west-1.convex.cloud")fail("URL_INVALID");
  const key=normalizeKey(raw);
  if(key.startsWith("dev:"))fail("DEVELOPMENT_KEY_REFUSED");
