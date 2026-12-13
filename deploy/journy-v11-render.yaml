@@ -4,10 +4,10 @@ services:
     runtime: static
     name: journy-v11-rc1
     repo: https://github.com/nishiosxn/journy
-    branch: release/rc1-members-birthdays-calendar-20261213
+    branch: release/v1.2-senior-comfort-20261214
     autoDeployTrigger: 'off'
     buildCommand: >-
-      test "$(git rev-parse HEAD)" = 4885919fb6a8c2637b91c7799b88ad469418b8aa &&
+      test "$(git rev-parse HEAD)" = ba5c2eacd05a4b517de924a20b15017932c5a5dd &&
       npm ci --no-audit --no-fund &&
       npm run build:rc1 &&
       bash experiments/pocket-tts-fr/build-integration.sh &&
@@ -25,7 +25,7 @@ services:
       - key: JOURNY_STATIC_HOST
         value: render-free
       - key: JOURNY_RC_SHA
-        value: 4885919fb6a8c2637b91c7799b88ad469418b8aa
+        value: ba5c2eacd05a4b517de924a20b15017932c5a5dd
       - key: JOURNY_NO_PAYMENT_METHOD
         sync: false
       - key: JOURNY_APP_ORIGIN
