@@ -1,3 +1,4 @@
+import {tutorialKey} from './tutorial-progress';
 import * as React from "react";
 import {validInvitation,normalizeInvitation,INVITE_PATTERN} from "../shared/invitation";
 import {DEFAULT_MIN_PASSWORD_LENGTH} from "@convex-dev/auth/methods/username-password";
@@ -131,3 +132,5 @@ function LiveReminderConfirmations({family,event,prefs}:{family:string;event:Cal
  return <details className="reminder-confirmations"><summary>{rows.filter(x=>leads.includes(x.lead)).length}/{leads.length} rappels confirmés</summary><div aria-label="Confirmations des rappels">{leads.map(lead=>{const row=rows.find(x=>x.lead===lead);return <small key={lead} className={row?'ack-confirmed':'ack-unconfirmed'}>{leadLabel(lead)} avant : {row?'Confirmé à '+new Date(row.confirmedAt).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):at!==null&&at-lead*60000>now?'À venir':'Non confirmé'}</small>})}</div></details>
 }
 export function CloudReminderConfirmations({event,prefs}:{event:CalendarEvent;prefs:Preferences}){const c=React.useContext(C);if(!enabled||!c?.active||c.active.seniorOnly||!event.reminder)return null;if(c.offline||!navigator.onLine)return <small className="reminder-confirmations">Confirmations indisponibles hors connexion.</small>;return <LiveReminderConfirmations family={c.active.id} event={event} prefs={prefs}/>}
+
+export function useFamilyTutorialScope(){const c=React.useContext(C);if(!enabled)return {key:'journy-family-tutorial-v1:local',write:true,auto:false};const a=c?.active;if(!a||a.seniorOnly)return null;return {key:tutorialKey(a.id,a.subject),write:a.role!=='reader',auto:!c?.offline};}
