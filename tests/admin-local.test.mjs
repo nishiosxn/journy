@@ -92,7 +92,8 @@ await deny(roleChange(owner,managedMember.subject,'reader',0,second),'ACCESS_DEN
 assert.equal((await roleChange(owner,managedMember.subject,'reader')).permissionVersion,1);
 assert.equal((await child.query(api.family.myFamilies,{})).find(f=>f.id===family).role,'reader');
 assert.equal((await child.mutation(api.family.offlinePermit,{family,calendarProtocol:3})).permissionVersion,1);
-await deny(v3(child,[event('stale-editor',managedMember.subject)]),'PERMISSION_CHANGED');
+await deny(v3({c:child},[event('stale-editor',managedMember.subject)]),'PERMISSION_CHANGED');
+await deny(child.mutation(api.family.commit,{family,operation:randomUUID(),calendarProtocol:3,permissionVersion:1,changes:[event('reader-current',managedMember.subject)]}),'ACCESS_DENIED');
 await deny(roleChange(owner,managedMember.subject,'editor',0),'PERMISSION_CHANGED');
 assert.equal((await roleChange(owner,managedMember.subject,'senior',1)).permissionVersion,2);
 assert.equal((await child.mutation(api.family.offlinePermit,{family,calendarProtocol:3})).seniorAdd,true);
