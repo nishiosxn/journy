@@ -1,5 +1,6 @@
 """Real integrated PWA/worker/audio proof with fictional local data."""
 import os, json
+from datetime import datetime, timezone
 from playwright.sync_api import sync_playwright, expect
 engine=os.environ["JOURNY_BROWSER"]
 url=os.environ["JOURNY_TEST_URL"]
@@ -7,6 +8,7 @@ with sync_playwright() as p:
     browser=getattr(p,engine).launch()
     ctx=browser.new_context(viewport={"width":1024,"height":768},has_touch=True)
     page=ctx.new_page()
+    page.clock.set_fixed_time(datetime(2026,12,14,7,0,tzinfo=timezone.utc))
     page.add_init_script("""window.__pocketStarts=0;window.__nativeSpeech=[];const C=window.AudioBufferSourceNode;if(C){const start=C.prototype.start;C.prototype.start=function(...args){window.__pocketStarts++;return start.apply(this,args)}}window.SpeechSynthesisUtterance=function(text){this.text=text};Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{getVoices(){return [{name:'Voix fictive',voiceURI:'local',lang:'fr-FR',localService:true,default:true}]},speak(u){window.__nativeSpeech.push(u.text);u.onstart?.();setTimeout(()=>u.onend?.(),50)},cancel(){}}})""")
     page.on("pageerror",lambda e: print("PAGE ERROR",e,flush=True))
     page.on("console",lambda m: print("BROWSER",m.type,m.text,flush=True) if m.type=="error" else None)

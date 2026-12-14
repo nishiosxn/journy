@@ -1,11 +1,13 @@
 """Real browser capability checks; never assert physical Android/iPad system bar behavior."""
 import os, json
+from datetime import datetime, timezone
 from playwright.sync_api import sync_playwright,expect
 engine=os.environ["JOURNY_BROWSER"];url=os.environ["JOURNY_TEST_URL"]
 with sync_playwright() as p:
     browser=getattr(p,engine).launch()
     ctx=browser.new_context(viewport={"width":1200,"height":800},has_touch=True)
     page=ctx.new_page()
+    page.clock.set_fixed_time(datetime(2026,12,14,7,0,tzinfo=timezone.utc))
     page.goto(url,wait_until="domcontentloaded")
     def click(name):page.get_by_role("button",name=name,exact=True).click()
     def settings():
