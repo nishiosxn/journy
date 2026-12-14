@@ -1,10 +1,11 @@
+import {validPhone,validLastName} from '../shared/birthday-contact.ts';
 import type {Birthday,CalendarEvent,Preferences} from './types';
 import {isSeniorBirthday,seniorAge} from '../shared/senior-profile.ts';
 import {localDate,type DueReminder} from './reminders.ts';
 export function validBirthday(b:unknown):b is Birthday {
  if(!b||typeof b!=='object')return false;
  const x=b as Birthday;
- return typeof x.id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x.id)&&typeof x.name==='string'&&!!x.name.trim()&&x.name.length<=100&&typeof x.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&Number.isFinite(Date.parse(x.date))&&new Date(x.date).toISOString().slice(0,10)===x.date;
+ return typeof x.id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x.id)&&typeof x.name==='string'&&!!x.name.trim()&&x.name.length<=100&&typeof x.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&Number.isFinite(Date.parse(x.date))&&new Date(x.date).toISOString().slice(0,10)===x.date&&(x.lastName===undefined||validLastName(x.lastName))&&(x.phone===undefined||validPhone(x.phone));
 }
 export function birthdayDate(b:Birthday,year:number){
  const md=b.date.slice(5),leap=year%4===0&&(year%100!==0||year%400===0);
@@ -19,7 +20,7 @@ export function birthdayDue(items:Birthday[]|undefined,p:Preferences,now:Date):D
  if(!p.automatic||now.getHours()<8)return [];
  const date=localDate(now);
  return birthdayNotices(items,date,true).map(({b,today,text})=>{
- const event:CalendarEvent={id:b.id,title:text,date,time:'08:00',cat:'Famille',author:'Journy',reminder:true};
+ const event:CalendarEvent={id:b.id,title:today&&!isSeniorBirthday(b.id)?'Aujourd’hui, c’est l’anniversaire de '+b.name+'. N’oubliez pas de l’appeler !':text,date,time:'08:00',cat:'Famille',author:'Journy',reminder:true};
  return {event,lead:today?0:1440,key:JSON.stringify(['birthday',b.id,date,today?'today':'eve']),due:new Date(date+'T08:00').getTime(),birthday:true};
  });
 }

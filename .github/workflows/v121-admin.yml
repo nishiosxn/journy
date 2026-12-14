@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: v121-admin-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   tutorial-accounts:
     strategy:
@@ -26,6 +29,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci --no-audit --no-fund
+      - run: node --experimental-transform-types --test tests/birthday-contact.test.mjs tests/senior-profile.test.mjs
       - run: pip install playwright==1.65.2
       - run: python -m playwright install --with-deps ${{ matrix.browser }}
       - name: Local-only browser test build and backend

@@ -60,3 +60,23 @@ try{const repeat=await owner.c.mutation(api.auth.createProche,credentials);asser
 assert.equal((await owner.c.query(api.family.namedMembers,{family})).length,count);
 await deny(child.mutation(api.family.renameSpace,{family,name:'Forbidden'}),'ACCESS_DENIED');
 console.log('PASS family rename, scoped name, managed creation, session unchanged, duplicate and role denial');
+
+// Contact data must never reach an incompatible client. All calls are loopback only.
+const seniorWithContact={...profile,base:1,payload:JSON.stringify({id:SENIOR_BIRTHDAY_ID,name:'Fictional senior',date:'1950-01-01',lastName:'Example',phone:'+33 0 00 00 00 00'})};
+const v3=(u,changes)=>u.c.mutation(api.family.commit,{family,operation:randomUUID(),calendarProtocol:3,changes});
+await deny(v3(owner,[seniorWithContact]),'BIRTHDAY_CONTACTS_NOT_ENABLED');
+const {execFileSync}=await import('node:child_process');
+const cmd=name=>JSON.parse(execFileSync('npx',['convex','run','family:'+name,JSON.stringify({family})],{encoding:'utf8'}));
+assert.equal(cmd('prepareBirthdayV3').already,false);
+await deny(owner.c.query(api.family.changes,{family,after:0,calendarProtocol:2}),'CALENDAR_UPDATE_REQUIRED');
+assert.equal(cmd('cancelBirthdayV3Preparation').ok,true);
+assert.equal((await owner.c.query(api.family.changes,{family,after:0,calendarProtocol:2})).length,2);
+cmd('prepareBirthdayV3');
+assert.equal((await owner.c.mutation(api.family.offlinePermit,{family,calendarProtocol:3})).birthdayContactWrites,true);
+await deny(v3(editor,[seniorWithContact]),'OWNER_REQUIRED');
+assert.ok((await v3(owner,[seniorWithContact])).ok);
+const records=await editor.c.query(api.family.changes,{family,after:0,calendarProtocol:3});
+assert.deepEqual(JSON.parse(records.find(r=>r.key===SENIOR_BIRTHDAY_ID).payload),JSON.parse(seniorWithContact.payload));
+assert.throws(()=>cmd('cancelBirthdayV3Preparation'),/BIRTHDAY_V3_ALREADY_USED/);
+await deny(owner.c.mutation(api.family.offlinePermit,{family,calendarProtocol:2}),'CALENDAR_UPDATE_REQUIRED');
+console.log('PASS contact gate, reversible preflight, owner-only profile, v2 blocked after activation');

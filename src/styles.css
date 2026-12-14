@@ -926,3 +926,5 @@ body:has(.shell.family.page-members) #app{height:100%;min-height:0;overflow:clip
 @media(max-width:650px){.senior .wizard-step-2 .senior-duration-picker{grid-column:1/-1}}
 @media(max-height:650px) and (orientation:landscape){.shell.senior .wizard-step-2 .time-picker{grid-column:1/2}.shell.senior .wizard-step-2 .senior-duration-picker{grid-column:2/-1}.shell.senior .wizard-step-2 .senior-custom-duration strong{font-size:14px}.event-editor .editor-advanced{overflow:auto}}
 @media(min-width:650px) and (min-height:550px){.event-editor .editor-essential{overflow:hidden}}
+
+.birthday-reminder{border:2px solid #b77935}.birthday-reminder>svg{width:42px;height:42px;color:var(--accent);margin:auto}.birthday-phone{display:block;color:var(--accent);font-weight:750;font-size:clamp(20px,3vw,34px);padding:10px;border:1px solid var(--line);border-radius:12px;min-height:44px;text-align:center}.birthday-phone:focus-visible{outline:3px solid #ca8c28;outline-offset:3px}.birthday-editor .field{min-width:0}.birthday-editor input{width:100%;min-width:0}

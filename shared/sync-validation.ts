@@ -1,3 +1,4 @@
+import {validPhone,validLastName} from './birthday-contact.ts';
 import {MAX_EVENT_MINUTES} from './event-span.ts';
 export const sharedPrefs=["seniorName","messageInterval","photoInterval","albumEnabled","photos","messages","tomorrow","weather","weatherPlace","tomorrowHour","automatic","leadTimes","reminderSound","quietEnabled","quietStart","quietEnd","read","voice","visits"] as const;
 export type Kind="event"|"birthday"|"message"|"photo"|"member"|"pref";
@@ -29,7 +30,7 @@ export function validRecord(kind:Kind,key:string,payload:string|null):boolean{
  }}
  if(!obj(p)||p.id!==key)return false;
  if(kind==="event")return exact(p,["id","title","date","time","cat","duration","allDay","author","authorId","visitor","location","reminder","reminderLeads"])&&str(p.title,100)&&!!String(p.title).trim()&&date(p.date)&&time(p.time)&&one(p.cat,["Famille","Santé","Loisirs","Autre"])&&str(p.author,100)&&optional(p.authorId,id)&&optional(p.duration,x=>int(x,1,MAX_EVENT_MINUTES))&&optional(p.allDay,x=>typeof x==='boolean')&&(!p.allDay||(p.time==='00:00'&&typeof p.duration==='number'&&p.duration%1440===0&&p.reminder===false))&&optional(p.visitor,x=>str(x,100))&&optional(p.location,x=>str(x,160))&&typeof p.reminder==="boolean"&&optional(p.reminderLeads,validReminderLeads);
- if(kind==="birthday")return exact(p,["id","name","date"])&&str(p.name,100)&&!!String(p.name).trim()&&date(p.date);
+ if(kind==="birthday")return exact(p,["id","name","date","lastName","phone"])&&str(p.name,100)&&!!String(p.name).trim()&&date(p.date)&&optional(p.lastName,validLastName)&&optional(p.phone,validPhone);
  if(kind==="message")return exact(p,["id","text","author","authorId","date"])&&str(p.text,140)&&!!String(p.text).trim()&&str(p.author,60)&&optional(p.authorId,id)&&date(p.date);
  if(kind==="member")return exact(p,["id","name","role"])&&str(p.name,100)&&!!String(p.name).trim()&&one(p.role,["Administrateur","Proche","Lecteur"]);
  if(kind==="photo")return exact(p,["id","title","names","art","hasImage"])&&str(p.title,100)&&str(p.names,100)&&optional(p.art,x=>int(x,0,10000))&&typeof p.hasImage==="boolean";
