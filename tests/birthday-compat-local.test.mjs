@@ -23,15 +23,15 @@ const rows=(u,protocol,after=0)=>u.c.query(api.family.changes,{family,after,cale
 const write=(u,protocol,changes,permissionVersion)=>u.c.mutation(api.family.commit,{family,operation:randomUUID(),calendarProtocol:protocol,changes,...(permissionVersion===undefined?{}:{permissionVersion})});
 const base={id:'compat-birthday',name:'Fixture',date:'1950-01-01'};
 const rich={...base,lastName:'Example',phone:'+33000000000'};
-const edit=(payload,baseRevision)=>({kind:'birthday',key:base.id,base:baseRevision,payload:payload===null?null:JSON.stringify(payload)});
+const edit=(payload,baseRevision,contactFields)=>({kind:'birthday',key:base.id,base:baseRevision,payload:payload===null?null:JSON.stringify(payload),...(contactFields?{contactFields}:{})});
 const prepare=()=>JSON.parse(execFileSync('npx',['convex','run','family:prepareBirthdayCompatibility',JSON.stringify({family})],{encoding:'utf8'}));
 assert.ok((await write(owner,2,[edit(base,0)])).ok);
-await deny(write(owner,4,[edit(rich,1)]),'BIRTHDAY_CONTACTS_NOT_ENABLED');
+await deny(write(owner,4,[edit(rich,1,['lastName','phone'])]),'BIRTHDAY_CONTACTS_NOT_ENABLED');
 assert.equal(prepare().already,false);
 assert.equal(prepare().already,true);
 assert.equal((await owner.c.mutation(api.family.offlinePermit,{family,calendarProtocol:4})).birthdayContactWrites,true);
 assert.equal((await editor.c.mutation(api.family.offlinePermit,{family,calendarProtocol:2})).birthdayContactWrites,false);
-assert.ok((await write(owner,4,[edit(rich,1)])).ok);
+assert.ok((await write(owner,4,[edit(rich,1,['lastName','phone'])])).ok);
 const legacy=(await rows(editor,2))[0];
 assert.deepEqual(JSON.parse(legacy.payload),base);
 assert.deepEqual(JSON.parse((await rows(editor,3))[0].payload),base);
@@ -56,4 +56,10 @@ await owner.c.mutation(api.family.updateMemberRole,{family,subject:editor.id,rol
 await deny(write(editor,4,[edit(base,3)],0),'PERMISSION_CHANGED');
 assert.ok((await write(editor,4,[edit({...rich,name:'Restored'},3)],2)).ok);
 assert.deepEqual(JSON.parse((await rows(owner,4))[0].payload),{...rich,name:'Restored'});
+// A projected V4 cache with a current revision cannot erase contact fields by omission.
+assert.ok((await write(editor,4,[edit({...base,name:'Stale shape'},4)],2)).ok);
+assert.deepEqual(JSON.parse((await rows(owner,4))[0].payload),{...rich,name:'Stale shape'});
+assert.ok((await write(editor,4,[edit({...base,name:'Stale shape'},5,['phone'])],2)).ok);
+assert.deepEqual(JSON.parse((await rows(owner,4))[0].payload),{...base,name:'Stale shape',lastName:'Example'});
+await deny(write(owner,3,[edit(base,6,['lastName'])]),'INVALID_CONTACT_INTENT');
 console.log('PASS immediate compatible contacts, legacy projection and conflict, lossless old writes, blocked legacy deletion/injection, isolation and fenced role changes');

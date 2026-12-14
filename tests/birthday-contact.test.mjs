@@ -39,3 +39,13 @@ test('compatibility mode immediately enables v3 writes only when enabled; legacy
  assert.deepEqual(JSON.parse(preserveBirthdayContacts(changed,old,3)),{...JSON.parse(old),name:'New'});
  assert.equal(preserveBirthdayContacts(changed,old,4),changed);
 });
+
+import {changedBirthdayContacts,mergeBirthdayContactIntent} from '../shared/birthday-contact.ts';
+test('explicit contact intent preserves unobserved values and supports deliberate clear',()=>{
+ const old=JSON.stringify({id:'b',name:'Old',date:'2000-01-01',lastName:'Family',phone:'+33000000000'});
+ const legacy=JSON.stringify({id:'b',name:'New',date:'2000-01-01'});
+ assert.deepEqual(JSON.parse(mergeBirthdayContactIntent(legacy,old)),{...JSON.parse(old),name:'New'});
+ assert.deepEqual(JSON.parse(mergeBirthdayContactIntent(legacy,old,['phone'])),{...JSON.parse(legacy),lastName:'Family'});
+ assert.deepEqual(changedBirthdayContacts(old,legacy),['lastName','phone']);
+ assert.deepEqual(changedBirthdayContacts(legacy,JSON.stringify({...JSON.parse(legacy),name:'Another'})),[]);
+});

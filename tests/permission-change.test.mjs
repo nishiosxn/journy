@@ -27,3 +27,14 @@ test('refresh a projected birthday at the same revision without replaying or era
  assert.deepEqual(JSON.parse(j.pending.find(x=>x.kind==='birthday').payload),{...rich,name:'Local'});
  assert.equal(j.pending.find(x=>x.kind==='birthday').base,4);
 });
+
+test('contact intent survives consecutive offline edits and canonical acknowledgment',()=>{
+ const old={id:'b',name:'Old',date:'2000-01-01',phone:'+33000000000',lastName:'Family'};
+ let j=applyRemote(emptyJournal(),[{kind:'birthday',key:'b',payload:JSON.stringify(old),revision:1}]);
+ j=queueEdit(j,{kind:'birthday',key:'b',payload:JSON.stringify({...old,phone:'+33111111111'}),contactFields:['phone']});
+ j=queueEdit(j,{kind:'birthday',key:'b',payload:JSON.stringify({...old,phone:'+33111111111',name:'New'})});
+ assert.deepEqual(j.pending[0].contactFields,['phone']);
+ const cached={...j,records:[{kind:'birthday',key:'b',payload:JSON.stringify({id:'b',name:'Old',date:'2000-01-01'}),revision:2}],pending:[]};
+ const fresh=applyRemote(cached,[{kind:'birthday',key:'b',payload:JSON.stringify(old),revision:2}]);
+ assert.deepEqual(JSON.parse(fresh.records[0].payload),old);
+});
