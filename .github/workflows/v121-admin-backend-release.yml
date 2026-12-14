@@ -2,7 +2,7 @@ name: Journy V1.2.1 administrative authorized backend release
 on:
   push:
     branches: ['work/v1.1-convex-connect']
-    paths: ['deploy/v121-admin-release-request.json']
+    paths: ['deploy/v121-admin-release-confirmed.json']
 permissions:
   contents: read
 concurrency:
@@ -30,7 +30,7 @@ jobs:
           test "$RUN_ATTEMPT" = 1
           git diff --exit-code "$BEFORE_SHA" HEAD -- .github/workflows/v121-admin-backend-release.yml deploy/release-v121-admin.mjs deploy/check-v121-admin-target.mjs deploy/convex-preflight-tsconfig.json
           test "$(git rev-parse HEAD^)" = "$BEFORE_SHA"
-          if git cat-file -e "$BEFORE_SHA:deploy/v121-admin-release-request.json" 2>/dev/null; then exit 1; fi
+          if git cat-file -e "$BEFORE_SHA:deploy/v121-admin-release-confirmed.json" 2>/dev/null; then exit 1; fi
       - uses: actions/checkout@v4
         with:
           ref: 3a83ecd2089e543a944343ca372f8366a4ee8876
@@ -80,7 +80,7 @@ jobs:
         run: |
           set -euo pipefail
           unset CONVEX_DEPLOYMENT CONVEX_SELF_HOSTED_URL CONVEX_SELF_HOSTED_ADMIN_KEY CONVEX_URL
-          node ../request/deploy/release-v121-admin.mjs ../request/deploy/v121-admin-release-request.json
+          node ../request/deploy/release-v121-admin.mjs ../request/deploy/v121-admin-release-confirmed.json
       - name: Verify live backend without privileged credential or real data
         working-directory: candidate
         run: |
