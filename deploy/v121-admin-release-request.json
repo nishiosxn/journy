@@ -1,0 +1,16 @@
+{
+  "action": "publish-v121-admin-backend",
+  "rcSha": "3a83ecd2089e543a944343ca372f8366a4ee8876",
+  "ci": 49286055036,
+  "migration": 49285899976,
+  "plan": "free",
+  "region": "aws-eu-west-1",
+  "url": "https://brainy-armadillo-433.eu-west-1.convex.cloud",
+  "frontend": "https://journy-v11-rc1-f2p2.onrender.com",
+  "backupConfirmedByUser": true,
+  "backupIncludesFileStorage": true,
+  "devicesSyncedConfirmedByUser": true,
+  "noPaymentMethod": true,
+  "explicitUserAuthorization": true,
+  "birthdayV3Activation": false
+}
