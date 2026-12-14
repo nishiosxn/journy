@@ -21,3 +21,13 @@ Le workflow deploy.yml constitue une recette de publication sans effet distant. 
 
 ## Namespace Git
 Git interdit la coexistence de `work` et de `work/*`. Pendant la transition, utiliser `consolidation/work` ; ne libérer `work/*` qu'après transfert des références Render/Convex actives et vérification de l'archive. La CI accepte la branche de transition.
+
+## Migration rétrocompatible (candidat, non publiée)
+- Mode facultatif `birthdayCompatibilityV1`, activable seulement sur une famille non engagée dans l'ancien protocole de transition. Aucune conversion/destruction de documents. Le drapeau global JOURNY_BIRTHDAY_V3 reste une condition d'autorisation.
+- V2 reçoit les anniversaires projetés dans son ancien format strict, y compris les réponses de conflit. Les modifications V2 à révision courante conservent le nom et le téléphone ; la suppression V2 d'un anniversaire enrichi est refusée pour éviter une perte invisible. V3 conserve la forme complète. Les écritures périmées restent soumises à la révision serveur. Le calendrier V1/V2 historique garde ses protections.
+- Changement de rôle immédiat seulement après confirmation explicite de la mise à jour et synchronisation de TOUS les appareils du membre concerné. Les versions de droits clôturent les anciennes écritures ; les clients antérieurs à V1.2.1 administrative pouvaient purger leurs caches lors d'un changement de rôle. Ne pas traiter une attestation comme une preuve technique de chaque appareil. Si un appareil est inconnu, ne pas modifier ce rôle.
+- Pas de délai de 24 h 05 pour ce nouveau mode après tests et autorisation. Les anciens permis de lecture hors ligne restent limités à 24 h (révocation à distance impossible hors réseau).
+- Le rollback après écriture enrichie doit rester compatible avec la projection V2. Pas de rollback destructif ni retour à un backend ignorant le mode de compatibilité.
+
+## Render main cutover draft
+`render.yaml` reprend le service statique existant et ses variables, cible main et calcule le SHA de compilation depuis le checkout réel. AutoDeploy reste OFF pendant la bascule. Ne pas appliquer en tant que nouveau Blueprint : utiliser l'existant exs-dc7kskuq1p3s738btntg. Vérifier le plan exact, zéro nouveau service, URL identique. Pour l'automatisation finale : protéger main, réserver les écritures à un candidat CI vert, déployer Convex en premier lorsque convex/shared changent, puis déclencher Render sur le SHA exact (ou checksPass uniquement avec un contrôle backend bloquant et l'absence de course). Transférer l'environnement de secrets existant sans révéler ses valeurs. Aucun hook ni clé supplémentaire dans ce candidat. L'ancien service de préversion et les PR ouvertes restent hors bascule.

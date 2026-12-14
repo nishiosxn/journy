@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {validPhone,phoneHref} from '../shared/birthday-contact.ts';
+import {validPhone,phoneHref,birthdayForProtocol,preserveBirthdayContacts} from '../shared/birthday-contact.ts';
 import {validRecord} from '../shared/sync-validation.ts';
 import {birthdayWritesReady,acceptsCalendarProtocol,CALENDAR_OFFLINE_DRAIN_MS} from '../shared/calendar-protocol.ts';
 import {birthdayDue} from '../src/birthdays.ts';
@@ -18,4 +18,21 @@ test('protocol gate drains old offline permits and only accepts v3 after prepara
  assert.ok(!birthdayWritesReady(f,3,1000+CALENDAR_OFFLINE_DRAIN_MS-1,true));
  assert.ok(birthdayWritesReady(f,3,1000+CALENDAR_OFFLINE_DRAIN_MS,true));
  assert.ok(!birthdayWritesReady(f,2,1000+CALENDAR_OFFLINE_DRAIN_MS,true));
+});
+
+test('compatibility mode immediately enables v3 writes only when enabled; legacy reads remain allowed',()=>{
+ const f={birthdayCompatibilityV1:true,birthdayV3Used:true,permissionV3Used:true};
+ assert.equal(acceptsCalendarProtocol(f,2),true);
+ assert.equal(acceptsCalendarProtocol(f,3),true);
+ assert.equal(acceptsCalendarProtocol({...f,calendarV2Used:true},undefined),false);
+ assert.equal(birthdayWritesReady(f,3,1000,true),true);
+ assert.equal(birthdayWritesReady(f,3,1000,false),false);
+ assert.equal(birthdayWritesReady(f,2,1000,true),false);
+ const old=JSON.stringify({id:'b',name:'Old',date:'2000-01-01',lastName:'Example',phone:'+33000000000'});
+ const legacy=birthdayForProtocol(old,2);
+ assert.deepEqual(JSON.parse(legacy),{id:'b',name:'Old',date:'2000-01-01'});
+ assert.equal(birthdayForProtocol(old,3),old);
+ const changed=JSON.stringify({...JSON.parse(legacy),name:'New'});
+ assert.deepEqual(JSON.parse(preserveBirthdayContacts(changed,old,2)),{...JSON.parse(old),name:'New'});
+ assert.equal(preserveBirthdayContacts(changed,old,3),changed);
 });
