@@ -1,7 +1,7 @@
 name: Journy CI
 on:
   push:
-    branches: [work, main]
+    branches: [work, main, consolidation/work]
   pull_request:
     branches: [main]
   workflow_dispatch:

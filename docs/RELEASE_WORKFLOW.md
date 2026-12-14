@@ -18,3 +18,6 @@ L'archive conserve les commits de tête comme parents Git, pas seulement leurs S
 
 ## Publication finale à configurer
 Le workflow deploy.yml constitue une recette de publication sans effet distant. Il ne contient pas de clé Convex ni de hook Render. Le transfert des permissions GitHub et la liaison du Blueprint à main doivent être validés en phase 6. Le mécanisme de transition V1.2.1 reste désactivé et intact.
+
+## Namespace Git
+Git interdit la coexistence de `work` et de `work/*`. Pendant la transition, utiliser `consolidation/work` ; ne libérer `work/*` qu'après transfert des références Render/Convex actives et vérification de l'archive. La CI accepte la branche de transition.
