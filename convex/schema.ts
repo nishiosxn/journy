@@ -9,7 +9,7 @@ export default defineSchema({
  familyRequests:defineTable({family:v.id("families"),subject:v.string()}).index("by_family_subject",["family","subject"]).index("by_subject",["subject"]).index("by_family",["family"]),
  ownerCodes:defineTable({digest:v.string(),expires:v.number(),used:v.boolean()}).index("by_digest",["digest"]),
  families:defineTable({name:v.string(),revision:v.number(),createdBy:v.string(),photoBytes:v.optional(v.number()),calendarV2Since:v.optional(v.number()),calendarV2Used:v.optional(v.boolean())}),
- access:defineTable({family:v.id("families"),subject:v.string(),role,seniorOnly:v.optional(v.boolean())}).index("by_family_subject",["family","subject"]).index("by_subject",["subject"]),
+ access:defineTable({family:v.id("families"),subject:v.string(),role,seniorOnly:v.optional(v.boolean()),firstName:v.optional(v.string()),lastName:v.optional(v.string())}).index("by_family_subject",["family","subject"]).index("by_subject",["subject"]),
  invitations:defineTable({family:v.id("families"),digest:v.string(),role:v.union(v.literal("editor"),v.literal("reader")),expires:v.number(),used:v.boolean()}).index("by_digest",["digest"]).index("by_family",["family"]),
  records:defineTable({family:v.id("families"),kind,key:v.string(),payload:v.union(v.string(),v.null()),revision:v.number()}).index("by_record",["family","kind","key"]).index("by_revision",["family","revision"]),
  reminderAcknowledgments:defineTable({family:v.id("families"),key:v.string(),event:v.string(),date:v.string(),time:v.string(),lead:v.number(),confirmedAt:v.number(),receivedAt:v.number()}).index("by_key",["family","key"]).index("by_event",["family","event","date","time"]),

@@ -1,7 +1,9 @@
 import {anyApi,componentsGeneric} from "convex/server";
 import {v} from "convex/values";
 import {mutation} from "./typed";
-import {admit,MAX_ACCOUNTS,allowShortInvitationAttempt,isShortInvitation,normalizeInvitation} from "./admission";
+import {getAuthUserId} from "@convex-dev/auth/server";
+import {cleanName} from "../shared/family-admin";
+import {admit,familyCapacity,MAX_ACCOUNTS,allowShortInvitationAttempt,isShortInvitation,normalizeInvitation} from "./admission";
 import {consumeBudget} from "./easy_budget";
 import {DEFAULT_MIN_PASSWORD_LENGTH} from "@convex-dev/auth/methods/username-password";
 import {setupConvexAuth} from "@convex-dev/auth/server";
@@ -45,4 +47,25 @@ export const signUpWithUsernamePassword=mutation({args:{username:v.string(),pass
  if(grant.owner){await ctx.db.patch(result.tokens.userId as any,{ownerGrant:true});await ctx.db.patch(grant.owner._id,{used:true})}
  else if(grant.invite){await ctx.db.insert("access",{family:grant.invite.family,subject:who,role:grant.invite.role});await ctx.db.patch(grant.invite._id,{used:true})}
  return result;
+}});
+
+// Isolated candidate: creation must not replace the administrator's session.
+export const createProche=mutation({args:{family:v.id("families"),username:v.string(),password:v.string(),firstName:v.string(),lastName:v.optional(v.string())},handler:async(ctx,a)=>{
+ const admin=await getAuthUserId(ctx);if(!admin)throw Error("AUTH_REQUIRED");
+ const member=await ctx.db.query("access").withIndex("by_family_subject",q=>q.eq("family",a.family).eq("subject",String(admin))).unique();
+ if(!member||member.role!=="owner"||member.seniorOnly)throw Error("ACCESS_DENIED");
+ const username=a.username.trim(),firstName=cleanName(a.firstName),lastName=cleanName(a.lastName??"",false);
+ if(username.length<3||username.length>60||a.password.length<DEFAULT_MIN_PASSWORD_LENGTH||a.password.length>128)throw Error("INVALID_CREDENTIALS");
+ await familyCapacity(ctx,a.family);
+ if((await ctx.db.query("users").take(MAX_ACCOUNTS)).length>=MAX_ACCOUNTS)throw Error("ACCOUNT_LIMIT");
+ if(!await consumeBudget(ctx,"admin-signup:"+String(admin),5,10)||!await consumeBudget(ctx,"admin-signup-global",10,25))return {ok:false};
+ const handler=(methods.signUpWithUsernamePassword as unknown as {_handler?:(ctx:unknown,args:{username:string;password:string})=>Promise<any>})._handler;
+ if(typeof handler!=="function")throw Error("SIGNUP_ADAPTER_UNAVAILABLE");
+ const result=await handler(ctx,{username,password:a.password});
+ if(result.status!=="complete")return {ok:false};
+ const created=result.tokens.userId;
+ if(String(created)===String(admin)||await ctx.db.query("access").withIndex("by_subject",q=>q.eq("subject",String(created))).first())throw Error("ACCOUNT_ALREADY_EXISTS");
+ await ctx.db.patch(created as any,{displayName:firstName});
+ await ctx.db.insert("access",{family:a.family,subject:String(created),role:"editor",firstName,lastName});
+ return {ok:true};
 }});

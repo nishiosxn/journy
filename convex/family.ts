@@ -1,3 +1,4 @@
+import {cleanName,familyDisplayName} from "../shared/family-admin";
 import {SENIOR_BIRTHDAY_ID} from "../shared/senior-profile";
 import {componentsGeneric} from "convex/server";
 import {query,mutation,internalQuery,internalMutation} from "./typed";
@@ -53,8 +54,9 @@ async function easyDigest(code:string){
  const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(code.toLowerCase()));
  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("");
 }
-export const myAccount=query({args:{},handler:async ctx=>{
- const u=await getAuthUserId(ctx);if(!u)return null;return {displayName:(await ctx.db.get(u as any) as any)?.displayName??"",username:await ctx.runQuery((componentsGeneric() as any).authUsername.public.getUsername,{userId:u})};
+export const myAccount=query({args:{family:v.optional(v.id("families"))},handler:async(ctx,a)=>{
+ const u=await getAuthUserId(ctx);if(!u)return null;const m=a.family?await access(ctx,a.family):null;
+ return {displayName:familyDisplayName(m?.firstName,(await ctx.db.get(u as any) as any)?.displayName??""),username:await ctx.runQuery((componentsGeneric() as any).authUsername.public.getUsername,{userId:u})};
 }});
 export const setMyDisplayName=mutation({args:{name:v.string()},handler:async(ctx,{name})=>{
  const who=await subject(ctx);name=name.trim();if(name.length<3||name.length>60)throw Error("INVALID_NAME");
@@ -112,7 +114,7 @@ export const decideJoin=mutation({args:{family:v.id("families"),request:v.id("fa
 }});
 export const namedMembers=query({args:{family:v.id("families")},handler:async(ctx,a)=>{
  await access(ctx,a.family,true,true);const rows=await ctx.db.query("access").withIndex("by_family_subject",q=>q.eq("family",a.family)).take(12);
- return Promise.all(rows.map(async r=>({subject:r.subject,role:r.seniorOnly?"senior":r.role,name:(await ctx.db.get(r.subject as any) as any)?.displayName||"Compte "+r.subject.slice(-6)})));
+ return Promise.all(rows.map(async r=>({subject:r.subject,role:r.seniorOnly?"senior":r.role,firstName:r.firstName??null,lastName:r.lastName??null,name:familyDisplayName(r.firstName,(await ctx.db.get(r.subject as any) as any)?.displayName||"Compte "+r.subject.slice(-6))})));
 }});
 
 // Separate receipts do not modify shared records or grant a senior permission to edit them.
@@ -135,4 +137,22 @@ export const acknowledgeReminder=mutation({args:{family:v.id("families"),key:v.s
 export const reminderConfirmations=query({args:{family:v.id("families"),event:v.string(),date:v.string(),time:v.string()},handler:async(ctx,a)=>{
  const member=await access(ctx,a.family);if(member.seniorOnly)throw Error("ACCESS_DENIED");if(!safe(a.event)||a.date.length!==10||a.time.length!==5)throw Error("INVALID_REMINDER");
  return (await ctx.db.query("reminderAcknowledgments").withIndex("by_event",q=>q.eq("family",a.family).eq("event",a.event).eq("date",a.date).eq("time",a.time)).take(12)).map(({lead,confirmedAt,receivedAt})=>({lead,confirmedAt,receivedAt}));
+}});
+
+export const renameSpace=mutation({args:{family:v.id("families"),name:v.string()},handler:async(ctx,a)=>{
+ await access(ctx,a.family,true,true);
+ const name=a.name.trim().normalize("NFC");
+ if(!name||name.length>80||/[\u0000-\u001f\u007f]/u.test(name))throw Error("INVALID_NAME");
+ // Older clients derive the senior's name from the family label until the profile exists.
+ const profile=await ctx.db.query("records").withIndex("by_record",q=>q.eq("family",a.family).eq("kind","birthday").eq("key",SENIOR_BIRTHDAY_ID)).unique();
+ if(!profile?.payload)throw Error("SENIOR_PROFILE_REQUIRED");
+ await ctx.db.patch(a.family,{name});
+ return {ok:true};
+}});
+export const updateMemberName=mutation({args:{family:v.id("families"),subject:v.string(),firstName:v.string(),lastName:v.optional(v.string())},handler:async(ctx,a)=>{
+ await access(ctx,a.family,true,true);
+ const member=await ctx.db.query("access").withIndex("by_family_subject",q=>q.eq("family",a.family).eq("subject",a.subject)).unique();
+ if(!member)throw Error("ACCESS_DENIED");
+ await ctx.db.patch(member._id,{firstName:cleanName(a.firstName),lastName:cleanName(a.lastName??"",false)});
+ return {ok:true};
 }});
