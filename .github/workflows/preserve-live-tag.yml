@@ -1,0 +1,30 @@
+name: Preserve exact previous production release tag
+on:
+  push:
+    branches: [archive/pre-two-branch-20261214]
+    paths: ['.github/workflows/preserve-live-tag.yml']
+permissions:
+  contents: write
+jobs:
+  preserve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: true
+      - name: Preserve already verified backup with exact release tag
+        run: |
+          set -euo pipefail
+          sha=135bae9510102b3fb11bddde26c3af13eb311d23
+          test "$(git ls-remote --tags origin refs/tags/backup/main-135bae9 | cut -f1)" = "$sha"
+          ref="refs/tags/backup/live-$sha"
+          found="$(git ls-remote --tags origin "$ref" | cut -f1)"
+          if [ -z "$found" ]; then
+            git fetch --no-tags --depth=1 origin "$sha"
+            git tag "backup/live-$sha" "$sha"
+            git push origin "$ref:$ref"
+          fi
+          test "$(git ls-remote --tags origin "$ref" | cut -f1)" = "$sha"
+          echo "PASS previous production backup exact tag"
