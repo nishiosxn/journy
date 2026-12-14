@@ -1,10 +1,13 @@
 """Browser-level native form and IME action contract; not physical Lenovo/iPad testing."""
 import os
+from datetime import datetime
 from playwright.sync_api import sync_playwright,expect
 engine=os.environ["JOURNY_BROWSER"];url=os.environ["JOURNY_TEST_URL"]
 with sync_playwright() as p:
     browser=getattr(p,engine).launch()
     page=browser.new_context(viewport={"width":1024,"height":768},has_touch=True).new_page()
+    # Fix the clock outside reminder windows; the test must exercise the native form, not a live reminder overlay.
+    page.clock.set_fixed_time(datetime.fromisoformat("2026-11-30T09:00:00+00:00"))
     page.goto(url,wait_until="domcontentloaded")
     def nav(name):
         page.locator(".senior-bottom-nav").get_by_role("button",name=name,exact=True).click()

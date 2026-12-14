@@ -12,7 +12,7 @@ export const snapshot=()=>state;
 let registration:ServiceWorkerRegistration|undefined,installEvent:InstallEvent|undefined,wake:Wake|undefined,senior=true,requesting=false,applyRequested=false,started=false,applying=false;let checking:Promise<void>|undefined,lastCheck=0;
 let requestedWorker:ServiceWorker|undefined,applyTimer:number|undefined,reloading=false;
 function resetApply(message:string){applyRequested=false;applying=false;requestedWorker=undefined;if(applyTimer!==undefined){clearTimeout(applyTimer);applyTimer=undefined}set({message,applying:false,update:!!registration?.waiting&&!!navigator.serviceWorker.controller});}
-function reloadWhenActivated(){if(!applyRequested||!requestedWorker||reloading)return;const worker=requestedWorker;if(navigator.serviceWorker.controller!==worker&&!(registration?.active===worker&&worker.state==='activated'))return;reloading=true;if(applyTimer!==undefined)clearTimeout(applyTimer);location.reload();}
+function reloadWhenActivated(){if(!applyRequested||!requestedWorker||reloading)return;const worker=requestedWorker;if(worker.state!=='activated'||navigator.serviceWorker.controller!==worker&&registration?.active!==worker)return;reloading=true;if(applyTimer!==undefined)clearTimeout(applyTimer);location.reload();}
 async function syncWake(){
   const wanted=senior&&state.wakeEnabled&&state.wakeSupported&&document.visibilityState==='visible';
   if(!wanted){if(wake&&!wake.released)await wake.release().catch(()=>{});wake=undefined;set({wakeActive:false});return;}
