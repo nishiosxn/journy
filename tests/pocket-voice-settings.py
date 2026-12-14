@@ -14,7 +14,7 @@ with sync_playwright() as p:
  settings()
  expect(page.get_by_role("heading",name="Voix",exact=True)).to_be_visible()
  assert not page.get_by_text("Supertonic",exact=False).count()
- sel=page.get_by_label("Voix",exact=True)
+ sel=page.get_by_role("combobox",name="Voix",exact=True)
  assert "remote-fr" not in sel.locator("option").evaluate_all("els=>els.map(e=>e.value)")
  sel.select_option("@device-default")
  click("Écouter la voix")
@@ -27,7 +27,7 @@ with sync_playwright() as p:
  assert page.evaluate("window.calls.at(-1).rate")==1
  page.reload()
  settings()
- expect(page.get_by_label("Voix",exact=True)).to_have_value("premium-fr")
+ expect(page.get_by_role("combobox",name="Voix",exact=True)).to_have_value("premium-fr")
  assert page.locator(".journy-voice-settings").evaluate("e=>e.scrollWidth<=e.clientWidth+2")
  page.set_viewport_size({"width":390,"height":844})
  assert page.locator(".journy-voice-settings").evaluate("e=>e.scrollWidth<=e.clientWidth+2")
