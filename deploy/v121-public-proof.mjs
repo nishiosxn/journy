@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 const origin='https://journy-v11-rc1-f2p2.onrender.com/';
-const expected='3a83ecd2089e543a944343ca372f8366a4ee8876';
+const expected='135bae9510102b3fb11bddde26c3af13eb311d23';
 const get=async path=>{const u=new URL(path,origin);assert.equal(u.origin,new URL(origin).origin);const r=await fetch(u,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(20000)});assert.equal(r.status,200,path);return r};
 const rel=await get('release.json?check='+Date.now());assert.equal((await rel.json()).revision,expected);
 const sw=await get('sw.js?check='+Date.now()),code=await sw.text();
