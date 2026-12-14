@@ -40,7 +40,7 @@ with sync_playwright() as p:
  assert 'Test hors connexion fictif' in page.locator('.family-note').inner_text()
  page.get_by_role('button',name='Ma semaine',exact=True).click();assert page.locator('button.cal-head').count()==7
  print('PASS Restauration IndexedDB et calendrier après rechargement hors ligne',flush=True)
- page.get_by_role('button',name='Famille',exact=True).click();page.get_by_role('button',name='Paramètres',exact=True).click()
+ page.get_by_role('button',name='Famille',exact=True).click();page.get_by_role('button',name='Paramètres',exact=True).click();page.locator('[data-setting=configuration]').click()
  assert page.get_by_label('Maintenir l’écran allumé en mode senior').is_checked()
  page.get_by_label('Maintenir l’écran allumé en mode senior').uncheck();assert page.evaluate("localStorage.getItem('journy-beta-wake')")=='off'
  print('PASS Préférence maintien écran',flush=True)

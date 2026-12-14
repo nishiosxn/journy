@@ -123,7 +123,7 @@ jobs:
           python tests/family-tutorial.py; tutorial=$?
           python tests/event-span.py; span=$?
           python tests/pwa.py; pwa=$?
-          echo "RESULT span=$span tutorial=$tutorial voice=$voice voicesettings=$voicesettings tablet=$tablet senior=$senior feedback=$feedback keyboard=$keyboard"
+          echo "RESULT span=$span tutorial=$tutorial voice=$voice voicesettings=$voicesettings tablet=$tablet senior=$senior feedback=$feedback keyboard=$keyboard pwa=$pwa"
           test "$voicesettings" = 0 && test "$voice" = 0 && test "$tablet" = 0 && test "$senior" = 0 && test "$feedback" = 0 && test "$keyboard" = 0 && test "$tutorial" = 0 && test "$span" = 0 && test "$pwa" = 0
       - name: Verify sync-enabled production-shaped build with fictional backend origin
         run: |
