@@ -34,3 +34,14 @@ test('prepared audio is scoped, a pending old worker cannot repopulate it, and c
  v.resetPocketScope();assert.equal(v.pocketPrepared('annonce modifiée'),false);
  assert.equal(workers.at(-1).terminated,true);
 });
+
+test('an independent audition does not select Estelle or leak into automatic playback',async()=>{
+ v.choosePocket(false);const start=workers.length;
+ const result=v.preparePocketSample('essai fictif',undefined,true);
+ await wait(()=>workers[start]?.message);workers[start].reply();assert.equal(await result,true);
+ assert.equal(v.pocketChoice(),false);
+ assert.equal(v.playPocket('essai fictif',.8,1,()=>assert.fail(),()=>assert.fail()),false);
+ let ended=0;assert.equal(v.playPocket('essai fictif',.8,1,()=>ended++,()=>assert.fail(),true),true);
+ nodes.at(-1).onended();assert.equal(ended,1);assert.equal(v.pocketPrepared('essai fictif'),false);
+ assert.equal(v.pocketChoice(),false);
+});

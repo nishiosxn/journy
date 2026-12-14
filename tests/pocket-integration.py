@@ -32,6 +32,13 @@ with sync_playwright() as p:
     click("Écouter Estelle")
     page.wait_for_function("()=>window.__pocketStarts>0",timeout=120000)
     print("PASS",engine,"actual Pocket worker and Web Audio playback from integrated settings",flush=True)
+    page.get_by_label("Utiliser Estelle",exact=True).uncheck()
+    before=page.evaluate("window.__pocketStarts")
+    click("Écouter Estelle")
+    page.wait_for_function("n=>window.__pocketStarts>n",arg=before,timeout=120000)
+    assert page.evaluate("localStorage.getItem('journy-pocket-choice-v1')")=="system"
+    expect(page.get_by_label("Utiliser Estelle",exact=True)).not_to_be_checked()
+    page.get_by_label("Utiliser Estelle",exact=True).check()
     # The original synthetic local agenda is unchanged; native fallback must be immediate
     # when a family announcement has not yet been prepared.
     click("Senior")

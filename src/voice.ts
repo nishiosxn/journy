@@ -1,5 +1,5 @@
 import type {Preferences} from './types';
-import {pocketChoice,playPocket,stopPocket,resetPocketScope} from './pocket-voice';
+import {pocketChoice,playPocket,stopPocket,resetPocketScope,cancelPocketPreview} from './pocket-voice';
 const numbers=['zéro','une','deux','trois','quatre','cinq','six','sept','huit','neuf','dix','onze','douze','treize','quatorze','quinze','seize','dix-sept','dix-huit','dix-neuf'];
 function number(n:number){if(n<20)return numbers[n];const tens=['','','vingt','trente','quarante','cinquante'];return tens[Math.floor(n/10)]+(n%10===1?' et un':n%10?'-'+numbers[n%10]:'')}
 export function spokenTime(value:string){if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(value))return value;const [h,m]=value.split(':').map(Number);const head=h===0?'minuit':h===12?'midi':(h===21?'vingt et une':number(h))+(h===1?' heure':' heures');return head+(m===0?'':m===30?(h===0||h===12?' et demi':' et demie'):' '+(m===1?'une':number(m)))}
@@ -15,7 +15,7 @@ export function utterance(text:string,p:Preferences,selected=selectedFrenchVoice
 
 let generation=0,privateVoice=false;
 export function setPrivateVoice(active:boolean){stopVoice();resetPocketScope();privateVoice=active;}
-export function stopVoice(){generation++;stopPocket();try{window.speechSynthesis?.cancel()}catch{}}
+export function stopVoice(){generation++;stopPocket();cancelPocketPreview();try{window.speechSynthesis?.cancel()}catch{}}
 export function speakVoice(text:string,p:Preferences,onEnd:()=>void=()=>{},onError:(reason:string)=>void=()=>{},onFallback:(name:string)=>void=()=>{}){
  stopVoice();const token=generation;
  const native=()=>{if(token!==generation)return; speakNative(text,p,onEnd,onError,onFallback,token)};
