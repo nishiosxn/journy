@@ -1,0 +1,37 @@
+name: Remove redundant consolidation branch
+on:
+  push:
+    branches: [archive/pre-two-branch-20261214]
+    paths: ['.github/workflows/finish-work-namespace.yml']
+permissions:
+  contents: write
+  actions: read
+  pull-requests: read
+jobs:
+  prune:
+    if: github.repository == 'nishiosxn/journy' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: true
+      - name: Require duplicate exact refs and verified archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote --tags origin refs/tags/archive/post-main-20261214 | cut -f1)" = "b7066694b8de6f154d1c293c72886dd3d1038b6e"
+          git fetch --no-tags --depth=1 origin b7066694b8de6f154d1c293c72886dd3d1038b6e
+          git cat-file -p b7066694b8de6f154d1c293c72886dd3d1038b6e | grep -Fx "parent 317f5c75ddf0dec4e980b7c9270730898bbb61fe"
+          test "$(git ls-remote --heads origin refs/heads/work | cut -f1)" = "317f5c75ddf0dec4e980b7c9270730898bbb61fe"
+          test "$(git ls-remote --heads origin refs/heads/consolidation/work | cut -f1)" = "317f5c75ddf0dec4e980b7c9270730898bbb61fe"
+          gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" --jq 'any(.[]; .head.ref=="consolidation/work" or .base.ref=="consolidation/work")' | grep -Fx false
+          for status in in_progress queued; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs?status=$status&per_page=100" --jq '.workflow_runs | any(.head_branch=="consolidation/work")' | grep -Fx false
+          done
+          git push --force-with-lease=refs/heads/consolidation/work:317f5c75ddf0dec4e980b7c9270730898bbb61fe origin :refs/heads/consolidation/work
+          test -z "$(git ls-remote --heads origin refs/heads/consolidation/work)"
+          test "$(git ls-remote --heads origin refs/heads/work | cut -f1)" = "317f5c75ddf0dec4e980b7c9270730898bbb61fe"
+          echo "PASS work is exact tested candidate, redundant ref removed"
