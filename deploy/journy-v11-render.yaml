@@ -4,10 +4,10 @@ services:
     runtime: static
     name: journy-v11-rc1
     repo: https://github.com/nishiosxn/journy
-    branch: release/v1.2.1-voice-20261214-r2
+    branch: release/v1.2.1-admin-20261214
     autoDeployTrigger: 'off'
     buildCommand: >-
-      test "$(git rev-parse HEAD)" = 7eb9e2f2a75d272dd901a7b4e014422b1c9ad27a &&
+      test "$(git rev-parse HEAD)" = 3a83ecd2089e543a944343ca372f8366a4ee8876 &&
       npm ci --no-audit --no-fund &&
       npm run build:rc1 &&
       bash experiments/pocket-tts-fr/build-integration.sh &&
@@ -25,7 +25,7 @@ services:
       - key: JOURNY_STATIC_HOST
         value: render-free
       - key: JOURNY_RC_SHA
-        value: 7eb9e2f2a75d272dd901a7b4e014422b1c9ad27a
+        value: 3a83ecd2089e543a944343ca372f8366a4ee8876
       - key: JOURNY_NO_PAYMENT_METHOD
         sync: false
       - key: JOURNY_APP_ORIGIN
