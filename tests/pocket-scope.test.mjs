@@ -16,6 +16,7 @@ test('prepared audio is scoped, a pending old worker cannot repopulate it, and c
  await wait(()=>workers[0]?.message);
  workers[0].reply();await wait(()=>v.pocketPrepared('famille A'));
  let ended=0;assert.equal(v.playPocket('famille A',.8,.9,()=>ended++,()=>assert.fail()),true);
+ assert.equal(nodes[0].playbackRate.value,1,'native Estelle pitch preserved');
  const lateEnd=nodes[0].onended;
  await wait(()=>workers[0].message.text==='ancienne annonce');
  const old=workers[0];

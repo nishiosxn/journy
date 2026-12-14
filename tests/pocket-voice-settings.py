@@ -5,6 +5,8 @@ with sync_playwright() as p:
  page=b.new_page(viewport={"width":1024,"height":600},has_touch=True)
  page.add_init_script("""localStorage.setItem('journy-natural-voice-choice-v1','F1');window.calls=[];window.SpeechSynthesisUtterance=function(text){this.text=text};const voices=[{name:'Google français',voiceURI:'google-fr',lang:'fr-FR',localService:true,default:true},{name:'Français Premium',voiceURI:'premium-fr',lang:'fr-FR',localService:true},{name:'Google distant',voiceURI:'remote-fr',lang:'fr-FR',localService:false}];Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{getVoices:()=>voices,cancel(){},speak(u){window.calls.push({voice:u.voice?.voiceURI,rate:u.rate});u.onstart?.();if(window.fail===u.voice?.voiceURI){u.onerror?.({error:'voice-unavailable'});return}u.onend?.()}}})""")
  page.goto(os.environ["JOURNY_TEST_URL"])
+ page.get_by_role('button',name='Écouter ma journée',exact=True).click()
+ page.wait_for_function("()=>window.calls.some(c=>c.voice==='google-fr')")
  def click(n):page.get_by_role("button",name=n,exact=True).click()
  def settings():click("Famille");click("Paramètres");page.locator("[data-setting=comfort]").click()
  settings()
@@ -18,7 +20,7 @@ with sync_playwright() as p:
  sel.select_option("premium-fr")
  click("Écouter la voix")
  assert page.evaluate("window.calls.at(-1).voice")=="premium-fr"
- page.get_by_label("Vitesse de lecture",exact=True).select_option("1")
+ page.get_by_label("Vitesse de la voix système",exact=True).select_option("1")
  click("Écouter la voix")
  assert page.evaluate("window.calls.at(-1).rate")==1
  page.reload()
@@ -28,4 +30,12 @@ with sync_playwright() as p:
  page.set_viewport_size({"width":390,"height":844})
  assert page.locator(".journy-voice-settings").evaluate("e=>e.scrollWidth<=e.clientWidth+2")
  print("PASS device default Google fixture, explicit local voice, remote exclusion, legacy engine hidden, rate and reload persistence, responsive layout")
+ # Fresh device: empty voice enumeration and no downloaded pack.
+ fresh=b.new_page()
+ fresh.add_init_script("""window.calls=[];window.SpeechSynthesisUtterance=function(text){this.text=text};Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{getVoices:()=>[],cancel(){},speak(u){window.calls.push({text:u.text,lang:u.lang});u.onstart?.();u.onend?.()}}})""")
+ fresh.goto(os.environ["JOURNY_TEST_URL"])
+ fresh.get_by_role("button",name="Écouter ma journée",exact=True).click()
+ fresh.wait_for_function("()=>window.calls.some(c=>c.lang==='fr-FR')",timeout=6000)
+ assert fresh.evaluate("localStorage.getItem('journy-pocket-choice-v1')") is None
+ print("PASS fresh empty voice list: native default French speech without Estelle")
  b.close()
