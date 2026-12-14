@@ -1,4 +1,4 @@
-name: Journy V1.2.1 — in-place Convex migration rehearsal
+name: Journy V4 — in-place compatibility migration rehearsal
 on:
   push:
     branches: [work/v1.2.1-transition-proof]
@@ -25,8 +25,8 @@ jobs:
           export HOME="$RUNNER_TEMP/journy-migration-home"
           mkdir -p "$HOME"
           test ! -f .env.local
-          git fetch --depth=1 origin 7eb9e2f2a75d272dd901a7b4e014422b1c9ad27a
-          git restore --source=7eb9e2f2a75d272dd901a7b4e014422b1c9ad27a --staged --worktree -- convex shared
+          git fetch --depth=1 origin 3a83ecd2089e543a944343ca372f8366a4ee8876
+          git restore --source=3a83ecd2089e543a944343ca372f8366a4ee8876 --staged --worktree -- convex shared
           npx convex dev --once
           grep -Eq '^(VITE_)?CONVEX_URL=http://(127\.0\.0\.1|localhost):3210/?$' .env.local
           npx convex env set JOURNY_LOCAL_TEST true
@@ -34,7 +34,7 @@ jobs:
           BACKEND=$!
           trap 'kill "$BACKEND" 2>/dev/null || true' EXIT
           trap 'tail -n 50 "$RUNNER_TEMP/migration-convex.log" || true' ERR
-          node tests/v121-inplace-migration.mjs
+          node tests/v4-inplace-migration.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

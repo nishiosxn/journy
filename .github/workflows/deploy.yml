@@ -1,0 +1,40 @@
+name: Journy — release preflight (no deployment)
+on:
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Exact tested main SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Require exact CI-green candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE: ${{ inputs.candidate }}
+        run: |
+          set -euo pipefail
+          test "$CANDIDATE" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$CANDIDATE&per_page=30" --jq '.workflow_runs | any(.head_sha == env.CANDIDATE and .conclusion == "success")' | grep -Fx true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - name: Production-shaped build, no credentials or deployment
+        run: |
+          JOURNY_PLAN=free JOURNY_REGION=aws-eu-west-1 JOURNY_NO_PAYMENT_METHOD=confirmed JOURNY_STATIC_HOST=render-free JOURNY_RC_SHA="$GITHUB_SHA" JOURNY_APP_ORIGIN=https://journy-v11-fixture.onrender.com VITE_JOURNY_SYNC_PREVIEW=true VITE_CONVEX_URL=https://journy-rc-fixture.eu-west-1.convex.cloud VITE_JOURNY_EXTENDED_CALENDAR=true JOURNY_EXTENDED_CALENDAR_APPROVED=confirmed npm run build:rc1
+          bash experiments/pocket-tts-fr/build-integration.sh
+          node scripts/build-pwa.mjs
+          node -e "if(JSON.parse(require('fs').readFileSync('dist/release.json')).revision!==process.env.GITHUB_SHA)process.exit(1)"
+          echo "Preflight only. No Convex or Render deployment."

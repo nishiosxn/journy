@@ -1,0 +1,148 @@
+name: Journy CI
+on:
+  push:
+    branches: [work, main, consolidation/work]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: journy-ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  accounts-sync:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --no-audit --no-fund
+      - run: node --experimental-transform-types --test tests/birthday-contact.test.mjs tests/senior-profile.test.mjs tests/permission-change.test.mjs tests/sync-core.test.mjs tests/sync-session.test.mjs tests/sync-vault.test.mjs tests/sync-records.test.mjs
+      - run: pip install playwright==1.65.2
+      - run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Local-only browser test build and backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset CONVEX_DEPLOY_KEY CONVEX_DEPLOYMENT CONVEX_SELF_HOSTED_URL CONVEX_SELF_HOSTED_ADMIN_KEY CONVEX_URL
+          export HOME="$RUNNER_TEMP/journy-browser-home"
+          mkdir -p "$HOME"
+          export PLAYWRIGHT_BROWSERS_PATH=/home/runner/.cache/ms-playwright
+          test ! -f .env.local
+          npx convex dev --once
+          grep -Eq '^(VITE_)?CONVEX_URL=http://(127\.0\.0\.1|localhost):3210/?$' .env.local
+          ./node_modules/.bin/tsc --noEmit --target es2022 --module esnext --moduleResolution bundler --allowImportingTsExtensions --skipLibCheck --lib es2022,dom convex/schema.ts convex/family.ts convex/http.ts convex/auth.ts convex/auth.config.ts convex/convex.config.ts convex/users.ts
+          npx convex env set JOURNY_LOCAL_TEST true
+          JOURNY_FIXTURE_OWNER_CODES="$(node scripts/seed-v11-ci-owners.mjs)"
+          export JOURNY_FIXTURE_OWNER_CODES
+          npx convex dev > "$RUNNER_TEMP/browser-convex.log" 2>&1 &
+          BACKEND=$!
+          trap 'kill "$BACKEND" ${SERVER:-} 2>/dev/null || true' EXIT
+          trap 'tail -n 40 "$RUNNER_TEMP/browser-convex.log" || true' ERR
+          VITE_JOURNY_LOCAL_TEST=true VITE_JOURNY_SYNC_PREVIEW=true VITE_CONVEX_URL=http://127.0.0.1:3210 npm run build
+          npx vite preview --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/browser-vite.log" 2>&1 &
+          SERVER=$!
+          for i in {1..60}; do if curl -fsS http://127.0.0.1:4173/tests/browser-sync.html >/dev/null; then break; fi; sleep 1; done
+          node --input-type=module -e 'import {ConvexHttpClient} from "convex/browser";import {anyApi} from "convex/server";const c=new ConvexHttpClient("http://127.0.0.1:3210");for(let i=0;i<60;i++){try{await c.query(anyApi.auth.isAuthenticated,{});console.log("Local backend ready");process.exit(0)}catch{await new Promise(r=>setTimeout(r,1000))}}process.exit(1)'
+          node --experimental-transform-types tests/calendar-protocol-local.test.mjs
+          node --experimental-transform-types tests/admin-local.test.mjs
+          node --experimental-transform-types tests/birthday-compat-local.test.mjs
+          python tests/family-tutorial-accounts.py "${{ matrix.browser }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: family-tutorial-account-proof-${{ matrix.browser }}
+          path: |
+            browser-proof/
+            ${{ runner.temp }}/browser-convex.log
+            ${{ runner.temp }}/browser-vite.log
+          if-no-files-found: warn
+  senior-ui-voice:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      VITE_JOURNY_SYNC_PREVIEW: 'false'
+      VITE_JOURNY_LOCAL_TEST: 'false'
+      VITE_CONVEX_URL: ''
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --no-audit --no-fund
+      - run: node --experimental-transform-types --test tests/pocket-scope.test.mjs tests/alarm-feedback.test.mjs tests/tutorial-progress.test.mjs tests/event-span.test.mjs tests/v11-config.test.mjs tests/senior-profile.test.mjs
+      - run: npm run build
+      - name: Build exact Estelle pack and validate all hashes
+        id: pack
+        run: |
+          bash experiments/pocket-tts-fr/build-integration.sh
+          test ! -d dist/piper
+          test -s dist/pocket/THIRD-PARTY-NOTICES.txt
+          test -s dist/pocket/pack.json
+          node scripts/build-pwa.mjs
+          node -e "const fs=require('fs');const m=JSON.parse(fs.readFileSync('dist/pocket/pack.json'));if(m.files.some(f=>/piper|phonemizer|espeak/i.test(f.path)))process.exit(1);if(fs.readFileSync('dist/sw.js','utf8').split('const FILES=')[1].split(';')[0].includes('pocket/'))process.exit(1)"
+          find dist/pocket/licenses -type f -print
+      - run: python -m pip install playwright==1.65.2 psutil==7.0.0
+      - id: browsers
+        run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Real Estelle worker, French date, offline playback and senior regressions
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort >/tmp/journy-preview.log 2>&1 &
+          trap 'kill $! || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          export JOURNY_TEST_URL=http://127.0.0.1:4173/ JOURNY_BROWSER=${{ matrix.browser }}
+          set +e
+          python tests/pocket-integration.py; voice=$?
+          python tests/pocket-voice-settings.py; voicesettings=$?
+          python tests/tablet-display.py; tablet=$?
+          python tests/senior-final.py; senior=$?
+          python tests/tablet-feedback.py; feedback=$?
+          python tests/keyboard-submit.py; keyboard=$?
+          python tests/family-tutorial.py; tutorial=$?
+          python tests/event-span.py; span=$?
+          python tests/pwa.py; pwa=$?
+          echo "RESULT span=$span tutorial=$tutorial voice=$voice voicesettings=$voicesettings tablet=$tablet senior=$senior feedback=$feedback keyboard=$keyboard pwa=$pwa"
+          test "$voicesettings" = 0 && test "$voice" = 0 && test "$tablet" = 0 && test "$senior" = 0 && test "$feedback" = 0 && test "$keyboard" = 0 && test "$tutorial" = 0 && test "$span" = 0 && test "$pwa" = 0
+      - name: Verify sync-enabled production-shaped build with fictional backend origin
+        run: |
+          unset VITE_JOURNY_LOCAL_TEST
+          JOURNY_PLAN=free JOURNY_REGION=aws-eu-west-1 JOURNY_NO_PAYMENT_METHOD=confirmed JOURNY_STATIC_HOST=render-free JOURNY_RC_SHA="$GITHUB_SHA" JOURNY_APP_ORIGIN=https://journy-v11-fixture.onrender.com VITE_JOURNY_SYNC_PREVIEW=true VITE_CONVEX_URL=https://journy-rc-fixture.eu-west-1.convex.cloud npm run build:rc1
+          test ! -f dist/tests/browser-sync.html
+          grep -q 'https://journy-rc-fixture.eu-west-1.convex.cloud' dist/index.html
+          node -e "const m=require('fs').readFileSync('dist/manifest.webmanifest','utf8');if(JSON.parse(m).id!=='./?channel=v11-rc1')process.exit(1)"
+          bash experiments/pocket-tts-fr/build-integration.sh
+          node scripts/build-pwa.mjs
+      - name: Check isolated LAN preview syntax
+        run: |
+          bash -n scripts/prepare-pocket-preview.sh
+          node --check scripts/serve-piper-preview.mjs
+          echo "No physical iPad or public preview verified. No deployment."
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: family-tutorial-layout-${{ matrix.browser }}
+          path: tutorial-proof/
+          if-no-files-found: warn

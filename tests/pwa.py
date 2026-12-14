@@ -17,13 +17,14 @@ def wait_eval(page,expression,timeout=30000):
   sleep(0.05)
  raise AssertionError('Condition not met: '+expression)
 with sync_playwright() as p:
- b=p.chromium.launch(headless=True,args=['--no-sandbox'])
+ browser=os.environ.get('JOURNY_BROWSER','chromium')
+ b=getattr(p,browser).launch(headless=True,**({'args':['--no-sandbox']} if browser=='chromium' else {}))
  ctx=b.new_context(viewport={'width':1280,'height':800})
  page=ctx.new_page(); errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
  page.clock.set_fixed_time(datetime.fromisoformat('2026-11-30T10:30:00+00:00'));page.goto(URL,wait_until='domcontentloaded');page.locator('header.bar').wait_for()
  wait_eval(page,"()=>navigator.serviceWorker.controller !== null",timeout=30000)
  manifest=page.evaluate("async()=>await (await fetch(document.querySelector('link[rel=manifest]').href)).json()")
- assert manifest['display']=='standalone' and manifest['scope']=='./' and manifest['start_url']=='./'
+ assert manifest['id']=='./?channel=v11-rc1' and manifest['display']=='fullscreen' and manifest['scope']=='./' and manifest['start_url']=='./'
  for icon in manifest['icons']:
   size=page.evaluate("async src=>{const i=new Image();i.src=new URL(src,document.baseURI);await i.decode();return [i.naturalWidth,i.naturalHeight]}",icon['src'])
   assert size==[int(icon['sizes'].split('x')[0])]*2
@@ -39,7 +40,7 @@ with sync_playwright() as p:
  assert 'Test hors connexion fictif' in page.locator('.family-note').inner_text()
  page.get_by_role('button',name='Ma semaine',exact=True).click();assert page.locator('button.cal-head').count()==7
  print('PASS Restauration IndexedDB et calendrier après rechargement hors ligne',flush=True)
- page.get_by_role('button',name='Famille',exact=True).click();page.get_by_role('button',name='Paramètres',exact=True).click()
+ page.get_by_role('button',name='Famille',exact=True).click();page.get_by_role('button',name='Paramètres',exact=True).click();page.locator('[data-setting=configuration]').click()
  assert page.get_by_label('Maintenir l’écran allumé en mode senior').is_checked()
  page.get_by_label('Maintenir l’écran allumé en mode senior').uncheck();assert page.evaluate("localStorage.getItem('journy-beta-wake')")=='off'
  print('PASS Préférence maintien écran',flush=True)

@@ -45,13 +45,13 @@ assert.equal(before.length,7);assert.equal(acks.length,1);assert.equal(beforeRol
 console.log('PASS populated previous backend: 4 accounts, 2 families, 7 records, 1 photo, 1 acknowledgment');
 // Only local runner files are replaced; the local database and auth components stay in place.
 execFileSync('git',['restore','--source='+process.env.GITHUB_SHA,'--staged','--worktree','--','convex','shared'],{stdio:'inherit'});
-await until(async()=>{const p=await owner.c.mutation(api.family.offlinePermit,{family,calendarProtocol:3});return p.permissionVersion===0&&p.seniorProfileWrites===true});
+await until(async()=>{const p=await owner.c.mutation(api.family.offlinePermit,{family,calendarProtocol:4});return p.permissionVersion===0&&p.seniorProfileWrites===true});
 for(const u of [owner,editor,reader,senior]){
  assert.equal(await u.c.query(api.auth.isAuthenticated,{}),true);
  assert.equal((await u.c.query(api.family.myAccount,{})).username,u.credentials.username);
  const again=await new ConvexHttpClient(url).mutation(api.auth.signInWithUsernamePassword,u.credentials);
  assert.equal(again.status,'complete');assert.equal(String(again.tokens.userId),u.subject);
- assert.deepEqual(await read(u,2),before);assert.deepEqual(await read(u,3),before);
+ assert.deepEqual(await read(u,2),before);assert.deepEqual(await read(u,3),before);assert.deepEqual(await read(u,4),before);
 }
 assert.deepEqual(await roles(),beforeRoles);
 assert.deepEqual(await owner.c.query(api.family.reminderConfirmations,confirmArgs),acks);
@@ -62,3 +62,23 @@ await assert.rejects(owner.c.mutation(api.family.updateMemberRole,{family,subjec
 assert.equal((await owner.c.mutation(api.family.offlinePermit,{family,calendarProtocol:3})).birthdayContactWrites,false);
 assert.ok((await owner.c.mutation(api.family.offlinePermit,{family,calendarProtocol:2})).seniorProfileWrites);
 console.log('PASS in-place upgrade: old sessions and passwords, same IDs and roles, both protocols, all records and photo bytes, reminders, family isolation, activation still locked');
+
+const prepare=JSON.parse(execFileSync('npx',['convex','run','family:prepareBirthdayCompatibility',JSON.stringify({family})],{encoding:'utf8'}));
+assert.equal(prepare.already,false);
+assert.equal((await owner.c.mutation(api.family.offlinePermit,{family,calendarProtocol:4})).birthdayContactWrites,true);
+assert.equal((await owner.c.mutation(api.family.offlinePermit,{family,calendarProtocol:3})).birthdayContactWrites,false);
+assert.equal((await editor.c.mutation(api.family.offlinePermit,{family:other,calendarProtocol:4})).birthdayContactWrites,false);
+const oldBirthday=before.find(x=>x.key==='birthday-fixture');
+const payload=JSON.parse(oldBirthday.payload);
+const rich={...payload,phone:'+33000000000',lastName:'Example'};
+assert.ok((await owner.c.mutation(api.family.commit,{family,operation:randomUUID(),calendarProtocol:4,changes:[{kind:'birthday',key:oldBirthday.key,base:oldBirthday.revision,payload:JSON.stringify(rich),contactFields:['phone','lastName']}]})).ok);
+const legacy=(await read(editor,2)).find(x=>x.key===oldBirthday.key);
+assert.deepEqual(JSON.parse(legacy.payload),payload);
+assert.deepEqual(JSON.parse((await read(reader,3)).find(x=>x.key===oldBirthday.key).payload),payload);
+assert.ok((await editor.c.mutation(api.family.commit,{family,operation:randomUUID(),calendarProtocol:2,changes:[{kind:'birthday',key:legacy.key,base:legacy.revision,payload:JSON.stringify({...payload,name:'Legacy rename'})}]})).ok);
+assert.deepEqual(JSON.parse((await read(owner,4)).find(x=>x.key===legacy.key).payload),{...rich,name:'Legacy rename'});
+assert.deepEqual(await roles(),beforeRoles);
+assert.deepEqual(await owner.c.query(api.family.reminderConfirmations,confirmArgs),acks);
+assert.deepEqual(await photo(reader),jpeg);
+for(const r of before.filter(x=>x.key!==oldBirthday.key))assert.deepEqual((await read(owner,4)).find(x=>x.key===r.key&&x.kind===r.kind),r);
+console.log('PASS immediate V4 compatibility on populated prior database; existing V2/V3 clients, records and photo bytes preserved; unrelated family remains disabled');
