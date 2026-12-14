@@ -382,7 +382,7 @@ with sync_playwright() as p:
     page.reload(wait_until="domcontentloaded");expect(page.locator(".focus-display.page-today")).to_be_visible();expect(page.locator(".gift-overlay")).to_have_count(0)
     print("PASS",ENGINE,"device-local gift, resumable tutorial, correct signature, no event write, persistent full screen",flush=True)
     # Re-arm a second, personalized gift without touching agenda data.
-    page.evaluate("()=>{localStorage.setItem('journy-gift-v1:demo',JSON.stringify({stage:-1,signature:'Bat',version:2,recipient:'Paul et Jeanne fictifs',address:'vous',welcome:'Cette année, nous vous avons préparé un cadeau un peu particulier.',dedication:'pour son papy et sa mamie chéris.'}))}")
+    page.evaluate("()=>{localStorage.setItem('journy-gift-v1:demo',JSON.stringify({stage:-1,signature:'Bapt',version:2,recipient:'Paul et Jeanne fictifs',address:'vous',welcome:'Cette année, nous vous avons préparé un cadeau un peu particulier.',dedication:'pour son papy et sa mamie chéris.'}))}")
     page.reload(wait_until="domcontentloaded")
     expect(page.get_by_role("heading",name="Bonjour Paul et Jeanne fictifs",exact=True)).to_be_visible()
     expect(page.get_by_text("Cette année, nous vous avons préparé un cadeau un peu particulier.",exact=True)).to_be_visible()
