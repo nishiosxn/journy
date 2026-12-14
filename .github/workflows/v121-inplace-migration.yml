@@ -1,0 +1,43 @@
+name: Journy V1.2.1 — in-place Convex migration rehearsal
+on:
+  push:
+    branches: [work/v1.2.1-transition-proof]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  migration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - name: Seed actual previous backend, then upgrade same local deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset CONVEX_DEPLOY_KEY CONVEX_DEPLOYMENT CONVEX_SELF_HOSTED_URL CONVEX_SELF_HOSTED_ADMIN_KEY CONVEX_URL
+          export HOME="$RUNNER_TEMP/journy-migration-home"
+          mkdir -p "$HOME"
+          test ! -f .env.local
+          git fetch --depth=1 origin 7eb9e2f2a75d272dd901a7b4e014422b1c9ad27a
+          git restore --source=7eb9e2f2a75d272dd901a7b4e014422b1c9ad27a --staged --worktree -- convex shared
+          npx convex dev --once
+          grep -Eq '^(VITE_)?CONVEX_URL=http://(127\.0\.0\.1|localhost):3210/?$' .env.local
+          npx convex env set JOURNY_LOCAL_TEST true
+          npx convex dev > "$RUNNER_TEMP/migration-convex.log" 2>&1 &
+          BACKEND=$!
+          trap 'kill "$BACKEND" 2>/dev/null || true' EXIT
+          trap 'tail -n 50 "$RUNNER_TEMP/migration-convex.log" || true' ERR
+          node tests/v121-inplace-migration.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-migration-log
+          path: ${{ runner.temp }}/migration-convex.log
+          if-no-files-found: warn
