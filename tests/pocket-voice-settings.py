@@ -22,7 +22,9 @@ with sync_playwright() as p:
  sel.select_option("premium-fr")
  click("Écouter la voix")
  assert page.evaluate("window.calls.at(-1).voice")=="premium-fr"
- page.get_by_label("Vitesse de la voix système",exact=True).select_option("1")
+ rate=page.get_by_role("combobox",name="Vitesse de la voix système",exact=True)
+ expect(rate).to_have_value("0.9")
+ rate.select_option("1")
  click("Écouter la voix")
  assert page.evaluate("window.calls.at(-1).rate")==1
  page.reload()
