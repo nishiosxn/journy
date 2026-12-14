@@ -143,7 +143,7 @@ def run(browser,engine):
         button(senior,"Oui, enregistrer").click()
         ready(senior)
         button(owner,"Vue d’ensemble").click()
-        expect(owner.get_by_text("Rendez-vous senior fictif",exact=True)).to_be_visible(timeout=30000)
+        expect(owner.get_by_text("Rendez-vous senior fictif",exact=True).first).to_be_visible(timeout=30000)
         print(engine,"PASS profile owner-only, synchronized name and senior appointment",flush=True)
         # Explicit admin-only protocol preparation against the verified disposable loopback backend.
         assert re.search(r"^(?:VITE_)?CONVEX_URL=http://127\.0\.0\.1:3210/?$",Path(".env.local").read_text(),re.M)

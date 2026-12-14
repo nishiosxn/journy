@@ -1,11 +1,13 @@
 """Tablet feedback: browser-level simulated keyboard height, not a physical keyboard."""
 import os
+from datetime import datetime, timezone
 from playwright.sync_api import sync_playwright,expect
 engine=os.environ["JOURNY_BROWSER"];url=os.environ["JOURNY_TEST_URL"]
 with sync_playwright() as p:
     browser=getattr(p,engine).launch()
     ctx=browser.new_context(viewport={"width":1024,"height":768},has_touch=True)
     page=ctx.new_page()
+    page.clock.set_fixed_time(datetime(2026,12,14,7,0,tzinfo=timezone.utc))
     page.add_init_script("Object.defineProperty(window,'SpeechRecognition',{value:undefined,configurable:true});Object.defineProperty(window,'webkitSpeechRecognition',{value:undefined,configurable:true})")
     page.goto(url,wait_until="domcontentloaded")
     def click(name):page.get_by_role("button",name=name,exact=True).click()
@@ -36,6 +38,7 @@ with sync_playwright() as p:
     # Reopening with normal header, then toggling senior focus must not exit fullscreen.
     other=browser.new_context(viewport={"width":1024,"height":768},has_touch=True)
     reopened=other.new_page()
+    reopened.clock.set_fixed_time(datetime(2026,12,14,7,0,tzinfo=timezone.utc))
     reopened.add_init_script("if(!localStorage.getItem('journy-tablet-display-v1'))localStorage.setItem('journy-tablet-display-v1',JSON.stringify({immersive:true,landscape:false}))")
     reopened.goto(url,wait_until="domcontentloaded")
     expect(reopened.locator(".shell.senior .bar")).to_be_visible()
