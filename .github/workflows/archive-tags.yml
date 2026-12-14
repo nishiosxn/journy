@@ -11,20 +11,25 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Create immutable references only, never modify existing references
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: true
+      - name: Push only new exact lightweight backup tags
         shell: bash
         run: |
           set -euo pipefail
           preserve() {
             local name="$1" sha="$2" found
-            found="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$name" --jq .object.sha 2>/dev/null || true)"
+            found="$(git ls-remote --tags origin "refs/tags/$name" | cut -f1)"
             if [ -z "$found" ]; then
-              gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$name" -f "sha=$sha" >/dev/null
+              git fetch --no-tags --depth=1 origin "$sha"
+              test "$(git cat-file -t "$sha")" = commit
+              git tag "$name" "$sha"
+              git push origin "refs/tags/$name:refs/tags/$name"
             fi
-            test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$name" --jq .object.sha)" = "$sha"
-            echo "PASS immutable tag $name $sha"
+            test "$(git ls-remote --tags origin "refs/tags/$name" | cut -f1)" = "$sha"
+            echo "PASS exact tag $name $sha"
           }
           preserve archive/pre-two-branch-20261214 1d612a7abe6ecf5b2767763c1b05ec986fefdfde
           preserve v1.2.1 3a83ecd2089e543a944343ca372f8366a4ee8876
