@@ -1,0 +1,41 @@
+name: Release work namespace after verified access transfer
+on:
+  push:
+    branches: [archive/pre-two-branch-20261214]
+    paths: ['.github/workflows/release-work-namespace.yml']
+permissions:
+  contents: write
+  actions: read
+  pull-requests: read
+  deployments: read
+jobs:
+  prune:
+    if: github.repository == 'nishiosxn/journy' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: true
+      - name: Confirm exact main policy and archive before deleting a single old reference
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/environments/journy-v11-preflight/deployment-branch-policies" --jq '.branch_policies | any(.name=="main" and .type=="branch")' | grep -Fx true
+          echo "PASS main environment policy"
+          test "$(git ls-remote --tags origin refs/tags/archive/post-main-20261214 | cut -f1)" = "b7066694b8de6f154d1c293c72886dd3d1038b6e"
+          git fetch --no-tags --depth=1 origin b7066694b8de6f154d1c293c72886dd3d1038b6e
+          git cat-file -p b7066694b8de6f154d1c293c72886dd3d1038b6e | grep -Fx "parent 6af5719abeb160da92f3a171cc515ea385225567"
+          git cat-file -p b7066694b8de6f154d1c293c72886dd3d1038b6e | grep -Fx "parent 317f5c75ddf0dec4e980b7c9270730898bbb61fe"
+          test "$(git ls-remote --heads origin refs/heads/consolidation/work | cut -f1)" = "317f5c75ddf0dec4e980b7c9270730898bbb61fe"
+          test "$(git ls-remote --heads origin refs/heads/main | cut -f1)" = "135bae9510102b3fb11bddde26c3af13eb311d23"
+          gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" --jq 'any(.[]; .head.ref=="work/v1.1-convex-connect" or .base.ref=="work/v1.1-convex-connect")' | grep -Fx false
+          for status in in_progress queued; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs?status=$status&per_page=100" --jq '.workflow_runs | any(.head_branch=="work/v1.1-convex-connect")' | grep -Fx false
+          done
+          test "$(git ls-remote --heads origin refs/heads/work/v1.1-convex-connect | cut -f1)" = "6af5719abeb160da92f3a171cc515ea385225567"
+          git push --force-with-lease=refs/heads/work/v1.1-convex-connect:6af5719abeb160da92f3a171cc515ea385225567 origin :refs/heads/work/v1.1-convex-connect
+          test -z "$(git ls-remote --heads origin refs/heads/work/v1.1-convex-connect)"
+          echo "PASS archived legacy branch removed; work namespace released"
