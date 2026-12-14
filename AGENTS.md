@@ -10,3 +10,5 @@
 - Ne supprimer aucune référence Git non archivée. Vérifier la portée et l'intégrité de l'archive, protéger les refs utilisées par Render et Convex. Ne jamais utiliser un tag d'archive comme branche de production.
 - Après publication : vérifier le commit réellement servi (release.json), service worker et ressources, accès et synchronisation, indiquer les limites des tests sur appareils réels.
 - Le workflow deploy.yml ne publie que si JOURNY_RELEASE_READY=enabled, sur main exacte validée ; une fusion autorisée est l'acte de publication. Les migrations backend exigent une sauvegarde privée attestée pour ce SHA. Ne jamais activer le circuit avant configuration et vérification des secrets et protections.
+
+- Avant toute promotion suivante, vérifier que le workflow précédent est terminé et que `backup/live-<SHA public exact>` existe et pointe au bon commit. Après vérification HTTP de la nouvelle release, le workflow crée ce tag tant que main pointe encore sur cette release. Ne jamais écraser un tag. Si le tag échoue après mise en ligne, ne pas relancer aveuglément le déploiement et ne pas avancer main ; réparer uniquement la sauvegarde.

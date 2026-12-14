@@ -144,3 +144,5 @@ jobs:
         run: |
           node deploy/release-guard.mjs await-live "$CANDIDATE"
           node deploy/public-proof.mjs "$CANDIDATE"
+      - name: Preserve verified new live release before next promotion
+        run: node deploy/preserve-live-tag.mjs "$CANDIDATE"

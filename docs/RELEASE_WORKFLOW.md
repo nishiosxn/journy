@@ -1,9 +1,9 @@
 # Circuit de développement et publication
 
 ## État de transition
-- Production Render : 3a83ecd2089e543a944343ca372f8366a4ee8876 ; backend Convex V1.2.1 compatible.
+- Production vérifiée au 14/12/2026 : 317f5c75ddf0dec4e980b7c9270730898bbb61fe ; backend Convex V4 compatible.
 - Archive vérifiée : 1d612a7abe6ecf5b2767763c1b05ec986fefdfde (119 branches originales, 92 commits distincts). Les refs historiques restent en place avant bascule.
-- CI sur work et main ; déploiement automatique NON activé pendant les phases 1–4.
+- CI sur work et main ; circuit automatique validé par le run 49311420945. Render autoDeploy reste OFF pour respecter l’ordre backend/frontend.
 - Ne pas supprimer les branches actuellement utilisées par Render, le Blueprint ou l'environnement GitHub de publication Convex.
 
 ## Cible
@@ -36,3 +36,6 @@ Git interdit la coexistence de `work` et de `work/*`. Pendant la transition, uti
 
 ## Circuit de publication préparé après raccordement main
 Render sert main, autoDeploy reste OFF. Le workflow `deploy.yml` attend la CI verte de main ou un lancement manuel explicite du SHA exact. Il reste inactif si la variable de dépôt JOURNY_RELEASE_READY n'est pas enabled. La CI n'a jamais de secret de production. L'environnement GitHub existant journy-v11-preflight doit autoriser main et uniquement les branches de publication encore nécessaires pendant la transition ; transférer la restriction à main avant retrait de la branche historique. Conserver JOURNY_CONVEX_DEPLOY_KEY et ajouter JOURNY_RENDER_DEPLOY_HOOK depuis le service Render existant (ne jamais coller le secret dans le chat ou le code). Vérifier que les quotas et l'offre restent gratuits ; configurer la protection de main contre les pushes non validés et interdiction de force push. Après autorisation, activer JOURNY_RELEASE_READY. Une promotion vers main publie alors automatiquement les changements frontend-only. Si convex/shared ou les dépendances changent, l'attestation de sauvegarde JOURNY_BACKUP_SHA doit correspondre au SHA candidat, ou déclencher deploy.yml manuellement avec backup_verified. Un tag de l'ancienne version publique est créé et vérifié, le backend est déployé d'abord, puis le hook cible le SHA exact du frontend et la version publique est contrôlée. Pas de changement d'environnement Convex ni d'activation de famille dans ce workflow. Si une étape échoue, arrêter et inspecter l'état réel ; ne jamais restaurer la base automatiquement. La variable d'activation et le hook ne sont pas configurés par ce commit.
+
+## Sauvegarde anticipée (préparée sur work)
+Le workflow publie désormais le tag `backup/live-<SHA>` après vérification HTTP de la release, pendant que main pointe encore sur elle. Ceci évite le refus GitHub rencontré lors de la création d'un tag vers un ancien commit contenant des workflows différents. Avant une nouvelle promotion, vérifier le tag du SHA réellement en ligne et que la publication précédente est terminée. En cas d'échec du tag après mise en ligne, réparer uniquement le tag, sans redéployer. Les tags ne contiennent pas de sauvegarde Convex. Aucun secret supplémentaire.
