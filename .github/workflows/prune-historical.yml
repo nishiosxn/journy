@@ -1,0 +1,21 @@
+name: Prune verified historical branches only
+on:
+  push:
+    branches: [archive/pre-two-branch-20261214]
+    paths: ['prune-historical.json']
+permissions:
+  contents: write
+jobs:
+  prune:
+    if: github.repository == 'nishiosxn/journy' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: true
+      - name: Validate archive tag, original manifest, live refs and exact leases; atomic pruning
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python prune-historical.py

@@ -1,0 +1,421 @@
+{
+  "archive": "1d612a7abe6ecf5b2767763c1b05ec986fefdfde",
+  "ref": "refs/tags/archive/pre-two-branch-20261214",
+  "delete": [
+    {
+      "branch": "audit/rc3-piper",
+      "sha": "09e18a2808436f73687c45439ab1e72bd446813b"
+    },
+    {
+      "branch": "audit/rc3-public",
+      "sha": "a5119de264f8f1da91343354460f639a53e21cb8"
+    },
+    {
+      "branch": "audit/rc3-public-prepared",
+      "sha": "a5119de264f8f1da91343354460f639a53e21cb8"
+    },
+    {
+      "branch": "audit/rc3-upgrade",
+      "sha": "06d9c712eb4ad73c46aa8c17db0e4c7f195de423"
+    },
+    {
+      "branch": "audit/rc3-upgrade-final",
+      "sha": "5173a591a7faf6254ae38090509ef14b2f1cb2da"
+    },
+    {
+      "branch": "audit/rc3-visual",
+      "sha": "8d4a40dc88db9f14fd6c33cfa15cc14b5cd70017"
+    },
+    {
+      "branch": "audit/rc3-visual-final",
+      "sha": "3499b548fdc982d0717b7b5e38df3944bd997147"
+    },
+    {
+      "branch": "audit/rc31-public",
+      "sha": "bb6ef5288341cf9af6b5eeb4ecbba5f0a3bf95c1"
+    },
+    {
+      "branch": "audit/rc32-companion-migration",
+      "sha": "7583d16bcbe6bd8d716edccef32e2852d1141587"
+    },
+    {
+      "branch": "audit/rc32-companion-release-plan",
+      "sha": "51bee3ce5f3d4df2ad6f8f4c8cca6fc3e5425275"
+    },
+    {
+      "branch": "audit/rc32-companion-validated",
+      "sha": "ca9b706daefe3645463d47923c5ad3ba47d631fd"
+    },
+    {
+      "branch": "audit/rc32-migration",
+      "sha": "71e27154cf9e6b65b2c74d5ec153aeb3b277f0a2"
+    },
+    {
+      "branch": "audit/rc32-onnx-provenance",
+      "sha": "ab0b6b50ab5e8c516a29b16c2b0e8679528feae4"
+    },
+    {
+      "branch": "audit/rc32-piper-browser",
+      "sha": "5ae7968ae4e2dd88b88f45a23110ee593ebb3f62"
+    },
+    {
+      "branch": "audit/rc32-piper-license",
+      "sha": "26f1c0bea1405eea1e0d29f799c34e4613d8cedb"
+    },
+    {
+      "branch": "audit/rc32-public",
+      "sha": "9338c2631ea2357d72fd793de4688e45e53165e3"
+    },
+    {
+      "branch": "audit/rc33-public",
+      "sha": "48fd5069e58236414114f2d912b30ff1dbb60008"
+    },
+    {
+      "branch": "audit/rc33-supertonic",
+      "sha": "12a0591a799777b98c550229514f0bb4cf1c3f6c"
+    },
+    {
+      "branch": "audit/rc331-public",
+      "sha": "09782916888607bb33400492bf4ff4074f8bb199"
+    },
+    {
+      "branch": "audit/rc34-public",
+      "sha": "174b1ce0c1091e93f9bf8210d511073376ba4244"
+    },
+    {
+      "branch": "audit/v0.7-weather",
+      "sha": "7d4ae0f32105063caa5bf2f449d6024b6bcc0547"
+    },
+    {
+      "branch": "audit/v0.7.1-deps",
+      "sha": "c0d7bef5d69109c014ab685d2ef163f4735f4017"
+    },
+    {
+      "branch": "audit/v0.9.3-prepared",
+      "sha": "fca93c254ecbd52baa7d0b5428439aa05926284f"
+    },
+    {
+      "branch": "audit/v0.9.3-public",
+      "sha": "fca93c254ecbd52baa7d0b5428439aa05926284f"
+    },
+    {
+      "branch": "audit/v0.9.3-upgrade",
+      "sha": "1d2484e9e17555cf2557501efc59062505944746"
+    },
+    {
+      "branch": "audit/v1.0-rc2-public",
+      "sha": "6368d226b0279e07e70c9848d6221789f36c139d"
+    },
+    {
+      "branch": "audit/v1.0-rc2-public-prepared",
+      "sha": "6368d226b0279e07e70c9848d6221789f36c139d"
+    },
+    {
+      "branch": "audit/v1.0-rc2-upgrade-prepared",
+      "sha": "db9d2fae76b84635a4657270ab8bfe45fa650a91"
+    },
+    {
+      "branch": "audit/v1.0-upgrade",
+      "sha": "a735f7b58cb3e47e58a4e27122b1bbc045c59b04"
+    },
+    {
+      "branch": "backup/rc1-before-keyboard-submit-20261212",
+      "sha": "4733fd70335c634f061a140a806568932d1e370a"
+    },
+    {
+      "branch": "backup/rc1-before-permanent-fullscreen-20261212",
+      "sha": "b02a5b69395af5573fd14ccd107cd42fbfad1415"
+    },
+    {
+      "branch": "backup/rc1-before-tablet-feedback-20261212",
+      "sha": "39824bdac1ccf9fda32047a15b7b83bc3153f312"
+    },
+    {
+      "branch": "backup/rc1-before-voice-tablet-20261212",
+      "sha": "6fc2c3888035d50bdac78381e62003a6cb523e05"
+    },
+    {
+      "branch": "backup/rc1-members-before-inner-scroll-20261213",
+      "sha": "4673a4792cc826ab8e008f15bfb3605dee8a0fa0"
+    },
+    {
+      "branch": "backup/render-rc1-before-inner-scroll-20261213",
+      "sha": "f770c3291a2f472882c811afe9ad379ae0c74132"
+    },
+    {
+      "branch": "backup/render-rc1-before-keyboard-submit-20261212",
+      "sha": "448a33467f7a35f165821e05bb38366bd907e445"
+    },
+    {
+      "branch": "backup/render-rc1-before-permanent-fullscreen-20261212",
+      "sha": "52b0390f197b657250886b735f0e95b6a909ea93"
+    },
+    {
+      "branch": "backup/render-rc1-before-tablet-feedback-20261212",
+      "sha": "252fcba68ccd643eb01a640072d3432fd959c59b"
+    },
+    {
+      "branch": "backup/render-rc1-before-voice-tablet-20261212",
+      "sha": "f53d6078992c4eb56cfebcdc36bdc6b02a2156dd"
+    },
+    {
+      "branch": "backup/v0.4.1",
+      "sha": "ed55d54459c5689f05c707081a04091f3d5193e8"
+    },
+    {
+      "branch": "backup/v0.4.2",
+      "sha": "fa1a2b448b023e33e3b3b9773c8e6759bc7fb126"
+    },
+    {
+      "branch": "backup/v0.5",
+      "sha": "5c30afc2011e3e19a5e28e31627134b3d1aabb74"
+    },
+    {
+      "branch": "backup/v0.6",
+      "sha": "69ead72ade65623f1d1383dab2d21b6458216fdf"
+    },
+    {
+      "branch": "backup/v0.7",
+      "sha": "67146ee026a94d2be5b7a92676ad5525954a8c10"
+    },
+    {
+      "branch": "backup/v0.7.1",
+      "sha": "99bf3526553cf5a519e9444c8dc9841eb91a2028"
+    },
+    {
+      "branch": "backup/v0.9",
+      "sha": "811a292392fdbc3d4ec9a093f08acdbfb66440e8"
+    },
+    {
+      "branch": "backup/v0.9.1",
+      "sha": "81d488ef0a075b043fb7ff4e9ac2b61c8a0efe32"
+    },
+    {
+      "branch": "backup/v0.9.2",
+      "sha": "8f697bffc447d9df6eef8cf572c2d2633feee028"
+    },
+    {
+      "branch": "backup/v0.9.3",
+      "sha": "b036e9e83839155b5752a13e232a25e6671a76e6"
+    },
+    {
+      "branch": "infra/render-beta-rc2",
+      "sha": "2132ecf7fb5b6f995351b25c9880accfa2e52610"
+    },
+    {
+      "branch": "infra/render-beta-rc3",
+      "sha": "01580f2dac04469084fa3464e46e723e6c655f0e"
+    },
+    {
+      "branch": "infra/render-beta-rc3.1",
+      "sha": "f74bc14ea84914fb8b242cdbdfdf94788c655017"
+    },
+    {
+      "branch": "infra/render-beta-rc3.2",
+      "sha": "79e3e14c6b007fab06b232dfb8506662f171bbb6"
+    },
+    {
+      "branch": "infra/render-beta-rc3.3",
+      "sha": "1c3b4d6769a10e32bfd0cda9b1c50f5ad2ef5587"
+    },
+    {
+      "branch": "infra/render-beta-rc3.3.1",
+      "sha": "862039c7cbc2f64ad1ab94286e0f92beebeb5465"
+    },
+    {
+      "branch": "infra/render-beta-v0.9.3",
+      "sha": "e60fbc602b3981d46349cc0d511c803bbe8dd96c"
+    },
+    {
+      "branch": "release/rc1-family-calendar-transition-20261213",
+      "sha": "b06956238243abc4c6a8ce30081679a7c8be3ed3"
+    },
+    {
+      "branch": "release/rc1-members-birthdays-calendar-20261213",
+      "sha": "4885919fb6a8c2637b91c7799b88ad469418b8aa"
+    },
+    {
+      "branch": "release/rc1-voice-tablet-20261212",
+      "sha": "39824bdac1ccf9fda32047a15b7b83bc3153f312"
+    },
+    {
+      "branch": "release/v0.9.3-beta",
+      "sha": "b036e9e83839155b5752a13e232a25e6671a76e6"
+    },
+    {
+      "branch": "release/v1.0-rc1",
+      "sha": "a64feceea5fc972aa1ada4caa6f6286371ef7e76"
+    },
+    {
+      "branch": "release/v1.0-rc2",
+      "sha": "26a190f0367fb7e80a3f439ff978e2e656b6bac5"
+    },
+    {
+      "branch": "release/v1.0-rc3",
+      "sha": "eed210f1733e7d27b301bf8578fa5f8b8b062703"
+    },
+    {
+      "branch": "release/v1.0-rc3.1",
+      "sha": "c3670a493c16a421edfe5685a978a07d3f4d6687"
+    },
+    {
+      "branch": "release/v1.0-rc3.2",
+      "sha": "e0d25c04e0fb49391490624f9a1c92a1edaf57dc"
+    },
+    {
+      "branch": "release/v1.0-rc3.3",
+      "sha": "4ef45cbee9a081650ea7a36e96c5d303b0d3c7ce"
+    },
+    {
+      "branch": "release/v1.0-rc3.3.1",
+      "sha": "632165bfbeeec7571ba1c58d3c9fd97d3a1b7b19"
+    },
+    {
+      "branch": "release/v1.2-senior-comfort-20261214",
+      "sha": "ba5c2eacd05a4b517de924a20b15017932c5a5dd"
+    },
+    {
+      "branch": "release/v1.2.1-voice-20261214",
+      "sha": "0b38eee0927b314b4bbde2f6cd30b16081485115"
+    },
+    {
+      "branch": "release/v1.2.1-voice-20261214-r2",
+      "sha": "7eb9e2f2a75d272dd901a7b4e014422b1c9ad27a"
+    },
+    {
+      "branch": "work/rc1-family-tutorial",
+      "sha": "b06956238243abc4c6a8ce30081679a7c8be3ed3"
+    },
+    {
+      "branch": "work/rc1-keyboard-submit",
+      "sha": "7986141d26680833ffae11b9cd44e8252885d399"
+    },
+    {
+      "branch": "work/rc1-members-birthdays",
+      "sha": "4673a4792cc826ab8e008f15bfb3605dee8a0fa0"
+    },
+    {
+      "branch": "work/rc1-members-inner-scroll",
+      "sha": "4885919fb6a8c2637b91c7799b88ad469418b8aa"
+    },
+    {
+      "branch": "work/rc1-permanent-fullscreen",
+      "sha": "4733fd70335c634f061a140a806568932d1e370a"
+    },
+    {
+      "branch": "work/rc1-tablet-feedback",
+      "sha": "b02a5b69395af5573fd14ccd107cd42fbfad1415"
+    },
+    {
+      "branch": "work/rc3.1-display-fixes",
+      "sha": "c3670a493c16a421edfe5685a978a07d3f4d6687"
+    },
+    {
+      "branch": "work/rc3.2-home-birthdays",
+      "sha": "e0d25c04e0fb49391490624f9a1c92a1edaf57dc"
+    },
+    {
+      "branch": "work/rc3.2-piper-companion",
+      "sha": "6876ff43f070ff2dede2609332ad61cdcde05425"
+    },
+    {
+      "branch": "work/rc3.2-voice-direct-install",
+      "sha": "88de23e204bc86f9c8ae27576690094c14095b24"
+    },
+    {
+      "branch": "work/rc3.3-native-voice",
+      "sha": "4ef45cbee9a081650ea7a36e96c5d303b0d3c7ce"
+    },
+    {
+      "branch": "work/rc3.3-weather-card",
+      "sha": "632165bfbeeec7571ba1c58d3c9fd97d3a1b7b19"
+    },
+    {
+      "branch": "work/rc3.4-natural-voice",
+      "sha": "0ab289a769354d5b84295d48b50ecc7614b5ee00"
+    },
+    {
+      "branch": "work/v0.4.2",
+      "sha": "d9e8531a53124081b5da1dfd7cdfbb69770d052c"
+    },
+    {
+      "branch": "work/v0.4.2-release-audit",
+      "sha": "6c1a6ff3918ea6974c9bb068fd2c72a2bb0ce8c9"
+    },
+    {
+      "branch": "work/v0.5",
+      "sha": "79fafeca069cfd819a1f9e2dcd7daa10ae89134c"
+    },
+    {
+      "branch": "work/v0.6",
+      "sha": "fa518724c14fbf0b4d2d2b42aade39fb1f823dc5"
+    },
+    {
+      "branch": "work/v0.7",
+      "sha": "5bb6a6a018aa556fb47e950a79d34d85bdea4e46"
+    },
+    {
+      "branch": "work/v0.7.1",
+      "sha": "8eba7d7a340304ef68b6c97f532fd90ae418cf4d"
+    },
+    {
+      "branch": "work/v0.9.3",
+      "sha": "b036e9e83839155b5752a13e232a25e6671a76e6"
+    },
+    {
+      "branch": "work/v1.0-rc",
+      "sha": "a64feceea5fc972aa1ada4caa6f6286371ef7e76"
+    },
+    {
+      "branch": "work/v1.0-rc2",
+      "sha": "26a190f0367fb7e80a3f439ff978e2e656b6bac5"
+    },
+    {
+      "branch": "work/v1.0-rc3",
+      "sha": "eed210f1733e7d27b301bf8578fa5f8b8b062703"
+    },
+    {
+      "branch": "work/v1.1-convex-sync",
+      "sha": "624790f255dfb876023ea2f35863f7abe0ef455f"
+    },
+    {
+      "branch": "work/v1.1-easy-family",
+      "sha": "7986141d26680833ffae11b9cd44e8252885d399"
+    },
+    {
+      "branch": "work/v1.1-settings-photos",
+      "sha": "79598706ba4b1693db956df2233a57b10bf4335f"
+    },
+    {
+      "branch": "work/v1.1-simple-access",
+      "sha": "8102010a1c7a02d2865d7def1319271990d6d275"
+    },
+    {
+      "branch": "work/v1.1-simple-appointments",
+      "sha": "31e41480520d253eeef391e7128faf3279d87aac"
+    }
+  ],
+  "keep": [
+    "docs/v1-readiness",
+    "experiment/pocket-tts-fr",
+    "experiment/voice-lite",
+    "infra/render-beta-rc3.4",
+    "main",
+    "preview/estelle-tablet-hosting",
+    "preview/estelle-tablet-pages",
+    "release/v0.9.1-beta",
+    "release/v1.0-rc3.4",
+    "release/v1.2.1-admin-20261214",
+    "work/piper-pinned-integration",
+    "work/pocket-estelle-integration",
+    "work/v0.9",
+    "work/v0.9.1",
+    "work/v0.9.2",
+    "work/v1.1-convex-connect",
+    "work/v1.1-render-plan",
+    "work/v1.2-senior-comfort",
+    "work/v1.2.1-admin",
+    "work/v1.2.1-transition-proof",
+    "work/v121-live-proof"
+  ]
+}
