@@ -25,8 +25,8 @@ function requireCalendarProtocol(f:CalendarFamily,protocol?:number){if(!acceptsC
 export const prepareCalendarV2=internalMutation({args:{family:v.id("families")},handler:async(ctx,a)=>{const f=await ctx.db.get(a.family);if(!f)throw Error("FAMILY_NOT_FOUND");if(f.calendarV2Since!==undefined)return {since:f.calendarV2Since,already:true};const since=Date.now();await ctx.db.patch(a.family,{calendarV2Since:since});return {since,already:false};}});
 export const cancelCalendarV2Preparation=internalMutation({args:{family:v.id("families")},handler:async(ctx,a)=>{const f=await ctx.db.get(a.family);if(!f)throw Error("FAMILY_NOT_FOUND");if(f.calendarV2Used)throw Error("CALENDAR_V2_ALREADY_USED");await ctx.db.patch(a.family,{calendarV2Since:undefined});return {ok:true};}});
 export const canCreateFamily=query({args:{},handler:async ctx=>{const u=await getAuthUserId(ctx);if(!u)return false;const user=await ctx.db.get(u as any);return (user as any)?.ownerGrant===true&&(await ctx.db.query("access").withIndex("by_subject",q=>q.eq("subject",String(u))).take(1)).length===0;}});
-export const myFamilies=query({args:{},handler:async ctx=>{const who=await subject(ctx);const rows=await ctx.db.query("access").withIndex("by_subject",q=>q.eq("subject",who)).take(20);return Promise.all(rows.map(async a=>({id:a.family,name:(await ctx.db.get(a.family))?.name,role:a.role,subject:who,permissionVersion:a.permissionVersion??0,...(a.seniorOnly?{seniorOnly:true}:{})})));}});
-export const myAccess=query({args:{},handler:async ctx=>{const u=await getAuthUserId(ctx);if(!u)return null;const who=String(u),rows=await ctx.db.query("access").withIndex("by_subject",q=>q.eq("subject",who)).collect();return {subject:who,families:await Promise.all(rows.map(async a=>({id:a.family,name:(await ctx.db.get(a.family))?.name,role:a.role,subject:who,permissionVersion:a.permissionVersion??0,...(a.seniorOnly?{seniorOnly:true}:{})})))}}});
+export const myFamilies=query({args:{},handler:async ctx=>{const who=await subject(ctx);const rows=await ctx.db.query("access").withIndex("by_subject",q=>q.eq("subject",who)).take(20);return Promise.all(rows.map(async a=>{const f=await ctx.db.get(a.family);return {id:a.family,name:f?.name,...(f?.seniorName?{seniorName:f.seniorName}:{}),role:a.role,subject:who,permissionVersion:a.permissionVersion??0,...(a.seniorOnly?{seniorOnly:true}:{})}}));}});
+export const myAccess=query({args:{},handler:async ctx=>{const u=await getAuthUserId(ctx);if(!u)return null;const who=String(u),rows=await ctx.db.query("access").withIndex("by_subject",q=>q.eq("subject",who)).collect();return {subject:who,families:await Promise.all(rows.map(async a=>{const f=await ctx.db.get(a.family);return {id:a.family,name:f?.name,...(f?.seniorName?{seniorName:f.seniorName}:{}),role:a.role,subject:who,permissionVersion:a.permissionVersion??0,...(a.seniorOnly?{seniorOnly:true}:{})}}))}}});
 export const accessState=query({args:{family:v.id("families")},handler:async(ctx,a)=>{const u=await getAuthUserId(ctx);if(!u)return null;const member=await ctx.db.query("access").withIndex("by_family_subject",q=>q.eq("family",a.family).eq("subject",String(u))).unique();if(!member)return null;const f=await ctx.db.get(a.family);return f?{role:member.role,permissionVersion:member.permissionVersion??0,revision:f.revision,...(member.seniorOnly?{seniorOnly:true}:{})}:null;}});
 // Use a mutation for a fresh server timestamp instead of a potentially cached query.
 export const offlinePermit=mutation({args:{family:v.id("families"),calendarProtocol:v.optional(v.number())},handler:async(ctx,a)=>{const m=await access(ctx,a.family),f=(await ctx.db.get(a.family))!;requireCalendarProtocol(f,a.calendarProtocol);const issuedAt=Date.now();return {subject:m.subject,family:a.family,role:m.role,permissionVersion:m.permissionVersion??0,issuedAt,expiresAt:issuedAt+24*60*60*1000,...(m.seniorOnly?{seniorOnly:true}:{}),...((a.calendarProtocol===2||a.calendarProtocol===3||a.calendarProtocol===4)?{birthdayContactWrites:m.role!=="reader"&&!m.seniorOnly&&birthdayWritesReady(f,a.calendarProtocol,issuedAt,birthdayEnabled(),process.env.JOURNY_LOCAL_TEST==="true"),seniorProfileWrites:m.role==="owner",seniorAdd:m.seniorOnly===true,calendarWrites:(m.role!=="reader"||m.seniorOnly===true)&&calendarWritesReady(f,a.calendarProtocol,issuedAt,calendarEnabled(),process.env.JOURNY_LOCAL_TEST==="true")}:{})};}});
@@ -69,11 +69,11 @@ export const canCreateSpace=query({args:{},handler:async ctx=>{
  const rows=await ctx.db.query("access").withIndex("by_subject",q=>q.eq("subject",String(u))).take(4);
  return rows.length<4&&(await ctx.db.query("families").take(12)).length<12;
 }});
-export const createSpace=mutation({args:{name:v.string(),code:v.string()},handler:async(ctx,{name,code})=>{
+export const createSpace=mutation({args:{name:v.string(),code:v.string(),seniorName:v.optional(v.string())},handler:async(ctx,{name,code,seniorName})=>{
  const who=await subject(ctx);name=name.trim();if(!name||name.length>80)throw Error("INVALID_NAME");const d=await easyDigest(code);
  if((await ctx.db.query("access").withIndex("by_subject",q=>q.eq("subject",who)).take(4)).length>=4||(await ctx.db.query("families").take(12)).length>=12)throw Error("FAMILY_LIMIT");
  if(await ctx.db.query("familyCodes").withIndex("by_digest",q=>q.eq("digest",d)).unique())throw Error("DUPLICATE_FAMILY_CODE");
- const family=await ctx.db.insert("families",{name,revision:0,createdBy:who});
+ const family=await ctx.db.insert("families",{name,...(seniorName!==undefined?{seniorName:cleanName(seniorName)}:{}),revision:0,createdBy:who});
  await ctx.db.insert("access",{family,subject:who,role:"owner"});await ctx.db.insert("familyCodes",{family,digest:d});return family;
 }});
 export const setFamilyCode=mutation({args:{family:v.id("families"),code:v.string()},handler:async(ctx,a)=>{
@@ -147,7 +147,7 @@ export const renameSpace=mutation({args:{family:v.id("families"),name:v.string()
  if(!name||name.length>80||/[\u0000-\u001f\u007f]/u.test(name))throw Error("INVALID_NAME");
  // Older clients derive the senior's name from the family label until the profile exists.
  const profile=await ctx.db.query("records").withIndex("by_record",q=>q.eq("family",a.family).eq("kind","birthday").eq("key",SENIOR_BIRTHDAY_ID)).unique();
- if(!profile?.payload)throw Error("SENIOR_PROFILE_REQUIRED");
+ if(!profile?.payload&&!(await ctx.db.get(a.family))?.seniorName)throw Error("SENIOR_PROFILE_REQUIRED");
  await ctx.db.patch(a.family,{name});
  return {ok:true};
 }});

@@ -87,7 +87,8 @@ const managedMember=(await owner.c.query(api.family.namedMembers,{family})).find
 assert.ok(managedMember);
 await deny(roleChange(editor,managedMember.subject,'reader'),'ACCESS_DENIED');
 await deny(roleChange(owner,owner.id,'reader'),'ACCESS_DENIED');
-const second=await owner.c.mutation(api.family.createSpace,{name:'Another fictional family',code:'ZX'+randomBytes(3).toString('hex')});
+const second=await owner.c.mutation(api.family.createSpace,{name:'Another fictional family',seniorName:'Fictional senior',code:'ZX'+randomBytes(3).toString('hex')});
+const secondMeta=(await owner.c.query(api.family.myFamilies,{})).find(x=>x.id===second);assert.equal(secondMeta.seniorName,'Fictional senior');assert.equal(secondMeta.name,'Another fictional family');await owner.c.mutation(api.family.renameSpace,{family:second,name:'Another renamed fictional family'});const renamedSecond=(await owner.c.query(api.family.myFamilies,{})).find(x=>x.id===second);assert.equal(renamedSecond.seniorName,'Fictional senior');assert.equal(renamedSecond.name,'Another renamed fictional family');
 await deny(roleChange(owner,managedMember.subject,'reader',0,second),'ACCESS_DENIED');
 assert.equal((await roleChange(owner,managedMember.subject,'reader')).permissionVersion,1);
 assert.equal((await child.query(api.family.myFamilies,{})).find(f=>f.id===family).role,'reader');

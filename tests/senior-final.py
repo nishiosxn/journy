@@ -233,7 +233,7 @@ with sync_playwright() as p:
     if dialog.get_by_role("button",name="‹ Date et heure").is_visible():dialog.get_by_role("button",name="‹ Date et heure").click()
     dialog.get_by_label("Heure du rendez-vous",exact=True).select_option("13")
     dialog.get_by_label("Minutes du rendez-vous",exact=True).select_option("00")
-    dialog.get_by_role("button",name="Options avancées",exact=True).click()
+    expect(dialog.get_by_role("button",name="Options avancées",exact=True)).to_have_count(0)
     dialog.get_by_label("Délais de rappel",exact=True).select_option("custom");dialog.get_by_role("button",name="＋ 3 h",exact=True).click()
     dialog.get_by_role("button",name="Enregistrer",exact=True).click()
     assert page.evaluate("""()=>{const e=JSON.parse(localStorage.getItem('journy-beta-v091')).events.find(e=>e.id==='b');return e.time==='13:00'&&e.reminderLeads.includes(180)}""")
@@ -381,4 +381,12 @@ with sync_playwright() as p:
     assert page.evaluate("JSON.stringify(JSON.parse(localStorage.getItem('journy-beta-v091')).events)")==before_events
     page.reload(wait_until="domcontentloaded");expect(page.locator(".focus-display.page-today")).to_be_visible();expect(page.locator(".gift-overlay")).to_have_count(0)
     print("PASS",ENGINE,"device-local gift, resumable tutorial, correct signature, no event write, persistent full screen",flush=True)
+    # Re-arm a second, personalized gift without touching agenda data.
+    page.evaluate("()=>{localStorage.setItem('journy-gift-v1:demo',JSON.stringify({stage:-1,signature:'Bat',version:2,recipient:'Paul et Jeanne fictifs',address:'vous',welcome:'Cette année, nous vous avons préparé un cadeau un peu particulier.',dedication:'pour son papy et sa mamie chéris.'}))}")
+    page.reload(wait_until="domcontentloaded")
+    expect(page.get_by_role("heading",name="Bonjour Paul et Jeanne fictifs",exact=True)).to_be_visible()
+    expect(page.get_by_text("Cette année, nous vous avons préparé un cadeau un peu particulier.",exact=True)).to_be_visible()
+    button("Ouvrir notre cadeau").tap()
+    expect(page.get_by_role("heading",name="Votre horloge",exact=True)).to_be_visible()
+    print("PASS",ENGINE,"plural personalized gift welcome and tutorial copy",flush=True)
     ctx.close();browser.close()
