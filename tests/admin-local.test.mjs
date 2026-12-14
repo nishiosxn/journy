@@ -65,6 +65,7 @@ console.log('PASS family rename, scoped name, managed creation, session unchange
 const seniorWithContact={...profile,base:1,payload:JSON.stringify({id:SENIOR_BIRTHDAY_ID,name:'Fictional senior',date:'1950-01-01',lastName:'Example',phone:'+33 0 00 00 00 00'})};
 const v3=(u,changes)=>u.c.mutation(api.family.commit,{family,operation:randomUUID(),calendarProtocol:3,changes});
 await deny(v3(owner,[seniorWithContact]),'BIRTHDAY_CONTACTS_NOT_ENABLED');
+await deny(owner.c.mutation(api.family.updateMemberRole,{family,subject:editor.id,role:'reader',expectedVersion:0}),'ROLE_CHANGE_NOT_READY');
 const {execFileSync}=await import('node:child_process');
 const cmd=name=>JSON.parse(execFileSync('npx',['convex','run','family:'+name,JSON.stringify({family})],{encoding:'utf8'}));
 assert.equal(cmd('prepareBirthdayV3').already,false);
@@ -80,3 +81,27 @@ assert.deepEqual(JSON.parse(records.find(r=>r.key===SENIOR_BIRTHDAY_ID).payload)
 assert.throws(()=>cmd('cancelBirthdayV3Preparation'),/BIRTHDAY_V3_ALREADY_USED/);
 await deny(owner.c.mutation(api.family.offlinePermit,{family,calendarProtocol:2}),'CALENDAR_UPDATE_REQUIRED');
 console.log('PASS contact gate, reversible preflight, owner-only profile, v2 blocked after activation');
+
+const roleChange=(u,subject,role,expectedVersion=0,space=family)=>u.c.mutation(api.family.updateMemberRole,{family:space,subject,role,expectedVersion});
+const managedMember=(await owner.c.query(api.family.namedMembers,{family})).find(m=>m.name==='Test');
+assert.ok(managedMember);
+await deny(roleChange(editor,managedMember.subject,'reader'),'ACCESS_DENIED');
+await deny(roleChange(owner,owner.id,'reader'),'ACCESS_DENIED');
+const second=await owner.c.mutation(api.family.createSpace,{name:'Another fictional family',code:'ZX'+randomBytes(3).toString('hex')});
+await deny(roleChange(owner,managedMember.subject,'reader',0,second),'ACCESS_DENIED');
+assert.equal((await roleChange(owner,managedMember.subject,'reader')).permissionVersion,1);
+assert.equal((await child.query(api.family.myFamilies,{})).find(f=>f.id===family).role,'reader');
+assert.equal((await child.mutation(api.family.offlinePermit,{family,calendarProtocol:3})).permissionVersion,1);
+await deny(v3(child,[event('stale-editor',managedMember.subject)]),'PERMISSION_CHANGED');
+await deny(roleChange(owner,managedMember.subject,'editor',0),'PERMISSION_CHANGED');
+assert.equal((await roleChange(owner,managedMember.subject,'senior',1)).permissionVersion,2);
+assert.equal((await child.mutation(api.family.offlinePermit,{family,calendarProtocol:3})).seniorAdd,true);
+const currentWrite=changes=>child.mutation(api.family.commit,{family,operation:randomUUID(),calendarProtocol:3,permissionVersion:2,changes});
+await deny(currentWrite([event('spoof-after-change',owner.id)]),'ACCESS_DENIED');
+assert.ok((await currentWrite([event('senior-after-change',managedMember.subject)])).ok);
+assert.equal((await roleChange(owner,managedMember.subject,'editor',2)).permissionVersion,3);
+await deny(currentWrite([event('stale-senior',managedMember.subject)]),'PERMISSION_CHANGED');
+assert.equal((await child.query(api.family.myFamilies,{})).find(f=>f.id===family).role,'editor');
+assert.equal((await owner.c.query(api.family.namedMembers,{family})).length,count);
+assert.ok((await owner.c.query(api.family.changes,{family,after:0,calendarProtocol:3})).find(r=>r.key===SENIOR_BIRTHDAY_ID));
+console.log('PASS family-scoped roles, immutable owner, stale version fencing, senior restrictions, preserved membership and records');
