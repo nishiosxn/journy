@@ -1,40 +1,146 @@
-name: Journy — release preflight (no deployment)
+name: Journy — publication contrôlée
 on:
+  workflow_run:
+    workflows: [Journy CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       candidate:
-        description: Exact tested main SHA
+        description: SHA exact à publier (main déjà validée)
         required: true
         type: string
+      backup_verified:
+        description: Sauvegarde privée Convex récente vérifiée (obligatoire si backend changé)
+        required: true
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
+concurrency:
+  group: journy-production
+  cancel-in-progress: false
 jobs:
-  verify:
-    if: github.ref == 'refs/heads/main'
+  preflight:
+    if: >-
+      github.repository == 'nishiosxn/journy' &&
+      vars.JOURNY_RELEASE_READY == 'enabled' &&
+      ((github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      candidate: ${{ steps.guard.outputs.candidate }}
+      previous: ${{ steps.guard.outputs.previous }}
+      backend: ${{ steps.guard.outputs.backend }}
+    env:
+      CANDIDATE: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || inputs.candidate }}
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ env.CANDIDATE }}
+          fetch-depth: 0
           persist-credentials: false
-      - name: Require exact CI-green candidate
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CANDIDATE: ${{ inputs.candidate }}
-        run: |
-          set -euo pipefail
-          test "$CANDIDATE" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD)" = "$CANDIDATE"
-          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$CANDIDATE&per_page=30" --jq '.workflow_runs | any(.head_sha == env.CANDIDATE and .conclusion == "success")' | grep -Fx true
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm ci --no-audit --no-fund
-      - name: Production-shaped build, no credentials or deployment
+      - name: Require CI green on exact current main and backup for backend changes
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BACKUP_SHA: ${{ vars.JOURNY_BACKUP_SHA }}
+          BACKUP_MANUAL: ${{ github.event_name == 'workflow_dispatch' && inputs.backup_verified }}
         run: |
-          JOURNY_PLAN=free JOURNY_REGION=aws-eu-west-1 JOURNY_NO_PAYMENT_METHOD=confirmed JOURNY_STATIC_HOST=render-free JOURNY_RC_SHA="$GITHUB_SHA" JOURNY_APP_ORIGIN=https://journy-v11-fixture.onrender.com VITE_JOURNY_SYNC_PREVIEW=true VITE_CONVEX_URL=https://journy-rc-fixture.eu-west-1.convex.cloud VITE_JOURNY_EXTENDED_CALENDAR=true JOURNY_EXTENDED_CALENDAR_APPROVED=confirmed npm run build:rc1
+          set -euo pipefail
+          [[ "$CANDIDATE" =~ ^[a-f0-9]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$CANDIDATE&branch=main&event=push&per_page=30" --jq '.workflow_runs | any(.head_sha == env.CANDIDATE and .head_branch == "main" and .event == "push" and .conclusion == "success")' | grep -Fx true
+          result="$(node deploy/release-guard.mjs inspect "$CANDIDATE")"
+          previous="$(sed -n 's/^previous=//p' <<< "$result")"
+          backend="$(sed -n 's/^backend=//p' <<< "$result")"
+          [[ "$previous" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$backend" == true || "$backend" == false ]]
+          if [ "$backend" = true ]; then
+            test "$BACKUP_SHA" = "$CANDIDATE" || test "$BACKUP_MANUAL" = true
+          fi
+          printf 'candidate=%s\nprevious=%s\nbackend=%s\n' "$CANDIDATE" "$previous" "$backend" >> "$GITHUB_OUTPUT"
+      - name: Production-shaped build without secrets
+        run: |
+          npm ci --no-audit --no-fund
+          JOURNY_PLAN=free JOURNY_REGION=aws-eu-west-1 JOURNY_NO_PAYMENT_METHOD=confirmed JOURNY_STATIC_HOST=render-free JOURNY_RC_SHA="$CANDIDATE" JOURNY_APP_ORIGIN=https://journy-v11-fixture.onrender.com VITE_JOURNY_SYNC_PREVIEW=true VITE_CONVEX_URL=https://journy-rc-fixture.eu-west-1.convex.cloud VITE_JOURNY_EXTENDED_CALENDAR=true JOURNY_EXTENDED_CALENDAR_APPROVED=confirmed npm run build:rc1
           bash experiments/pocket-tts-fr/build-integration.sh
           node scripts/build-pwa.mjs
-          node -e "if(JSON.parse(require('fs').readFileSync('dist/release.json')).revision!==process.env.GITHUB_SHA)process.exit(1)"
-          echo "Preflight only. No Convex or Render deployment."
+          node -e "if(JSON.parse(require('fs').readFileSync('dist/release.json')).revision!==process.env.CANDIDATE)process.exit(1)"
+  publish:
+    needs: preflight
+    if: needs.preflight.outputs.candidate != needs.preflight.outputs.previous
+    environment: journy-v11-preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      contents: write
+      actions: read
+    env:
+      CANDIDATE: ${{ needs.preflight.outputs.candidate }}
+      PREVIOUS: ${{ needs.preflight.outputs.previous }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CANDIDATE }}
+          fetch-depth: 0
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify unchanged live and main; check hook before backend
+        env:
+          JOURNY_RENDER_DEPLOY_HOOK: ${{ secrets.JOURNY_RENDER_DEPLOY_HOOK }}
+        run: |
+          set -euo pipefail
+          node deploy/release-guard.mjs verify "$CANDIDATE" "$PREVIOUS"
+          node deploy/release-guard.mjs check-hook "$CANDIDATE"
+      - name: Preserve previous live code by exact non-overwriting tag
+        run: |
+          set -euo pipefail
+          ref="refs/tags/backup/live-$PREVIOUS"
+          found="$(git ls-remote --tags origin "$ref" | cut -f1)"
+          if [ -z "$found" ]; then
+            git tag "backup/live-$PREVIOUS" "$PREVIOUS"
+            git push origin "$ref:$ref"
+          fi
+          test "$(git ls-remote --tags origin "$ref" | cut -f1)" = "$PREVIOUS"
+      - name: Install locked dependencies without production secrets
+        run: npm ci --no-audit --no-fund
+      - name: Generate and typecheck backend locally, no production credentials
+        if: needs.preflight.outputs.backend == 'true'
+        run: |
+          set -euo pipefail
+          unset CONVEX_DEPLOY_KEY CONVEX_DEPLOYMENT CONVEX_SELF_HOSTED_URL CONVEX_SELF_HOSTED_ADMIN_KEY CONVEX_URL CONVEX_ACCESS_TOKEN
+          export HOME="$RUNNER_TEMP/journy-release-anonymous"
+          mkdir -p "$HOME"
+          test ! -f .env.local
+          test ! -f .env
+          ./node_modules/.bin/convex dev --once
+          grep -Eq '^(VITE_)?CONVEX_URL=http://(127\.0\.0\.1|localhost):[0-9]+/?$' .env.local
+          cp deploy/convex-preflight-tsconfig.json convex/tsconfig.json
+          ./node_modules/.bin/tsc --project convex/tsconfig.json --noEmit
+          rm -f .env.local
+          rm -rf .convex
+      - name: Deploy exact compatible backend only when changed
+        if: needs.preflight.outputs.backend == 'true'
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.JOURNY_CONVEX_DEPLOY_KEY }}
+        run: node deploy/release-guard.mjs backend "$CANDIDATE" "$PREVIOUS"
+      - name: Verify live backend without privileged credential
+        run: node deploy/family-calendar-remote-smoke.mjs
+      - name: Deploy exact frontend commit after backend passes
+        env:
+          JOURNY_RENDER_DEPLOY_HOOK: ${{ secrets.JOURNY_RENDER_DEPLOY_HOOK }}
+        run: node deploy/release-guard.mjs render "$CANDIDATE" "$PREVIOUS"
+      - name: Verify publicly served commit and PWA assets
+        run: |
+          node deploy/release-guard.mjs await-live "$CANDIDATE"
+          node deploy/public-proof.mjs "$CANDIDATE"

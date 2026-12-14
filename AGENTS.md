@@ -9,4 +9,4 @@
 - Conserver Convex Free EU-West-1, Render statique gratuit, l'adresse https://journy-v11-rc1-f2p2.onrender.com et l'identité PWA. Aucun abonnement, carte bancaire, dépassement payant ou changement d'infrastructure sans accord.
 - Ne supprimer aucune référence Git non archivée. Vérifier la portée et l'intégrité de l'archive, protéger les refs utilisées par Render et Convex. Ne jamais utiliser un tag d'archive comme branche de production.
 - Après publication : vérifier le commit réellement servi (release.json), service worker et ressources, accès et synchronisation, indiquer les limites des tests sur appareils réels.
-- Pendant la restructuration, `deploy.yml` est un contrôle sans publication ; le circuit Render/Convex existant reste inchangé jusqu'à validation des phases de migration et de mise en service.
+- Le workflow deploy.yml ne publie que si JOURNY_RELEASE_READY=enabled, sur main exacte validée ; une fusion autorisée est l'acte de publication. Les migrations backend exigent une sauvegarde privée attestée pour ce SHA. Ne jamais activer le circuit avant configuration et vérification des secrets et protections.

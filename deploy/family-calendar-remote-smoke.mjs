@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {ConvexHttpClient} from "convex/browser";
+import {anyApi as api} from "convex/server";
+const cloud="https://brainy-armadillo-433.eu-west-1.convex.cloud",site=cloud.replace(/\.cloud$/,".site"),app="https://journy-v11-rc1-f2p2.onrender.com",c=new ConvexHttpClient(cloud);
+assert.equal(await c.query(api.auth.isAuthenticated,{}),false);
+assert.equal(await c.query(api.family.myAccess,{}),null);
+assert.equal(await c.query(api.family.myAccount,{}),null);
+const r=await fetch(site+"/photo",{method:"OPTIONS",headers:{Origin:app,"Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"authorization,content-type"},redirect:"error",signal:AbortSignal.timeout(15000)});
+assert.equal(r.status,204);assert.equal(r.headers.get("access-control-allow-origin"),app);
+console.log("PASS live anonymous access and exact origin CORS. No account or data writes.");
