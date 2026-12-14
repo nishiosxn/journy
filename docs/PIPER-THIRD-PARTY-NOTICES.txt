@@ -1,9 +1,0 @@
-JOURNY - PINNED PIPER INTEGRATION CANDIDATE - PRIVATE TEST ONLY
-Piper voice: fr_FR-siwis-medium, Rhasspy/Michael Hansen, exact revision c10ece1aade47bb51c153c893d14e5bf8e5b7117.
-https://huggingface.co/rhasspy/piper-voices/tree/c10ece1aade47bb51c153c893d14e5bf8e5b7117/fr/fr_FR/siwis/medium
-SIWIS French Speech Synthesis Database, CC BY 4.0, original dataset https://datashare.is.ed.ac.uk/handle/10283/2353 ; https://creativecommons.org/licenses/by/4.0/ . See included MODEL_CARD. Model unchanged.
-ONNX Runtime Web 1.18.0, MIT, https://github.com/microsoft/onnxruntime/tree/v1.18.0 ; package notices included.
-Phonemizer compiled from rhasspy/espeak-ng 0f65aa301e0d6bae5e172cc74197d32a6182200f and wide-video/piper-phonemize bfc2e7549957829b0227c66a305d11cc88167bda using Emscripten 3.1.47. eSpeak NG GPL-3.0-or-later; Journy text adapter and worker marked GPL-3.0-or-later. See upstream licenses and patches. No upstream precompiled npm phonemizer is distributed in this candidate.
-GNU GPL: https://www.gnu.org/licenses/gpl-3.0.html
-Source candidate: source/phonemizer-corresponding-source.tar.gz beside this notice (source/sha256.txt). Contains pinned upstream trees, patch files, adapter/worker and build recipes, provenance and dependency lock. Source download is separate from runtime cache.
-Release gate: verify archive completeness and actual rebuilt output, all upstream notices/data licenses, compatibility and GPL scope of combined browser application (including any necessary source of the application), and free equivalent source access beside any public binary. No legal clearance is claimed. No public binary deployment until these conditions and integration tests are validated.

@@ -1,9 +1,0 @@
-# V1.2 — candidat isolé
-
-Base live : 4885919. Première étape : simplification des deux tutoriels, cadeau avec dédicace principale, flèche de navigation, bouton suivant unique ; durée personnalisée avec un champ et un sélecteur d’unité, normalisation et garde de compatibilité conservées. Tests Chromium et WebKit adaptés et déclenchés sur branche isolée ; les résultats restent à vérifier. Aucun déploiement, aucune donnée nominative, aucune modification Convex. À faire : profil senior et anniversaire, permissions admin/proches/senior avec preuve serveur, formulaire senior et modal sans scroll, transition réelle calendrier v2 et validation physique.
-
-## Profil et accès senior (candidat, non déployé)
-Format anniversaire existant avec identifiant réservé, pas de nouveau schéma ni suppression. Le nom du profil remplace le prénom dérivé du libellé de famille sur les clients mis à jour. Date requise, âge dérivé, anniversaire personnalisé et déduplication d'affichage des doublons exacts. L'accès écriture est annoncé par le permis Convex et protégé côté serveur par le rôle owner. Senior : autorisation distincte, uniquement création d'un rendez-vous neuf attribué au compte, pas de modification, suppression, photo, profil, réglage ou lecture supplémentaire. Ancien backend : fonctionnalités bloquées par défaut. Tests locaux à vérifier ; aucun déploiement réel. Le formulaire senior personnalisé et le layout restent à finir.
-
-## Saisie et sécurité
-Sélecteur personnalisé également dans le parcours senior à quatre étapes, récapitulatif date/heure/durée sans lieu/catégorie. La fenêtre familiale distingue informations essentielles et options avancées. Nouveau test serveur direct : profil protégé, lecteur interdit, senior création seule (y compris lots de créations), usurpation/modification/suppression refusées, code famille réservé au propriétaire. Tests CI à vérifier, notamment le non-défilement effectif. Aucun changement de production.
