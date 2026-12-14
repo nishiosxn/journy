@@ -1,0 +1,12 @@
+# AGENTS.md — Journy
+## Règles impératives
+- Répondre en français. Développer sur `work` uniquement ; `main` est la production. Ne jamais travailler directement sur main, ne jamais forcer un push ou réécrire l'historique.
+- Partir de la version actuelle et vérifier le commit Render avant une publication. Respecter le design, les comptes et les données existantes. Ne jamais effacer/réinitialiser les données, le stockage local, les photos ou les sessions pour résoudre un problème.
+- GitHub Actions `ci.yml` : Chromium et WebKit, comptes, rôles, synchronisation, données hors ligne, PWA, voix et calendrier. Les tests utilisent uniquement des données fictives et un Convex local ; aucun secret ni donnée réelle dans les logs, artefacts ou dépôts.
+- Exécuter les contrôles du changement, corriger les échecs et attendre les résultats du commit exact. Ne jamais déclarer une CI ou publication réussie sans preuve.
+- Publication : autorisation explicite du propriétaire (une seule pour la même mise à jour), sauvegarde du code publié précédent par tag immuable, sauvegarde privée vérifiée des données avant changement backend risqué, migration additive compatible avant frontend. Ne pas utiliser une restauration destructive comme rollback automatique.
+- Ne pas introduire de délai d'attente systématique. Préférer des migrations rétrocompatibles, préserver les champs inconnus et empêcher les écritures obsolètes sans perdre les brouillons. La protection de transition V1.2.1 reste en place tant qu'un remplacement éprouvé n'est pas publié. Aucun changement de rôles ni activation de famille sans autorisation.
+- Conserver Convex Free EU-West-1, Render statique gratuit, l'adresse https://journy-v11-rc1-f2p2.onrender.com et l'identité PWA. Aucun abonnement, carte bancaire, dépassement payant ou changement d'infrastructure sans accord.
+- Ne supprimer aucune référence Git non archivée. Vérifier la portée et l'intégrité de l'archive, protéger les refs utilisées par Render et Convex. Ne jamais utiliser un tag d'archive comme branche de production.
+- Après publication : vérifier le commit réellement servi (release.json), service worker et ressources, accès et synchronisation, indiquer les limites des tests sur appareils réels.
+- Pendant la restructuration, `deploy.yml` est un contrôle sans publication ; le circuit Render/Convex existant reste inchangé jusqu'à validation des phases de migration et de mise en service.
