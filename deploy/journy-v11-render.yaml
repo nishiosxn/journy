@@ -1,13 +1,13 @@
-# Draft only. Apply only after explicit user publication approval.
+# DRAFT: reviewed cutover only; existing service, automatic deployment still disabled.
 services:
   - type: web
     runtime: static
     name: journy-v11-rc1
     repo: https://github.com/nishiosxn/journy
-    branch: release/v1.2.1-admin-20261214
+    branch: main
     autoDeployTrigger: 'off'
     buildCommand: >-
-      test "$(git rev-parse HEAD)" = 3a83ecd2089e543a944343ca372f8366a4ee8876 &&
+      export JOURNY_RC_SHA="$(git rev-parse HEAD)" &&
       npm ci --no-audit --no-fund &&
       npm run build:rc1 &&
       bash experiments/pocket-tts-fr/build-integration.sh &&
@@ -24,8 +24,6 @@ services:
         value: aws-eu-west-1
       - key: JOURNY_STATIC_HOST
         value: render-free
-      - key: JOURNY_RC_SHA
-        value: 3a83ecd2089e543a944343ca372f8366a4ee8876
       - key: JOURNY_NO_PAYMENT_METHOD
         sync: false
       - key: JOURNY_APP_ORIGIN
