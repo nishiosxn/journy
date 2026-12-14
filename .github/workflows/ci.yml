@@ -60,7 +60,6 @@ jobs:
           node --input-type=module -e 'import {ConvexHttpClient} from "convex/browser";import {anyApi} from "convex/server";const c=new ConvexHttpClient("http://127.0.0.1:3210");for(let i=0;i<60;i++){try{await c.query(anyApi.auth.isAuthenticated,{});console.log("Local backend ready");process.exit(0)}catch{await new Promise(r=>setTimeout(r,1000))}}process.exit(1)'
           node --experimental-transform-types tests/calendar-protocol-local.test.mjs
           node --experimental-transform-types tests/admin-local.test.mjs
-          node --experimental-transform-types tests/birthday-compat-local.test.mjs
           python tests/family-tutorial-accounts.py "${{ matrix.browser }}"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -145,4 +144,41 @@ jobs:
         with:
           name: family-tutorial-layout-${{ matrix.browser }}
           path: tutorial-proof/
+          if-no-files-found: warn
+
+  compatibility-migration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - name: Seed actual previous backend, then upgrade same local deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset CONVEX_DEPLOY_KEY CONVEX_DEPLOYMENT CONVEX_SELF_HOSTED_URL CONVEX_SELF_HOSTED_ADMIN_KEY CONVEX_URL
+          export HOME="$RUNNER_TEMP/journy-migration-home"
+          mkdir -p "$HOME"
+          test ! -f .env.local
+          git fetch --depth=1 origin 3a83ecd2089e543a944343ca372f8366a4ee8876
+          git restore --source=3a83ecd2089e543a944343ca372f8366a4ee8876 --staged --worktree -- convex shared
+          npx convex dev --once
+          grep -Eq '^(VITE_)?CONVEX_URL=http://(127\.0\.0\.1|localhost):3210/?$' .env.local
+          npx convex env set JOURNY_LOCAL_TEST true
+          npx convex dev > "$RUNNER_TEMP/migration-convex.log" 2>&1 &
+          BACKEND=$!
+          trap 'kill "$BACKEND" 2>/dev/null || true' EXIT
+          trap 'tail -n 50 "$RUNNER_TEMP/migration-convex.log" || true' ERR
+          node tests/v4-inplace-migration.mjs
+          node --experimental-transform-types tests/birthday-compat-local.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-migration-log
+          path: ${{ runner.temp }}/migration-convex.log
           if-no-files-found: warn
