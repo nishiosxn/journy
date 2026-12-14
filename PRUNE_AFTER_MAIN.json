@@ -1,0 +1,50 @@
+[
+  {
+    "branch": "release/v0.9.1-beta",
+    "sha": "81d488ef0a075b043fb7ff4e9ac2b61c8a0efe32"
+  },
+  {
+    "branch": "release/v1.2.1-admin-20261214",
+    "sha": "3a83ecd2089e543a944343ca372f8366a4ee8876"
+  },
+  {
+    "branch": "work/piper-pinned-integration",
+    "sha": "94b1d49ad43ab5543ab035327d2bca2d52e496b5"
+  },
+  {
+    "branch": "work/pocket-estelle-integration",
+    "sha": "adb59bfe004fdb0ff75f56d269fcba1295e8229e"
+  },
+  {
+    "branch": "work/v0.9",
+    "sha": "811a292392fdbc3d4ec9a093f08acdbfb66440e8"
+  },
+  {
+    "branch": "work/v0.9.1",
+    "sha": "81d488ef0a075b043fb7ff4e9ac2b61c8a0efe32"
+  },
+  {
+    "branch": "work/v0.9.2",
+    "sha": "8f697bffc447d9df6eef8cf572c2d2633feee028"
+  },
+  {
+    "branch": "work/v1.1-render-plan",
+    "sha": "2c6deb31da8549cb9144d804fca20f5cfed1cc00"
+  },
+  {
+    "branch": "work/v1.2-senior-comfort",
+    "sha": "7eb9e2f2a75d272dd901a7b4e014422b1c9ad27a"
+  },
+  {
+    "branch": "work/v1.2.1-admin",
+    "sha": "3a83ecd2089e543a944343ca372f8366a4ee8876"
+  },
+  {
+    "branch": "work/v1.2.1-transition-proof",
+    "sha": "90341d5b88b388aafde37fdfaa1f68272584aa3b"
+  },
+  {
+    "branch": "work/v121-live-proof",
+    "sha": "9a26db80ce540c134a1e8945e83caf8b423faf74"
+  }
+]

@@ -1,0 +1,30 @@
+name: Archive and prune verified post-cutover refs
+on:
+  push:
+    branches: [archive/pre-two-branch-20261214]
+    paths: ['PRUNE_AFTER_MAIN.json']
+permissions:
+  contents: write
+  actions: read
+  pull-requests: read
+  deployments: read
+jobs:
+  prune:
+    if: github.repository == 'nishiosxn/journy' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: true
+      - name: Audit environment policy only, no secrets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/environments/journy-v11-preflight" --jq '{name, deployment_branch_policy, protections: [.protection_rules[].type]}' || echo "Environment metadata unavailable"
+          gh api "repos/$GITHUB_REPOSITORY/environments/journy-v11-preflight/deployment-branch-policies" --jq '[.branch_policies[] | {name,type}]' || echo "Branch policy metadata unavailable"
+      - name: Tag and verify snapshot, then prune exact historical refs atomically
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python prune-after-main.py
