@@ -6,14 +6,14 @@ export function phoneHref(phone:string){return validPhone(phone)?'tel:'+phone.re
 
 // Legacy clients must receive their original strict birthday shape, including on conflict.
 export function birthdayForProtocol(payload:string|null,protocol?:number):string|null{
- if(payload===null||protocol===3)return payload;
+ if(payload===null||protocol===4)return payload;
  const p=JSON.parse(payload);
  const {lastName,phone,...legacy}=p;
  return birthdayHasContacts(p)?JSON.stringify(legacy):payload;
 }
 // Called only after revision and permission checks. Legacy updates cannot erase unknown fields.
 export function preserveBirthdayContacts(payload:string|null,previous:string|null,protocol?:number):string|null{
- if(protocol===3||previous===null||payload===null)return payload;
+ if(protocol===4||previous===null||payload===null)return payload;
  const old=JSON.parse(previous);
  if(!birthdayHasContacts(old))return payload;
  const next=JSON.parse(payload);

@@ -34,7 +34,8 @@ test('old protocol drain, rollback and explicit activation',()=>{
  assert.equal(acceptsCalendarProtocol(f,3),true);
  assert.equal(acceptsCalendarProtocol({...f,birthdayV3Since:since},2),false);
  assert.equal(acceptsCalendarProtocol({...f,birthdayV3Since:since},3),true);
- assert.equal(acceptsCalendarProtocol(f,4),false);
+ assert.equal(acceptsCalendarProtocol(f,4),true);
+ assert.equal(acceptsCalendarProtocol(f,5),false);
  assert.equal(acceptsCalendarProtocol({calendarV2Used:true},undefined),false);
  assert.equal(calendarWritesReady({},2,end,true),false);
  assert.equal(calendarWritesReady(f,undefined,end,true),false);
