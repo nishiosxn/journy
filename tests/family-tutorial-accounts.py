@@ -1,6 +1,7 @@
 """Actual local Convex accounts and role gates. No production service."""
 import sys,re,json,subprocess
 from uuid import uuid4
+from datetime import datetime,timezone
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 URL="http://127.0.0.1:4173/"
@@ -179,7 +180,7 @@ def run(browser,engine):
         expect(senior.locator(".senior-bottom-nav").get_by_role("button",name="Ajouter",exact=True)).to_have_count(0)
         expect(senior.locator(".access-screen")).to_have_count(0)
         contexts[3].set_offline(False)
-        senior.clock.set_fixed_time(__import__("datetime").datetime.now(__import__("datetime").timezone.utc))
+        senior.clock.set_fixed_time(datetime.now(timezone.utc))
         ready(senior)
         expect(senior.locator(".senior-bottom-nav").get_by_role("button",name="Ajouter",exact=True)).to_be_visible()
         print(engine,"PASS trusted senior automatic cached read-only access and authorized reconnection",flush=True)

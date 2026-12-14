@@ -22,7 +22,7 @@ export function dueReminders(events:CalendarEvent[],p:Preferences,now:Date):DueR
  // Recover only the most recent elapsed lead, not a backlog of alerts. The existing durable claim prevents repeats.
  const lead=reminderLeads(event,p).filter(n=>at-n*60000<=nowMs).sort((a,b)=>a-b)[0];if(lead!==undefined)out.push({event,lead,due:at-lead*60000,key:JSON.stringify([event.id,event.date,event.time,lead])});
  }
- return out.sort((a,b)=>a.due-b.due||a.event.id.localeCompare(b.event.id));
+ return out.sort((a,b)=>(a.due+a.lead*60000)-(b.due+b.lead*60000)||a.event.id.localeCompare(b.event.id));
 }
 export function localDate(d:Date){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
 export function parseSpoken(input:string,now:Date):{title:string;date?:string;time?:string}{
