@@ -6,7 +6,7 @@ import {anyApi as api} from 'convex/server';
 import {SENIOR_BIRTHDAY_ID} from '../shared/senior-profile.ts';
 assert.match(readFileSync('.env.local','utf8'),/^(?:VITE_)?CONVEX_URL=http:\/\/127\.0\.0\.1:3210\/?\s*$/m);
 assert.ok(!process.env.CONVEX_DEPLOY_KEY&&!process.env.CONVEX_DEPLOYMENT);
-async function user(role){const name=role+'_profile_'+randomBytes(4).toString('hex'),password='Fixture-only-'+randomBytes(16).toString('hex'),c=new ConvexHttpClient('http://127.0.0.1:3210');const r=await c.mutation(api.auth.signUpWithUsernamePassword,{username:name,password,standalone:true});assert.equal(r.status,'complete');c.setAuth(r.tokens.accessToken);return {c,id:String(r.tokens.userId),name}}
+async function user(role){const name=role+'_profile_'+randomBytes(4).toString('hex'),password='Fixture-only-'+randomBytes(16).toString('hex'),c=new ConvexHttpClient('http://127.0.0.1:3210');const r=await c.mutation(api.auth.signUpWithUsernamePassword,{username:name,password,standalone:true});assert.equal(r.status,'complete');c.setAuth(r.tokens.accessToken);return {c,id:String(r.tokens.userId),name,password}}
 const owner=await user('owner'),editor=await user('editor'),senior=await user('senior'),reader=await user('reader');
 const code='QZ'+randomBytes(3).toString('hex'),family=await owner.c.mutation(api.family.createSpace,{name:'Fixture profile family',code});
 for(const [u,role] of [[editor,'editor'],[senior,'senior'],[reader,'reader']]){
@@ -35,6 +35,10 @@ await deny(write(senior,[{...ev,base:2,payload:null}]),'ACCESS_DENIED');
 await deny(write(senior,[ev]),'ACCESS_DENIED');
 await deny(write(reader,[event('reader',reader.id)]),'ACCESS_DENIED');
 await deny(editor.c.mutation(api.family.setFamilyCode,{family,code:'12345678'}),'ACCESS_DENIED');
+await deny(editor.c.mutation(api.family.revealFamilyCode,{family,password:editor.password}),'ACCESS_DENIED');
+assert.equal((await owner.c.mutation(api.family.revealFamilyCode,{family,password:'Not-the-owner-password!'})).status,'invalid');
+assert.deepEqual(await owner.c.mutation(api.family.revealFamilyCode,{family,password:owner.password}),{status:'ok',code});
+console.log('PASS family code owner reauthentication and encrypted roundtrip');
 assert.equal((await owner.c.query(api.family.changes,{family,after:0,calendarProtocol:2})).length,2);
 console.log('PASS profile owner-only, family admin restrictions, senior create-only, spoof/edit/delete denied, reader denied');
 const device=randomUUID(),build="a".repeat(40);

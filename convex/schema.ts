@@ -6,7 +6,7 @@ export const kind=v.union(v.literal("event"),v.literal("birthday"),v.literal("me
 export default defineSchema({
  inviteAttemptBudget:defineTable({key:v.string(),window:v.number(),day:v.number(),attempts:v.number(),dayAttempts:v.number()}).index("by_key",["key"]),
  users:defineTable({ownerGrant:v.optional(v.boolean()),displayName:v.optional(v.string())}),
- familyCodes:defineTable({family:v.id("families"),digest:v.string()}).index("by_family",["family"]).index("by_digest",["digest"]),
+ familyCodes:defineTable({family:v.id("families"),digest:v.string(),sealed:v.optional(v.object({iv:v.string(),ciphertext:v.string()}))}).index("by_family",["family"]).index("by_digest",["digest"]),
  familyRequests:defineTable({family:v.id("families"),subject:v.string()}).index("by_family_subject",["family","subject"]).index("by_subject",["subject"]).index("by_family",["family"]),
  ownerCodes:defineTable({digest:v.string(),expires:v.number(),used:v.boolean()}).index("by_digest",["digest"]),
  families:defineTable({name:v.string(),seniorName:v.optional(v.string()),revision:v.number(),createdBy:v.string(),photoBytes:v.optional(v.number()),calendarV2Since:v.optional(v.number()),calendarV2Used:v.optional(v.boolean()),birthdayV3Since:v.optional(v.number()),birthdayV3Used:v.optional(v.boolean()),permissionV3Used:v.optional(v.boolean()),birthdayCompatibilityV1:v.optional(v.boolean())}),

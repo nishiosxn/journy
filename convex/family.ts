@@ -70,18 +70,40 @@ export const canCreateSpace=query({args:{},handler:async ctx=>{
  const rows=await ctx.db.query("access").withIndex("by_subject",q=>q.eq("subject",String(u))).take(4);
  return rows.length<4&&(await ctx.db.query("families").take(12)).length<12;
 }});
+// Code recovery is opt-in via a separate server-only secret. Never store plaintext.
+const codeKeyHex=()=>process.env.JOURNY_FAMILY_CODE_KEY||(process.env.JOURNY_LOCAL_TEST==="true"?"ab".repeat(32):"");
+function decodeHex(s:string){return Uint8Array.from(s.match(/../g)||[],x=>parseInt(x,16));}
+function encodeHex(a:Uint8Array){return Array.from(a,x=>x.toString(16).padStart(2,"0")).join("");}
+async function codeKey(){const hex=codeKeyHex();if(!hex)return null;if(!/^[a-fA-F0-9]{64}$/.test(hex))throw Error("CODE_KEY_INVALID");return crypto.subtle.importKey("raw",decodeHex(hex),"AES-GCM",false,["encrypt","decrypt"]);}
+async function sealFamilyCode(family:string,code:string){const key=await codeKey();if(!key)return undefined;const iv=crypto.getRandomValues(new Uint8Array(12));const bytes=await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:new TextEncoder().encode("journy-family-code-v1:"+family)},key,new TextEncoder().encode(code));return {iv:encodeHex(iv),ciphertext:encodeHex(new Uint8Array(bytes))};}
+async function unsealFamilyCode(family:string,sealed:{iv:string;ciphertext:string}){const key=await codeKey();if(!key)throw Error("CODE_KEY_UNAVAILABLE");return new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:decodeHex(sealed.iv),additionalData:new TextEncoder().encode("journy-family-code-v1:"+family)},key,decodeHex(sealed.ciphertext)));}
+export const revealFamilyCode=mutation({args:{family:v.id("families"),password:v.string(),knownCode:v.optional(v.string())},handler:async(ctx,a)=>{
+ const m=await access(ctx,a.family,true,true);
+ if(!await consumeBudget(ctx,"reveal-code:"+m.subject,5,20)||!await consumeBudget(ctx,"reveal-code-global",20,100))return {status:"limited" as const};
+ if(a.password.length===0||a.password.length>128)return {status:"invalid" as const};
+ const verified=await ctx.runMutation((componentsGeneric() as any).authPassword.public.verifyPassword,{userId:m.subject,password:a.password}) as {success:boolean};
+ if(verified.success!==true)return {status:"invalid" as const};
+ const row=await ctx.db.query("familyCodes").withIndex("by_family",q=>q.eq("family",a.family)).unique();
+ if(!row)return {status:"missing" as const};
+ if(!codeKeyHex())return {status:"unconfigured" as const};
+ if(row.sealed){const code=await unsealFamilyCode(a.family,row.sealed);if(await easyDigest(code)!==row.digest)throw Error("CODE_INTEGRITY");return {status:"ok" as const,code};}
+ if(a.knownCode===undefined)return {status:"legacy" as const};
+ if(!familyCodePattern.test(a.knownCode)||await easyDigest(a.knownCode)!==row.digest)return {status:"invalid" as const};
+ const sealed=await sealFamilyCode(a.family,a.knownCode);if(!sealed)return {status:"unconfigured" as const};
+ await ctx.db.patch(row._id,{sealed});return {status:"ok" as const,code:a.knownCode};
+}});
 export const createSpace=mutation({args:{name:v.string(),code:v.string(),seniorName:v.optional(v.string())},handler:async(ctx,{name,code,seniorName})=>{
  const who=await subject(ctx);name=name.trim();if(!name||name.length>80)throw Error("INVALID_NAME");const d=await easyDigest(code);
  if((await ctx.db.query("access").withIndex("by_subject",q=>q.eq("subject",who)).take(4)).length>=4||(await ctx.db.query("families").take(12)).length>=12)throw Error("FAMILY_LIMIT");
  if(await ctx.db.query("familyCodes").withIndex("by_digest",q=>q.eq("digest",d)).unique())throw Error("DUPLICATE_FAMILY_CODE");
  const family=await ctx.db.insert("families",{name,...(seniorName!==undefined?{seniorName:cleanName(seniorName)}:{}),revision:0,createdBy:who});
- await ctx.db.insert("access",{family,subject:who,role:"owner"});await ctx.db.insert("familyCodes",{family,digest:d});return family;
+ await ctx.db.insert("access",{family,subject:who,role:"owner"});const sealed=await sealFamilyCode(family,code);await ctx.db.insert("familyCodes",{family,digest:d,...(sealed?{sealed}:{})});return family;
 }});
 export const setFamilyCode=mutation({args:{family:v.id("families"),code:v.string()},handler:async(ctx,a)=>{
  await access(ctx,a.family,true,true);const d=await easyDigest(a.code);
  const collision=await ctx.db.query("familyCodes").withIndex("by_digest",q=>q.eq("digest",d)).unique();if(collision&&collision.family!==a.family)throw Error("DUPLICATE_FAMILY_CODE");
  const old=await ctx.db.query("familyCodes").withIndex("by_family",q=>q.eq("family",a.family)).unique();
- if(old)await ctx.db.patch(old._id,{digest:d});else await ctx.db.insert("familyCodes",{family:a.family,digest:d});
+ const sealed=await sealFamilyCode(a.family,a.code);if(old?.sealed&&!sealed)throw Error("CODE_KEY_UNAVAILABLE");if(old)await ctx.db.patch(old._id,{digest:d,sealed});else await ctx.db.insert("familyCodes",{family:a.family,digest:d,...(sealed?{sealed}:{})});
 }});
 export const hasFamilyCode=query({args:{family:v.id("families")},handler:async(ctx,a)=>{
  await access(ctx,a.family,true,true);return !!await ctx.db.query("familyCodes").withIndex("by_family",q=>q.eq("family",a.family)).unique();
