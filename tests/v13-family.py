@@ -32,12 +32,14 @@ with sync_playwright() as p:
     expect(page.get_by_role("button",name="Modifier le souvenir portrait-fictif")).to_be_visible(timeout=15000)
     click("Modifier le souvenir portrait-fictif")
     d=page.get_by_role("dialog",name="Modifier le souvenir")
-    d.get_by_role("slider",name="Position verticale",exact=False).fill("15")
-    d.get_by_role("slider",name="Zoom",exact=False).fill("135")
+    d.get_by_role("slider",name="Position verticale",exact=False).press("Home")
+    d.get_by_role("slider",name="Position verticale",exact=False).press("ArrowRight")
+    d.get_by_role("slider",name="Zoom",exact=False).press("Home")
+    d.get_by_role("slider",name="Zoom",exact=False).press("ArrowRight")
     d.get_by_role("button",name="Enregistrer le souvenir").click()
     expect(d).to_have_count(0)
     saved=page.evaluate("JSON.parse(localStorage.getItem('journy-beta-v091')).photos.find(p=>p.title==='portrait-fictif')")
-    assert saved["crop"]=={"x":50,"y":15,"zoom":135},saved
+    assert saved["crop"]=={"x":50,"y":1,"zoom":101},saved
     assert saved["src"].startswith("data:image/jpeg;base64,")
     click("Rappels");click("Historique")
     expect(page.get_by_text("Aucun rendez-vous passé.",exact=True)).to_be_visible()
