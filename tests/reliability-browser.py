@@ -12,7 +12,7 @@ with sync_playwright() as p:
         {"id":"day","title":"Voyage toute la journée","date":"2027-01-05","time":"00:00","allDay":True,"duration":1440,"cat":"Famille","author":"Fixture","reminder":False},
         {"id":"timed","title":"Rendez-vous fictif à rattraper","date":"2027-01-05","time":"15:00","duration":60,"cat":"Santé","author":"Fixture","reminder":True,"reminderLeads":[60,15]},
         {"id":"past","title":"Rendez-vous déjà passé","date":"2027-01-05","time":"12:00","duration":60,"cat":"Autre","author":"Fixture","reminder":True}],
-        "prefs":{"seniorName":"Senior fictif","scale":"1.15","theme":"light","automatic":True,"leadTimes":[60,15],"quietEnabled":False,"voice":True,"read":True,"volume":80,"reminderSound":"combined:chime","weather":False},
+        "prefs":{"seniorName":"Senior fictif","scale":"1.15","theme":"light","automatic":True,"leadTimes":[60,15],"quietEnabled":False,"voice":True,"read":True,"volume":80,"reminderSound":"voice-chime","weather":False},
         "members":[],"photos":[],"messages":[]}
     page.add_init_script("if(!localStorage.getItem('journy-beta-v091'))localStorage.setItem('journy-beta-v091',"+json.dumps(json.dumps(fixture))+")")
     page.add_init_script("""window.__spoken=[];window.__tones=0;window.SpeechSynthesisUtterance=function(text){this.text=text};Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{getVoices(){return [{name:'Voix fictive locale',voiceURI:'local',lang:'fr-FR',localService:true,default:true}]},speak(u){window.__spoken.push(u.text);u.onstart?.();u.onend?.()},cancel(){}}});class AudioFake{constructor(){this.state='suspended';this.currentTime=0;this.destination={}}resume(){this.state='running';return Promise.resolve()}createOscillator(){return {frequency:{value:0},connect(){},disconnect(){},start(){window.__tones++},stop(){}}}createGain(){return {gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){},disconnect(){}}}}Object.defineProperty(window,'AudioContext',{value:AudioFake,configurable:true})""")
@@ -49,6 +49,17 @@ with sync_playwright() as p:
     diagnostic.get_by_role("button",name="Tester le son de la tablette",exact=True).click()
     expect(diagnostic.get_by_role("status")).to_contain_text("Sonnerie envoyée au système audio")
     assert page.evaluate("window.__tones")>before
+    # Manual test is synthetic, uses configured audio, and never saves or acknowledges an event.
+    page.get_by_role("button",name="Rappels",exact=True).click()
+    before=page.evaluate("window.__tones")
+    page.get_by_role("button",name="Tester un rappel",exact=True).click()
+    expect(reminder).to_contain_text("Rappel de test")
+    expect(reminder).to_contain_text("Repas familial ce midi")
+    assert "Rappel de test" in page.evaluate("window.__spoken.at(-1)")
+    page.clock.run_for(1000)
+    assert page.evaluate("window.__tones")>before
+    reminder.get_by_role("button",name="J’ai bien compris").click()
+    expect(reminder).to_have_count(0)
     saved=page.evaluate("JSON.parse(localStorage.getItem('journy-beta-v091')).events")
     assert saved==fixture["events"],saved
     print("PASS",ENGINE,"missed latest reminder, no duplicates after reload, day-long visual and speech, local audio diagnosis without calendar changes",flush=True)

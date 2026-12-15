@@ -58,6 +58,12 @@ with sync_playwright() as p:
    page.evaluate("async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update()}")
    wait_eval(page,"async()=>!!(await navigator.serviceWorker.getRegistration()).waiting",timeout=30000)
    button=page.get_by_role('button',name='Mettre à jour',exact=True);button.wait_for(timeout=15000)
+   popup=page.get_by_role('dialog',name='Mise à jour de Journy')
+   box=popup.bounding_box();assert box and abs(box['y']+box['height']/2-page.evaluate('innerHeight')/2)<3
+   assert page.locator('#pwa-notices').evaluate('(el)=>getComputedStyle(el).backgroundColor')=='rgba(15, 24, 20, 0.66)'
+   page.get_by_role('button',name='Plus tard',exact=True).click()
+   page.get_by_role('button',name='Mise à jour disponible',exact=True).click()
+   button.wait_for()
    # Mark the actual document, not localStorage, so a real navigation is required.
    page.evaluate("window.__oldJournyDocument=true")
    button.click()
