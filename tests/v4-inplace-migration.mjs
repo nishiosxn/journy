@@ -82,3 +82,26 @@ assert.deepEqual(await owner.c.query(api.family.reminderConfirmations,confirmArg
 assert.deepEqual(await photo(reader),jpeg);
 for(const r of before.filter(x=>x.key!==oldBirthday.key))assert.deepEqual((await read(owner,4)).find(x=>x.key===r.key&&x.kind===r.kind),r);
 console.log('PASS immediate V4 compatibility on populated prior database; existing V2/V3 clients, records and photo bytes preserved; unrelated family remains disabled');
+
+const reveal=(u,knownCode)=>u.c.mutation(api.family.revealFamilyCode,{family,password:u.credentials.password,...(knownCode!==undefined?{knownCode}:{})});
+await assert.rejects(reveal(editor),e=>String(e).includes("ACCESS_DENIED"));
+assert.equal((await reveal(owner)).status,"legacy");
+assert.equal((await reveal(owner,"WRONG123")).status,"invalid");
+assert.equal((await reveal(owner)).status,"legacy");
+assert.deepEqual(await reveal(owner,code),{status:"ok",code});
+assert.deepEqual(await reveal(owner),{status:"ok",code});
+assert.equal(await owner.c.query(api.family.hasFamilyCode,{family}),true);
+assert.equal(await reader.c.mutation(api.family.requestJoin,{code}),"member");
+const modern=(u)=>u.c.query(api.family.changes,{family,after:0,calendarProtocol:4,photoCropVersion:1});
+const prior=(await modern(owner)).find(r=>r.key==="photo-fixture");
+assert.equal(prior.photoCrop,null);
+const crop={x:33,y:18,zoom:140};
+assert.ok((await owner.c.mutation(api.family.commit,{family,operation:randomUUID(),calendarProtocol:4,photoCropVersion:1,changes:[{kind:"photo",key:prior.key,base:prior.revision,payload:prior.payload,photoCrop:crop}]})).ok);
+const current=(await modern(reader)).find(r=>r.key===prior.key);
+assert.deepEqual(current.photoCrop,crop);
+const old=(await read(editor,2)).find(r=>r.key===prior.key);
+assert.equal(old.photoCrop,undefined);
+assert.ok((await editor.c.mutation(api.family.commit,{family,operation:randomUUID(),calendarProtocol:2,changes:[{kind:"photo",key:old.key,base:old.revision,payload:JSON.stringify({...JSON.parse(old.payload),title:"Legacy caption fixture"})}]})).ok);
+assert.deepEqual((await modern(owner)).find(r=>r.key===prior.key).photoCrop,crop);
+assert.deepEqual(await photo(reader),jpeg);
+console.log("PASS legacy code enrollment without rotation, password reauthentication, legacy caption preserves crop and original bytes");

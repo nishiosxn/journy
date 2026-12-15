@@ -27,3 +27,14 @@ test('an acknowledged photo with missing local bytes is downloaded again without
 });
 
 test('first city selection replaces a projected null default and synchronizes, changes and clears',async()=>{let server=[],rev=0,da,db,ja,jb,sa,sb;const t={changes:async after=>server.filter(r=>r.revision>after),commit:async(op,edits)=>{for(const e of edits){const old=server.find(r=>r.kind===e.kind&&r.key===e.key);assert.equal(e.base,old?.revision??0);server=server.filter(r=>r.kind!==e.kind||r.key!==e.key);server.push({kind:e.kind,key:e.key,payload:e.payload,revision:++rev})}return {ok:true,revision:rev}},upload:async()=>{},download:async()=>''};const a=new SyncSession(t,{read:async()=>ja,write:async j=>{ja=structuredClone(j)}},prefs,d=>da=d,s=>sa=s,()=>true);const b=new SyncSession(t,{read:async()=>jb,write:async j=>{jb=structuredClone(j)}},{...prefs,weatherPlace:{name:'Old private city',latitude:1,longitude:2}},d=>db=d,s=>sb=s,()=>true);try{await a.open();await b.open();await until(()=>sa.state==='ready'&&sb.state==='ready');assert.equal(db.prefs.weatherPlace,null);for(const place of [{name:'Ville fictive A',latitude:43,longitude:2},{name:'Ville fictive B',latitude:44,longitude:3},null]){da.prefs.weatherPlace=place;assert.equal(await a.stage(da),true);await until(()=>server.some(r=>r.key==='weatherPlace'&&r.payload===JSON.stringify(place))&&ja.pending.length===0);await b.kick();assert.deepEqual(db.prefs.weatherPlace,place)}assert.equal(server.length,1);assert.equal(ja.conflicts.length,0);assert.equal(jb.conflicts.length,0)}finally{a.close();b.close()}});
+
+test('caption acknowledgment never discards a concurrently queued explicit crop reset',()=>{
+ const payload=JSON.stringify({id:'photo-fixture',title:'Caption',names:'',hasImage:true});
+ let j=applyRemote(emptyJournal(),[{kind:'photo',key:'photo-fixture',payload,revision:1,photoCrop:{x:40,y:20,zoom:130}}]);
+ const changed=JSON.stringify({...JSON.parse(payload),title:'New caption'});
+ j=queueEdit(j,{kind:'photo',key:'photo-fixture',payload:changed});
+ const sent=structuredClone(j.pending);
+ j=queueEdit(j,{kind:'photo',key:'photo-fixture',payload:changed,photoCrop:null});
+ j=acknowledge(j,sent,2);
+ assert.equal(j.pending.length,1);assert.equal(j.pending[0].photoCrop,null);assert.equal(j.pending[0].base,2);
+});
