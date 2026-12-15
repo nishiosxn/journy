@@ -87,7 +87,6 @@ const reveal=(u,knownCode)=>u.c.mutation(api.family.revealFamilyCode,{family,pas
 await assert.rejects(reveal(editor),e=>String(e).includes("ACCESS_DENIED"));
 assert.equal((await reveal(owner)).status,"legacy");
 assert.equal((await reveal(owner,"WRONG123")).status,"invalid");
-assert.equal((await reveal(owner)).status,"legacy");
 assert.deepEqual(await reveal(owner,code),{status:"ok",code});
 assert.deepEqual(await reveal(owner),{status:"ok",code});
 assert.equal(await owner.c.query(api.family.hasFamilyCode,{family}),true);

@@ -81,8 +81,8 @@ export const revealFamilyCode=mutation({args:{family:v.id("families"),password:v
  const m=await access(ctx,a.family,true,true);
  if(!await consumeBudget(ctx,"reveal-code:"+m.subject,5,20)||!await consumeBudget(ctx,"reveal-code-global",20,100))return {status:"limited" as const};
  if(a.password.length===0||a.password.length>128)return {status:"invalid" as const};
- const verified=await ctx.runMutation((componentsGeneric() as any).authPassword.public.verifyPassword,{userId:m.subject,password:a.password}) as {success:boolean};
- if(verified.success!==true)return {status:"invalid" as const};
+ const verified=await ctx.runMutation((componentsGeneric() as any).authPassword.public.verifyPassword,{userId:m.subject,password:a.password}) as {success:boolean;userError?:{error:string}};
+ if(verified.success!==true)return {status:verified.userError?.error==="RATE_LIMITED"?"limited" as const:"invalid" as const};
  const row=await ctx.db.query("familyCodes").withIndex("by_family",q=>q.eq("family",a.family)).unique();
  if(!row)return {status:"missing" as const};
  if(!codeKeyHex())return {status:"unconfigured" as const};
