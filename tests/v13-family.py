@@ -1,7 +1,7 @@
 """V1.3 local browser behavior. Fictional data only, both engines."""
 from playwright.sync_api import sync_playwright,expect
 from datetime import datetime
-import os,json
+import os,json,zlib,struct
 with sync_playwright() as p:
     browser=getattr(p,os.environ["JOURNY_BROWSER"]).launch()
     page=browser.new_page(viewport={"width":1280,"height":800},timezone_id="Europe/Paris")
@@ -21,6 +21,24 @@ with sync_playwright() as p:
     page.reload()
     click("Famille");click("Photos")
     expect(page.get_by_role("button",name="Modifier le souvenir Souvenir fictif V1.3")).to_be_visible()
+    # Synthetic portrait, no personal files.
+    def chunk(k,d):return struct.pack("!I",len(d))+k+d+struct.pack("!I",zlib.crc32(k+d)&0xffffffff)
+    w,h=100,180
+    raw=b"".join(b"\x00"+(bytes([210,75,55]) if y<90 else bytes([45,145,85]))*w for y in range(h))
+    portrait=b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack("!2I5B",w,h,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(raw))+chunk(b"IEND",b"")
+    click("Ajouter")
+    page.locator("input[name=photo]").set_input_files({"name":"portrait-fictif.png","mimeType":"image/png","buffer":portrait})
+    click("Ajouter au carnet")
+    expect(page.get_by_role("button",name="Modifier le souvenir portrait-fictif")).to_be_visible(timeout=15000)
+    click("Modifier le souvenir portrait-fictif")
+    d=page.get_by_role("dialog",name="Modifier le souvenir")
+    d.get_by_role("slider",name="Position verticale",exact=False).fill("15")
+    d.get_by_role("slider",name="Zoom",exact=False).fill("135")
+    d.get_by_role("button",name="Enregistrer le souvenir").click()
+    expect(d).to_have_count(0)
+    saved=page.evaluate("JSON.parse(localStorage.getItem('journy-beta-v091')).photos.find(p=>p.title==='portrait-fictif')")
+    assert saved["crop"]=={"x":50,"y":15,"zoom":135},saved
+    assert saved["src"].startswith("data:image/jpeg;base64,")
     click("Rappels");click("Historique")
     expect(page.get_by_text("Aucun rendez-vous passé.",exact=True)).to_be_visible()
     click("À venir / en cours")
