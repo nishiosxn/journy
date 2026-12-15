@@ -107,3 +107,19 @@ assert.equal((await child.query(api.family.myFamilies,{})).find(f=>f.id===family
 assert.equal((await owner.c.query(api.family.namedMembers,{family})).length,count);
 assert.ok((await owner.c.query(api.family.changes,{family,after:0,calendarProtocol:3})).find(r=>r.key===SENIOR_BIRTHDAY_ID));
 console.log('PASS family-scoped roles, immutable owner, stale version fencing, senior restrictions, preserved membership and records');
+
+// Owner-scoped reuse of a fictional account without new credentials or changed source access.
+const candidates=await owner.c.query(api.family.managedAccountCandidates,{family:second});
+assert.ok(candidates.some(c=>c.subject===managedMember.subject&&c.source===family));
+assert.ok(!candidates.some(c=>c.subject===senior.id||c.subject===owner.id));
+await deny(editor.c.query(api.family.managedAccountCandidates,{family:second}),'ACCESS_DENIED');
+await deny(editor.c.mutation(api.family.addManagedAccount,{family:second,source:family,subject:managedMember.subject,role:'reader'}),'ACCESS_DENIED');
+await deny(owner.c.mutation(api.family.addManagedAccount,{family:second,source:family,subject:senior.id,role:'reader'}),'ACCESS_DENIED');
+assert.equal((await owner.c.mutation(api.family.addManagedAccount,{family:second,source:family,subject:managedMember.subject,role:'reader'})).ok,true);
+const reused=await child.query(api.family.myFamilies,{});
+assert.equal(reused.find(f=>f.id===family).role,'editor');
+assert.equal(reused.find(f=>f.id===second).role,'reader');
+assert.equal((await owner.c.mutation(api.family.addManagedAccount,{family:second,source:family,subject:managedMember.subject,role:'editor'})).already,true);
+assert.equal((await child.query(api.family.myFamilies,{})).find(f=>f.id===second).role,'reader');
+assert.ok(!(await owner.c.query(api.family.managedAccountCandidates,{family:second})).some(c=>c.subject===managedMember.subject));
+console.log('PASS owner-scoped account reuse, duplicate grant idempotent, role isolation and senior exclusion');

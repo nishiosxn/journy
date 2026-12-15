@@ -194,3 +194,35 @@ export const updateMemberRole=mutation({args:{family:v.id("families"),subject:v.
  await ctx.db.patch(a.family,{permissionV3Used:true});
  return {ok:true,permissionVersion:version+1};
 }});
+
+// Owner-scoped account directory: never enumerate the global user table.
+export const managedAccountCandidates=query({args:{family:v.id("families")},handler:async(ctx,a)=>{
+ const admin=await access(ctx,a.family,true,true);
+ if(admin.seniorOnly)throw Error("ACCESS_DENIED");
+ const target=await ctx.db.query("access").withIndex("by_family_subject",q=>q.eq("family",a.family)).take(12);
+ const excluded=new Set(target.map(m=>m.subject));
+ const owned=(await ctx.db.query("access").withIndex("by_subject",q=>q.eq("subject",admin.subject)).take(20)).filter(m=>m.role==="owner"&&!m.seniorOnly&&m.family!==a.family);
+ const candidates=new Map<string,{subject:string;source:typeof a.family;name:string;lastName:string;sourceName:string}>();
+ for(const membership of owned){
+  const family=await ctx.db.get(membership.family);if(!family)continue;
+  const members=await ctx.db.query("access").withIndex("by_family_subject",q=>q.eq("family",membership.family)).take(12);
+  for(const member of members){
+   if(member.role==="owner"||member.seniorOnly||excluded.has(member.subject)||candidates.has(member.subject))continue;
+   const user=await ctx.db.get(member.subject as any);if(!user)continue;
+   candidates.set(member.subject,{subject:member.subject,source:membership.family,name:familyDisplayName(member.firstName,(user as any).displayName||"Compte "+member.subject.slice(-6)),lastName:member.lastName??"",sourceName:family.name});
+  }
+ }
+ return [...candidates.values()].sort((a,b)=>a.name.localeCompare(b.name));
+}});
+export const addManagedAccount=mutation({args:{family:v.id("families"),source:v.id("families"),subject:v.string(),role:v.union(v.literal("editor"),v.literal("reader"))},handler:async(ctx,a)=>{
+ const admin=await access(ctx,a.family,true,true),sourceAdmin=await access(ctx,a.source,true,true);
+ if(admin.seniorOnly||sourceAdmin.seniorOnly||a.family===a.source||a.subject===admin.subject)throw Error("ACCESS_DENIED");
+ const source=await ctx.db.query("access").withIndex("by_family_subject",q=>q.eq("family",a.source).eq("subject",a.subject)).unique();
+ if(!source||source.role==="owner"||source.seniorOnly||!await ctx.db.get(a.subject as any))throw Error("ACCESS_DENIED");
+ const existing=await ctx.db.query("access").withIndex("by_family_subject",q=>q.eq("family",a.family).eq("subject",a.subject)).unique();
+ if(existing)return {ok:true,already:true};
+ await familyCapacity(ctx,a.family);
+ if((await ctx.db.query("access").withIndex("by_subject",q=>q.eq("subject",a.subject)).take(4)).length>=4)throw Error("MEMBERSHIP_LIMIT");
+ await ctx.db.insert("access",{family:a.family,subject:a.subject,role:a.role,...(source.firstName!==undefined?{firstName:source.firstName}:{}),...(source.lastName!==undefined?{lastName:source.lastName}:{})});
+ return {ok:true,already:false};
+}});
