@@ -10,7 +10,7 @@ with sync_playwright() as p:
  page.get_by_role('button',name='Écouter ma journée',exact=True).click()
  page.wait_for_function("()=>window.calls.some(c=>c.voice==='google-fr')")
  def click(n):page.get_by_role("button",name=n,exact=True).click()
- def settings():click("Famille");click("Paramètres");page.locator("[data-setting=comfort]").click()
+ def settings():click("Famille");click("Paramètres");page.locator("[data-setting=reminders]").click()
  settings()
  expect(page.get_by_role("heading",name="Voix",exact=True)).to_be_visible()
  assert not page.get_by_text("Supertonic",exact=False).count()

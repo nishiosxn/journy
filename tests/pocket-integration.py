@@ -17,7 +17,7 @@ with sync_playwright() as p:
     page.goto(url,wait_until="domcontentloaded")
     def click(name):page.get_by_role("button",name=name,exact=True).click()
     def settings():
-        click("Famille");click("Paramètres");page.locator("[data-setting=comfort]").click()
+        click("Famille");click("Paramètres");page.locator("[data-setting=reminders]").click()
     page.wait_for_function("()=>!!navigator.serviceWorker.controller",timeout=60000)
     settings()
     click("Installer Estelle")

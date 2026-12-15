@@ -307,7 +307,7 @@ with sync_playwright() as p:
     finally:sw.write_text(original)
     # The gift is armed locally, opens full-screen, resumes after reload and never writes an event.
     page.set_viewport_size({"width":1024,"height":768})
-    click("Famille");click("Paramètres");setting("configuration")
+    click("Famille");click("Paramètres");setting("gift")
     page.get_by_label("Signature",exact=True).fill("Bapt")
     click("Préparer le cadeau");expect(page.get_by_text("Cadeau prêt sur cet appareil. Passez en mode senior.",exact=True)).to_be_visible()
     before_events=page.evaluate("JSON.stringify(JSON.parse(localStorage.getItem('journy-beta-v091')).events)")
