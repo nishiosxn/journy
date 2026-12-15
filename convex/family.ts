@@ -227,3 +227,20 @@ export const addManagedAccount=mutation({args:{family:v.id("families"),source:v.
  await ctx.db.insert("access",{family:a.family,subject:a.subject,role:a.role,...(source.firstName!==undefined?{firstName:source.firstName}:{}),...(source.lastName!==undefined?{lastName:source.lastName}:{})});
  return {ok:true,already:false};
 }});
+
+/** A coarse presence signal, not remote surveillance or a guarantee of availability. */
+export const seniorDeviceHeartbeat=mutation({args:{family:v.id("families"),device:v.string(),build:v.string()},handler:async(ctx,a)=>{
+ const member=await access(ctx,a.family);if(!member.seniorOnly)throw Error("ACCESS_DENIED");
+ if(!/^[a-f0-9-]{36}$/.test(a.device)||!/^[a-f0-9]{7,40}$/.test(a.build))throw Error("INVALID_DEVICE");
+ const rows=await ctx.db.query("seniorDevices").withIndex("by_family_subject_device",q=>q.eq("family",a.family).eq("subject",member.subject)).take(5);
+ const old=rows.find(x=>x.device===a.device),seenAt=Date.now();
+ if(old){if(seenAt-old.seenAt>=30*60*1000){await ctx.db.patch(old._id,{seenAt,build:a.build});}return true;}
+ if(rows.length>=4)return false;
+ await ctx.db.insert("seniorDevices",{family:a.family,subject:member.subject,device:a.device,seenAt,build:a.build});return true;
+}});
+export const seniorDeviceStatus=query({args:{family:v.id("families")},handler:async(ctx,a)=>{
+ const member=await access(ctx,a.family,true);if(member.seniorOnly)throw Error("ACCESS_DENIED");
+ const members=await ctx.db.query("access").withIndex("by_family_subject",q=>q.eq("family",a.family)).take(100);
+ const rows=await ctx.db.query("seniorDevices").withIndex("by_family",q=>q.eq("family",a.family)).take(100);
+ return rows.flatMap(row=>{const m=members.find(x=>x.subject===row.subject&&x.seniorOnly);return m?[{id:row._id,name:m.firstName||"Senior",seenAt:row.seenAt,build:row.build}]:[];});
+}});

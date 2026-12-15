@@ -37,6 +37,15 @@ await deny(write(reader,[event('reader',reader.id)]),'ACCESS_DENIED');
 await deny(editor.c.mutation(api.family.setFamilyCode,{family,code:'12345678'}),'ACCESS_DENIED');
 assert.equal((await owner.c.query(api.family.changes,{family,after:0,calendarProtocol:2})).length,2);
 console.log('PASS profile owner-only, family admin restrictions, senior create-only, spoof/edit/delete denied, reader denied');
+const device=randomUUID(),build="a".repeat(40);
+await deny(editor.c.mutation(api.family.seniorDeviceHeartbeat,{family,device,build}),'ACCESS_DENIED');
+await deny(reader.c.query(api.family.seniorDeviceStatus,{family}),'ACCESS_DENIED');
+assert.equal(await senior.c.mutation(api.family.seniorDeviceHeartbeat,{family,device,build}),true);
+const deviceRows=await owner.c.query(api.family.seniorDeviceStatus,{family});
+assert.equal(deviceRows.length,1);assert.equal(deviceRows[0].build,build);
+await senior.c.mutation(api.family.seniorDeviceHeartbeat,{family,device,build});
+assert.deepEqual(await editor.c.query(api.family.seniorDeviceStatus,{family}),deviceRows);
+console.log('PASS senior presence scoped and throttled');
 
 // Same disposable family, no production data or credentials.
 await deny(editor.c.mutation(api.family.renameSpace,{family,name:'Forbidden'}),'ACCESS_DENIED');
