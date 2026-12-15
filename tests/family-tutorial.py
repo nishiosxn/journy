@@ -1,6 +1,7 @@
 """Isolated family guide, no real backend, both browser engines."""
 import os
 from pathlib import Path
+from datetime import datetime
 PROOF=Path('tutorial-proof'); PROOF.mkdir(exist_ok=True)
 from playwright.sync_api import sync_playwright, expect
 engine=os.environ["JOURNY_BROWSER"]; url=os.environ["JOURNY_TEST_URL"]
@@ -10,6 +11,7 @@ with sync_playwright() as p:
         page=browser.new_context(viewport=size,has_touch=size["width"]<500).new_page()
         # Stop only the unrelated asynchronous weather cache from racing the storage assertion.
         page.route("https://api.open-meteo.com/**",lambda r:r.abort())
+        page.clock.install(time=datetime.fromisoformat("2026-12-01T07:00:00+01:00"))
         page.goto(url,wait_until="domcontentloaded")
         def click(name):page.get_by_role("button",name=name,exact=True).click()
         click("Famille")
