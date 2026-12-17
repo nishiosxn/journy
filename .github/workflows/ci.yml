@@ -124,10 +124,11 @@ jobs:
           python tests/event-span.py; span=$?
           python tests/reliability-browser.py; reliability=$?
           python tests/v13-family.py; v13=$?
+          python tests/quick-event.py; quickevent=$?
           python tests/settings-photos.py; settingsphotos=$?
           python tests/pwa.py; pwa=$?
-          echo "RESULT settingsphotos=$settingsphotos v13=$v13 reliability=$reliability span=$span tutorial=$tutorial voice=$voice voicesettings=$voicesettings tablet=$tablet senior=$senior feedback=$feedback keyboard=$keyboard pwa=$pwa"
-          test "$settingsphotos" = 0 && test "$v13" = 0 && test "$voicesettings" = 0 && test "$voice" = 0 && test "$tablet" = 0 && test "$senior" = 0 && test "$feedback" = 0 && test "$keyboard" = 0 && test "$tutorial" = 0 && test "$span" = 0 && test "$reliability" = 0 && test "$pwa" = 0
+          echo "RESULT quickevent=$quickevent settingsphotos=$settingsphotos v13=$v13 reliability=$reliability span=$span tutorial=$tutorial voice=$voice voicesettings=$voicesettings tablet=$tablet senior=$senior feedback=$feedback keyboard=$keyboard pwa=$pwa"
+          test "$quickevent" = 0 && test "$settingsphotos" = 0 && test "$v13" = 0 && test "$voicesettings" = 0 && test "$voice" = 0 && test "$tablet" = 0 && test "$senior" = 0 && test "$feedback" = 0 && test "$keyboard" = 0 && test "$tutorial" = 0 && test "$span" = 0 && test "$reliability" = 0 && test "$pwa" = 0
       - name: Verify sync-enabled production-shaped build with fictional backend origin
         run: |
           unset VITE_JOURNY_LOCAL_TEST

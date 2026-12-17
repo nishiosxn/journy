@@ -46,3 +46,11 @@ test('old protocol drain, rollback and explicit activation',()=>{
  assert.equal(calendarWritesReady({...f,birthdayV3Since:since},2,end,true),false);
  assert.equal(calendarWritesReady(f,2,since,true,true),true);
 });
+
+import {lastEventDay,eventDayTime} from '../shared/event-span.ts';
+test('last visible day follows civil calendar and midnight exclusion',()=>{
+ const e={date:'2027-01-04',time:'10:00',duration:3*1440+120};
+ assert.equal(eventDayTime(e,'2027-01-04'),'10h00');assert.equal(eventDayTime(e,'2027-01-05'),'En cours');assert.equal(eventDayTime(e,'2027-01-07'),'Dernier jour');assert.equal(lastEventDay(e,'2027-01-08'),false);
+ const a={date:'2027-03-27',time:'00:00',duration:4*1440,allDay:true};assert.equal(lastEventDay(a,'2027-03-30'),true);assert.equal(lastEventDay(a,'2027-03-31'),false);
+ assert.equal(lastEventDay({...a,duration:1440},a.date),false);assert.equal(lastEventDay({date:'2027-01-04',time:'22:00',duration:120},'2027-01-05'),false);
+});
