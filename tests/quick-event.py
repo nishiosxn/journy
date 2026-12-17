@@ -22,9 +22,10 @@ with sync_playwright() as p:
     d.get_by_role("button",name="Dicter le nom du rendez-vous",exact=True).click()
     expect(d.get_by_role("textbox",name="Nom du rendez-vous",exact=True)).to_have_value("Dictée fictive")
     assert page.evaluate("window.__recognized")==1
-    page.evaluate("window.SpeechRecognition=class {start(){throw Error('Network dictation must not be used')}}")
+    page.evaluate("()=>{window.SpeechRecognition=class {start(){window.__unexpectedNetworkRecognition=true;throw Error('Network dictation must not be used')}}}")
     d.get_by_role("button",name="Dicter le nom du rendez-vous",exact=True).click()
     expect(d.get_by_role("status").filter(has_text="Utilisez le micro du clavier")).to_be_visible()
+    assert page.evaluate("()=>window.__unexpectedNetworkRecognition!==true")
     d.get_by_role("button",name="Médecin",exact=True).click()
     expect(d.get_by_role("textbox",name="Nom du rendez-vous",exact=True)).to_have_value("Médecin")
     d.get_by_role("button",name="Demain",exact=True).click()
