@@ -138,12 +138,13 @@ assert.ok(!(await owner.c.query(api.family.managedAccountCandidates,{family:seco
 console.log('PASS owner-scoped account reuse, duplicate grant idempotent, role isolation and senior exclusion');
 
 // Private profile thumbnail; scoped to the selected family; no new legacy record payload.
-const avatar="data:image/jpeg;base64,/9j/2Q==";
+const avatar="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQJ//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPwF//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPwF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQAGPwJ//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//9oADAMBAAIAAwAAABD/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oACAEDAQE/EB//xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oACAECAQE/EB//xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAE/EB//2Q==";
 assert.equal(await owner.c.mutation(api.family.setProfileAvatar,{family,subject:editor.id,jpeg:avatar}),true);
 assert.equal((await senior.c.query(api.family.visitPeople,{family})).find(p=>p.subject===editor.id).avatar,avatar);
 assert.equal((await reader.c.query(api.family.visitPeople,{family})).find(p=>p.subject===editor.id).avatar,avatar);
 await deny(reader.c.mutation(api.family.setProfileAvatar,{family,subject:editor.id,jpeg:null}),'ACCESS_DENIED');
 await deny(editor.c.mutation(api.family.setProfileAvatar,{family,subject:editor.id,jpeg:'https://example.com/avatar.jpg'}),'INVALID_AVATAR');
+await deny(editor.c.mutation(api.family.setProfileAvatar,{family,subject:editor.id,jpeg:"data:image/jpeg;base64,/9j/2Q=="}),"INVALID_AVATAR");
 await deny(senior.c.mutation(api.family.setProfileAvatar,{family,subject:senior.id,jpeg:avatar}),'ACCESS_DENIED');
 assert.equal((await owner.c.query(api.family.visitPeople,{family:second})).some(p=>p.avatar===avatar),false);
 assert.equal(await editor.c.mutation(api.family.setProfileAvatar,{family,subject:editor.id,jpeg:null}),true);

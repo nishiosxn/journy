@@ -288,7 +288,7 @@ export const setProfileAvatar=mutation({args:{family:v.id("families"),subject:v.
  const old=await ctx.db.query("profileAvatars").withIndex("by_family_subject",q=>q.eq("family",a.family).eq("subject",a.subject)).unique();
  if(a.jpeg===null){if(old)await ctx.db.delete(old._id);return true;}
  if(old){if(old.jpeg!==a.jpeg)await ctx.db.patch(old._id,{jpeg:a.jpeg});}
- else await ctx.db.insert("profileAvatars",{family:a.family,subject:a.subject,jpeg:a.jpeg});
+ else {const rows=await ctx.db.query("profileAvatars").withIndex("by_family_subject",q=>q.eq("family",a.family)).take(24);if(rows.length>=24)throw Error("AVATAR_LIMIT");await ctx.db.insert("profileAvatars",{family:a.family,subject:a.subject,jpeg:a.jpeg});}
  return true;
 }});
 export const calendarActivationStatus=query({args:{family:v.id("families")},handler:async(ctx,a)=>{
