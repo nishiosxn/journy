@@ -174,7 +174,7 @@ def run(browser,engine):
         person.click()
         expect(person).to_have_attribute("aria-pressed","true")
         button(quick,"Valider la sélection (1)").click()
-        expect(quick.get_by_label("Nom du rendez-vous")).to_have_value("Visite de editor_tutorial_"+suffix)
+        expect(quick.get_by_role("textbox",name="Nom du rendez-vous",exact=True)).to_have_value("Visite de editor_tutorial_"+suffix)
         button(quick,"Retour").click()
         expect(quick).to_have_count(0)
         print(engine,"PASS owner profile avatar visible in independent senior session, visit chooser and cancel without event",flush=True)
