@@ -13,7 +13,8 @@ export function daySegment(e:Span,day:string){const d=civil(day),start=eventStar
 export const occursOn=(e:Span,day:string)=>daySegment(e,day)!==null;
 export function durationParts(n:number){return {days:Math.floor(n/1440),hours:Math.floor(n%1440/60),minutes:n%60}}
 export function durationLabel(n:number){const p=durationParts(n);return [p.days?p.days+' j':'',p.hours?p.hours+' h':'',p.minutes?p.minutes+' min':''].filter(Boolean).join(' ')||'0 min'}
-export function eventDayTime(e:Span,day:string){return e.allDay?'Journée':e.date<day?'En cours':e.time.replace(':','h')}
+export function lastEventDay(e:Span,day:string){return day>e.date&&occursOn(e,day)&&!occursOn(e,shiftDay(day,1))}
+export function eventDayTime(e:Span,day:string){return lastEventDay(e,day)?'Dernier jour':e.allDay?'Journée':e.date<day?'En cours':e.time.replace(':','h')}
 export function endLabel(e:Span){const end=endParts(e),date=e.allDay?shiftDay(end.date,-1):end.date;return new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'))+(e.allDay?'':' à '+end.time.replace(':','h'))}
 export function multiDay(e:Span){return e.allDay||occursOn(e,shiftDay(e.date,1))}
 
