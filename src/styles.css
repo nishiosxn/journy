@@ -961,3 +961,29 @@ body:has(.shell.family.page-members) #app{height:100%;min-height:0;overflow:clip
 
 /* Compact form: use one line for familiar shortcuts on wide displays, avoid inherited oversized controls. */
 .quick-event .quick-fields{flex:none}.quick-event .editor-actions button{min-height:44px}.quick-event .quick-title-input input{width:auto}.quick-event .quick-calendar .editor-days button{min-height:0}.quick-event .quick-calendar{inset:8px}.quick-event .quick-calendar .editor-month{font-size:clamp(16px,3vh,27px)}.quick-event .quick-fields .editor-date-picker{gap:4px;overflow-wrap:anywhere}.quick-event .quick-fields .editor-date-picker span{flex:none}@media(max-height:479px) and (orientation:landscape){.modal.event-editor.quick-event[aria-label$="rendez-vous"] form{gap:3px}.quick-event .quick-fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 8px}.quick-event .quick-fields button,.quick-event .quick-fields select,.quick-event .quick-fields input:not([type=hidden]){min-height:32px;font-size:13px;padding:3px}.quick-event .quick-duration-options button{min-height:30px}.quick-event .editor-actions button{min-height:36px;font-size:14px;padding:3px}.quick-event .quick-category>strong{font-size:13px}.quick-event .quick-categories{margin-top:2px}.quick-event .quick-calendar .editor-month button,.quick-event .quick-calendar>button{min-height:34px;padding:4px}.quick-event .quick-calendar .editor-days button{min-height:0;padding:1px}}
+
+/* Portrait phones: constrain intrinsic widths and keep every control in the visible form. */
+@media(max-width:749px) and (orientation:portrait){
+ .appointment-overlay{padding:8px}
+ .modal.event-editor.quick-event[aria-label$="rendez-vous"]{width:100%;min-width:0;max-width:100%;padding:12px;gap:7px;max-height:calc(100dvh - 16px)}
+ .modal.event-editor.quick-event[aria-label$="rendez-vous"] form{width:100%;min-width:0;gap:7px}
+ .quick-event h2{font-size:clamp(22px,6vw,28px)}
+ .quick-event .quick-fields{width:100%;min-width:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 8px}
+ .quick-event .quick-title,.quick-event .quick-category,.quick-event .quick-duration{min-width:0}
+ .quick-event .quick-block{grid-template-columns:minmax(0,1fr);gap:4px}
+ .quick-event .quick-title-input{display:grid;grid-template-columns:minmax(0,1fr) auto;min-width:0}
+ .quick-event .quick-title-input input{width:100%;min-width:0}
+ .quick-event .quick-habits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .quick-event .quick-date-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+ .quick-event .quick-fields button,.quick-event .quick-fields select{min-width:0;max-width:100%;min-height:44px;font-size:14px;padding:4px;line-height:1.15;overflow-wrap:anywhere;white-space:normal}
+ .quick-event .quick-fields .editor-date-picker{font-size:13px;padding:4px;gap:2px;min-height:44px}
+ .quick-event .quick-fields .quick-date-shortcuts button{font-size:12px;padding:2px}
+ .quick-event .quick-fields .quick-habits button{font-size:13px}
+ .quick-event .quick-time{min-width:0;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:2px}
+ .quick-event .quick-time select{width:100%;padding:4px 2px;font-size:16px}
+ .quick-event .quick-duration-options{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .quick-event .quick-categories{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:3px}
+ .quick-event .editor-actions{flex-wrap:nowrap;gap:5px}
+ .quick-event .editor-actions button{min-width:0;flex-basis:0;font-size:15px;min-height:44px;padding:5px;white-space:normal}
+ .quick-event .editor-footer{padding:0}
+}

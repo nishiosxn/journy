@@ -1,8 +1,10 @@
 """Senior slot editor: real touch-sized browser layouts, synthetic calendar only."""
 import os,re
+from pathlib import Path
 from datetime import datetime
 from playwright.sync_api import sync_playwright,expect
 engine=os.environ["JOURNY_BROWSER"]
+Path("tutorial-proof").mkdir(exist_ok=True)
 with sync_playwright() as p:
     browser=getattr(p,engine).launch()
     page=browser.new_page(viewport={"width":1024,"height":600},timezone_id="Europe/Paris",has_touch=True)
@@ -50,11 +52,14 @@ with sync_playwright() as p:
     for width,height in [(1024,600),(1280,720),(844,390),(390,844)]:
         page.set_viewport_size({"width":width,"height":height})
         expect(d.get_by_role("button",name="Enregistrer",exact=True)).to_be_visible()
-        assert d.evaluate("""e=>{const box=e.getBoundingClientRect();return e.scrollHeight<=e.clientHeight+1&&[...e.querySelectorAll('.quick-fields button,.quick-fields select,#title,.editor-actions button')].every(x=>{const r=x.getBoundingClientRect();return r.height>0&&r.top>=box.top&&r.bottom<=box.bottom+1&&r.left>=box.left&&r.right<=box.right+1&&r.bottom<=innerHeight+1})}"""),(width,height)
+        geometry=d.evaluate("""e=>{const b=e.getBoundingClientRect(),form=e.querySelector('form');const bad=[...e.querySelectorAll('.quick-fields button,.quick-fields select,#title,.editor-actions button')].map(x=>({label:x.getAttribute('aria-label')||x.textContent||x.id,r:x.getBoundingClientRect()})).filter(({r})=>!(r.height>0&&r.top>=b.top&&r.bottom<=b.bottom+1&&r.left>=b.left&&r.right<=b.right+1&&r.bottom<=innerHeight+1)).map(({label,r})=>({label,rect:r.toJSON()}));return {dialog:b.toJSON(),scroll:e.scrollHeight,client:e.clientHeight,formScroll:form.scrollHeight,formClient:form.clientHeight,bad}}""")
+        page.screenshot(path=f"tutorial-proof/quick-event-{engine}-{width}x{height}.png")
+        assert geometry["scroll"]<=geometry["client"]+1 and geometry["formScroll"]<=geometry["formClient"]+1 and not geometry["bad"],(width,height,geometry)
+        print(engine,"PASS no-scroll quick editor",width,height,flush=True)
         d.get_by_role("button",name="Date de fin").click()
         assert d.locator(".quick-calendar").evaluate("""e=>e.scrollHeight<=e.clientHeight+1&&Array.from(e.querySelectorAll('button')).every(b=>{const r=b.getBoundingClientRect();return r.height>0&&r.bottom<=e.getBoundingClientRect().bottom+1})"""),(width,height,"calendar")
         d.get_by_role("button",name="Retour au rendez-vous").click()
-        page.screenshot(path=f"tests/quick-event-{engine}-{width}x{height}.png")
+        page.screenshot(path=f"tutorial-proof/quick-event-calendar-closed-{engine}-{width}x{height}.png")
     page.set_viewport_size({"width":1024,"height":600})
     d.get_by_role("button",name="Enregistrer",exact=True).click()
     expect(d.get_by_text("C’est noté !",exact=True)).to_be_visible()
