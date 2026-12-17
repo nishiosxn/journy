@@ -33,7 +33,7 @@ with sync_playwright() as p:
     expect(d.get_by_role("button",name="Date de fin")).to_contain_text("8 janv.")
     d.get_by_role("button",name="Date de fin").click()
     expect(d.locator(".quick-calendar")).to_be_visible()
-    d.locator(".editor-days").get_by_role("button",name=re.compile(r"7 janv\. 2027")).click()
+    d.locator(".editor-days").get_by_role("button",name="jeu. 7 janv. 2027",exact=True).click()
     expect(d.locator("input[name=duration]")).to_have_value("4320")
     d.get_by_role("combobox",name="Heure de fin",exact=True).select_option("12")
     expect(d.locator("input[name=duration]")).to_have_value("4560")
