@@ -136,3 +136,16 @@ assert.equal((await owner.c.mutation(api.family.addManagedAccount,{family:second
 assert.equal((await child.query(api.family.myFamilies,{})).find(f=>f.id===second).role,'reader');
 assert.ok(!(await owner.c.query(api.family.managedAccountCandidates,{family:second})).some(c=>c.subject===managedMember.subject));
 console.log('PASS owner-scoped account reuse, duplicate grant idempotent, role isolation and senior exclusion');
+
+// Private profile thumbnail; scoped to the selected family; no new legacy record payload.
+const avatar="data:image/jpeg;base64,/9j/2Q==";
+assert.equal(await owner.c.mutation(api.family.setProfileAvatar,{family,subject:editor.id,jpeg:avatar}),true);
+assert.equal((await senior.c.query(api.family.visitPeople,{family})).find(p=>p.subject===editor.id).avatar,avatar);
+assert.equal((await reader.c.query(api.family.visitPeople,{family})).find(p=>p.subject===editor.id).avatar,avatar);
+await deny(reader.c.mutation(api.family.setProfileAvatar,{family,subject:editor.id,jpeg:null}),'ACCESS_DENIED');
+await deny(editor.c.mutation(api.family.setProfileAvatar,{family,subject:editor.id,jpeg:'https://example.com/avatar.jpg'}),'INVALID_AVATAR');
+await deny(senior.c.mutation(api.family.setProfileAvatar,{family,subject:senior.id,jpeg:avatar}),'ACCESS_DENIED');
+assert.equal((await owner.c.query(api.family.visitPeople,{family:second})).some(p=>p.avatar===avatar),false);
+assert.equal(await editor.c.mutation(api.family.setProfileAvatar,{family,subject:editor.id,jpeg:null}),true);
+assert.equal((await owner.c.query(api.family.visitPeople,{family})).find(p=>p.subject===editor.id).avatar,undefined);
+console.log('PASS family-scoped avatar, senior read, own/owner write, invalid source denied, no cross-family leak');

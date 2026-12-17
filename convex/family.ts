@@ -1,3 +1,5 @@
+import {validAvatar} from "../shared/profile-avatar";
+import {CALENDAR_OFFLINE_DRAIN_MS} from "../shared/calendar-protocol";
 import {cleanName,familyDisplayName} from "../shared/family-admin";
 import {SENIOR_BIRTHDAY_ID} from "../shared/senior-profile";
 import {componentsGeneric} from "convex/server";
@@ -265,4 +267,32 @@ export const seniorDeviceStatus=query({args:{family:v.id("families")},handler:as
  const members=await ctx.db.query("access").withIndex("by_family_subject",q=>q.eq("family",a.family)).take(100);
  const rows=await ctx.db.query("seniorDevices").withIndex("by_family",q=>q.eq("family",a.family)).take(100);
  return rows.flatMap(row=>{const m=members.find(x=>x.subject===row.subject&&x.seniorOnly);return m?[{id:row._id,name:m.firstName||"Senior",seenAt:row.seenAt,build:row.build}]:[];});
+}});
+
+/** Family-scoped directory; no account username, credential or public file URL. */
+export const visitPeople=query({args:{family:v.id("families")},handler:async(ctx,a)=>{
+ await access(ctx,a.family);
+ const members=await ctx.db.query("access").withIndex("by_family_subject",q=>q.eq("family",a.family)).take(12);
+ return Promise.all(members.filter(m=>!m.seniorOnly).map(async m=>{
+  const user=await ctx.db.get(m.subject as any);
+  const avatar=await ctx.db.query("profileAvatars").withIndex("by_family_subject",q=>q.eq("family",a.family).eq("subject",m.subject)).unique();
+  return {subject:m.subject,name:familyDisplayName(m.firstName,(user as any)?.displayName||"Proche"),...(avatar&&validAvatar(avatar.jpeg)?{avatar:avatar.jpeg}:{})};
+ }));
+}});
+export const setProfileAvatar=mutation({args:{family:v.id("families"),subject:v.string(),jpeg:v.union(v.string(),v.null())},handler:async(ctx,a)=>{
+ const actor=await access(ctx,a.family);
+ if(actor.seniorOnly||(actor.subject!==a.subject&&actor.role!=="owner"))throw Error("ACCESS_DENIED");
+ const target=await ctx.db.query("access").withIndex("by_family_subject",q=>q.eq("family",a.family).eq("subject",a.subject)).unique();
+ if(!target||target.seniorOnly)throw Error("ACCESS_DENIED");
+ if(a.jpeg!==null&&!validAvatar(a.jpeg))throw Error("INVALID_AVATAR");
+ const old=await ctx.db.query("profileAvatars").withIndex("by_family_subject",q=>q.eq("family",a.family).eq("subject",a.subject)).unique();
+ if(a.jpeg===null){if(old)await ctx.db.delete(old._id);return true;}
+ if(old){if(old.jpeg!==a.jpeg)await ctx.db.patch(old._id,{jpeg:a.jpeg});}
+ else await ctx.db.insert("profileAvatars",{family:a.family,subject:a.subject,jpeg:a.jpeg});
+ return true;
+}});
+export const calendarActivationStatus=query({args:{family:v.id("families")},handler:async(ctx,a)=>{
+ await access(ctx,a.family,true,true);
+ const f=(await ctx.db.get(a.family))!,now=Date.now();
+ return {prepared:f.calendarV2Since!==undefined,readyAt:f.calendarV2Since===undefined?null:f.calendarV2Since+CALENDAR_OFFLINE_DRAIN_MS,enabled:calendarEnabled(),allowed:calendarWritesReady(f,4,now,calendarEnabled(),process.env.JOURNY_LOCAL_TEST==="true"),used:f.calendarV2Used===true};
 }});
