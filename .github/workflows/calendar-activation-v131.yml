@@ -1,0 +1,41 @@
+name: Journy — activation calendrier autorisée V1.3.1
+on:
+  push:
+    branches: [ops/v131-calendar-activation]
+    paths: [.github/workflows/calendar-activation-v131.yml]
+permissions:
+  contents: read
+concurrency:
+  group: journy-production
+  cancel-in-progress: false
+jobs:
+  activate:
+    if: github.repository == 'nishiosxn/journy' && github.ref == 'refs/heads/ops/v131-calendar-activation'
+    environment: journy-v11-preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 5e6c15d3fe84e7b8a9dacb2568529b179cadc7bf
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Set only the authorized calendar flag on the exact production deployment
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.JOURNY_CONVEX_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          unset CONVEX_DEPLOYMENT CONVEX_SELF_HOSTED_URL CONVEX_SELF_HOSTED_ADMIN_KEY CONVEX_URL CONVEX_ACCESS_TOKEN
+          node --input-type=module -e 'import {convexKey} from "./deploy/release-guard.mjs"; convexKey(process.env.CONVEX_DEPLOY_KEY)'
+          test ! -f .env.local
+          test ! -f .env
+          if ! ./node_modules/.bin/convex env set JOURNY_EXTENDED_CALENDAR true > /dev/null 2>&1; then
+            echo "Calendar activation could not be confirmed"
+            exit 1
+          fi
+          value="$(./node_modules/.bin/convex env get JOURNY_EXTENDED_CALENDAR 2>/dev/null)"
+          test "$value" = true
+          echo "PASS: JOURNY_EXTENDED_CALENDAR=true on brainy-armadillo-433"
