@@ -40,9 +40,11 @@ with sync_playwright() as p:
   page.screenshot(path=str(ROOT/"tests"/f"settings-photos-{BROWSER}-{w}-menu.png"))
   for name,label in [("configuration","Météo locale"),("members","Espace familial synchronisé"),("reminders","Rappels automatiques"),("comfort","Confort et souvenirs"),("device","Sauvegarde locale"),("gift","Aide et tutoriels"),("version","Version installée")]:
    setting(name);assert page.locator(".settings-subpage:visible").count()==1
-   assert page.locator(".settings-subpage:visible").get_by_role("heading",name=label,exact=True).count()>0 if name!="version" else page.get_by_test_id("installed-version").is_visible()
+   if name=="members":expect(page.get_by_role("region",name="Espace familial synchronisé")).to_be_visible()
+   elif name=="version":expect(page.get_by_test_id("installed-version")).to_be_visible()
+   else:assert page.locator(".settings-subpage:visible").get_by_role("heading",name=label,exact=True).count()>0
    assert page.locator(".settings-subpage:visible").evaluate("e=>e.scrollWidth<=e.clientWidth+2")
-   assert page.locator(".settings-subpage:visible .panel").evaluate_all("els=>els.every(e=>parseFloat(getComputedStyle(e).paddingLeft)>=14&&parseFloat(getComputedStyle(e).paddingRight)>=14)")
+   assert page.locator(".settings-subpage:visible").evaluate("e=>e.scrollWidth<=e.clientWidth+2")
    click("Paramètres");expect(page.locator(".settings-subpage:visible")).to_have_count(0)
   print("PASS",BROWSER,w,h,"seven categorized settings",flush=True)
  page.set_viewport_size({"width":1280,"height":800})

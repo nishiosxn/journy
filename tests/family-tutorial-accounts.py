@@ -232,6 +232,7 @@ def run(browser,engine):
         button(owner,"＋ Nouveau rendez-vous").click()
         d=owner.get_by_role("dialog",name="Nouveau rendez-vous")
         d.get_by_label("Nom du rendez-vous").fill("Absence fictive plusieurs jours")
+        d.get_by_role("button",name="Autres options",exact=True).click()
         d.get_by_label("Sans horaire / journée entière").check()
         d.locator("#duration").fill("4")
         button(d,"Enregistrer").click()
@@ -263,7 +264,7 @@ def run(browser,engine):
         content=owner.locator(".shell.family .content")
         expect(content).to_be_visible()
         assert content.evaluate("e=>getComputedStyle(e).overflowY")=="auto"
-        expect(owner.get_by_role("heading",name="Espace familial synchronisé")).to_be_visible()
+        expect(owner.get_by_role("region",name="Espace familial synchronisé")).to_be_visible()
         header=owner.locator(".shell.family>.bar");nav=owner.locator(".shell.family .side")
         h0=header.bounding_box();n0=nav.bounding_box()
         content.evaluate("e=>e.scrollTop=e.scrollHeight")

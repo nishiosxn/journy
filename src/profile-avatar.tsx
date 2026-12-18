@@ -1,6 +1,6 @@
 import * as React from 'react';
 import {MAX_AVATAR_LENGTH,validAvatar,type VisitPerson} from '../shared/profile-avatar';
-export function Avatar({person}:{person:VisitPerson}){return <span className="profile-avatar" aria-hidden="true">{validAvatar(person.avatar)?<img src={person.avatar} alt="" draggable={false}/>:person.name.trim().split(/\s+/).slice(0,2).map(s=>s[0]?.toUpperCase()).join('')||'?'}</span>}
+export function Avatar({person}:{person:VisitPerson}){return <span className="profile-avatar" aria-hidden="true">{validAvatar(person.avatar)?<img src={person.avatar} alt="" draggable={false}/>:person.name.trim().slice(0,1).toUpperCase()||'?'}</span>}
 export async function thumbnail(file:File){
  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>12*1024*1024)throw Error('Choisissez une image JPEG, PNG ou WebP de moins de 12 Mo.');
  const url=URL.createObjectURL(file);

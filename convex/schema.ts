@@ -10,6 +10,7 @@ export default defineSchema({
  familyRequests:defineTable({family:v.id("families"),subject:v.string()}).index("by_family_subject",["family","subject"]).index("by_subject",["subject"]).index("by_family",["family"]),
  ownerCodes:defineTable({digest:v.string(),expires:v.number(),used:v.boolean()}).index("by_digest",["digest"]),
  families:defineTable({name:v.string(),seniorName:v.optional(v.string()),revision:v.number(),createdBy:v.string(),photoBytes:v.optional(v.number()),calendarV2Since:v.optional(v.number()),calendarV2Used:v.optional(v.boolean()),birthdayV3Since:v.optional(v.number()),birthdayV3Used:v.optional(v.boolean()),permissionV3Used:v.optional(v.boolean()),birthdayCompatibilityV1:v.optional(v.boolean())}),
+ birthdayLinks:defineTable({family:v.id("families"),birthday:v.string(),subject:v.string()}).index("by_family_birthday",["family","birthday"]).index("by_family_subject",["family","subject"]),
  profileAvatars:defineTable({family:v.id("families"),subject:v.string(),jpeg:v.string()}).index("by_family_subject",["family","subject"]),
  access:defineTable({family:v.id("families"),subject:v.string(),role,seniorOnly:v.optional(v.boolean()),firstName:v.optional(v.string()),lastName:v.optional(v.string()),permissionVersion:v.optional(v.number())}).index("by_family_subject",["family","subject"]).index("by_subject",["subject"]),
  invitations:defineTable({family:v.id("families"),digest:v.string(),role:v.union(v.literal("editor"),v.literal("reader")),expires:v.number(),used:v.boolean()}).index("by_digest",["digest"]).index("by_family",["family"]),

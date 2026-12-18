@@ -41,6 +41,7 @@ with sync_playwright() as p:
     page.get_by_role("button",name="Famille",exact=True).click()
     page.get_by_role("button",name="Paramètres",exact=True).click()
     page.locator("[data-setting=reminders]").click()
+    page.get_by_text("Diagnostic audio",exact=True).click()
     diagnostic=page.locator("section.panel.settings").filter(has=page.get_by_role("heading",name="Diagnostic audio de la tablette",exact=True))
     expect(diagnostic).to_contain_text("Voix française locale : 1 disponible(s)")
     diagnostic.get_by_role("button",name="Tester la voix française locale",exact=True).click()

@@ -233,10 +233,10 @@ with sync_playwright() as p:
     if dialog.get_by_role("button",name="‹ Date et heure").is_visible():dialog.get_by_role("button",name="‹ Date et heure").click()
     dialog.get_by_label("Heure du rendez-vous",exact=True).select_option("13")
     dialog.get_by_label("Minutes du rendez-vous",exact=True).select_option("00")
-    expect(dialog.get_by_role("button",name="Options avancées",exact=True)).to_have_count(0)
+    dialog.get_by_role("button",name="Autres options",exact=True).click()
     dialog.get_by_label("Délais de rappel",exact=True).select_option("custom");dialog.get_by_role("button",name="＋ 3 h",exact=True).click()
     dialog.get_by_role("button",name="Enregistrer",exact=True).click()
-    assert page.evaluate("""()=>{const e=JSON.parse(localStorage.getItem('journy-beta-v091')).events.find(e=>e.id==='b');return e.time==='13:00'&&e.reminderLeads.includes(180)}""")
+    page.wait_for_function("""()=>{const e=JSON.parse(localStorage.getItem('journy-beta-v091')).events.find(e=>e.id==='b');return e.time==='13:00'&&e.reminderLeads.includes(180)}""")
     print("PASS",ENGINE,"senior and wall scroll lock, settings scroll, exact appointment time and custom reminder",flush=True)
     click("Paramètres");setting("reminders");page.get_by_label("Type de rappel",exact=True).select_option("sound");page.get_by_label("Sonnerie",exact=True).select_option("chime")
     # 3h before 13:00. No dismissal when appointment time arrives.

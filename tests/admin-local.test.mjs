@@ -150,3 +150,18 @@ assert.equal((await owner.c.query(api.family.visitPeople,{family:second})).some(
 assert.equal(await editor.c.mutation(api.family.setProfileAvatar,{family,subject:editor.id,jpeg:null}),true);
 assert.equal((await owner.c.query(api.family.visitPeople,{family})).find(p=>p.subject===editor.id).avatar,undefined);
 console.log('PASS family-scoped avatar, senior read, own/owner write, invalid source denied, no cross-family leak');
+
+const linkedBirthday=randomUUID();
+assert.ok((await owner.c.mutation(api.family.commit,{family,operation:randomUUID(),calendarProtocol:4,changes:[{kind:"birthday",key:linkedBirthday,base:0,payload:JSON.stringify({id:linkedBirthday,name:"Fictional editor",date:"2000-02-20"})}]})).ok);
+assert.equal(await owner.c.mutation(api.family.linkBirthdayAccount,{family,birthday:linkedBirthday,subject:editor.id}),true);
+assert.equal((await reader.c.query(api.family.profileDirectory,{family})).links.find(l=>l.birthday===linkedBirthday)?.subject,editor.id);
+await deny(reader.c.mutation(api.family.linkBirthdayAccount,{family,birthday:linkedBirthday,subject:null}),"ACCESS_DENIED");
+await deny(editor.c.mutation(api.family.linkBirthdayAccount,{family,birthday:linkedBirthday,subject:senior.id}),"ACCESS_DENIED");
+await deny(owner.c.mutation(api.family.linkBirthdayAccount,{family:second,birthday:linkedBirthday,subject:editor.id}),"BIRTHDAY_NOT_FOUND");
+assert.equal(await owner.c.mutation(api.family.setProfileAvatar,{family,subject:"senior",jpeg:avatar}),true);
+assert.equal((await senior.c.query(api.family.profileDirectory,{family})).senior.avatar,avatar);
+assert.equal((await owner.c.query(api.family.profileDirectory,{family:second})).senior.avatar,undefined);
+await deny(editor.c.mutation(api.family.setProfileAvatar,{family,subject:"senior",jpeg:null}),"ACCESS_DENIED");
+assert.equal(await editor.c.mutation(api.family.linkBirthdayAccount,{family,birthday:linkedBirthday,subject:null}),true);
+assert.equal((await owner.c.query(api.family.profileDirectory,{family})).links.some(l=>l.birthday===linkedBirthday),false);
+console.log("PASS V1.3.2 birthday links and senior portraits, separate family scope and permissions");
