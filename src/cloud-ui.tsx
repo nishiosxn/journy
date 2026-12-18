@@ -117,11 +117,10 @@ type ProfileDirectory={people:VisitPerson[];senior:VisitPerson|null;links:{birth
 const Profiles=React.createContext<ProfileDirectory|null|undefined>(null);
 function FamilyProfilesProvider({children}:{children:React.ReactNode}){
  const c=React.useContext(C);
- return c?.active&&!c.offline&&navigator.onLine?<LiveFamilyProfiles key={c.active.id+":"+c.active.subject} family={c.active.id}>{children}</LiveFamilyProfiles>:<Profiles.Provider value={null}>{children}</Profiles.Provider>;
-}
-function LiveFamilyProfiles({family,children}:{family:string;children:React.ReactNode}){
- const directory=useQuery(api.family.profileDirectory,{family}) as ProfileDirectory|undefined;
- return <Profiles.Provider value={directory}>{children}</Profiles.Provider>;
+ const available=!!c?.active&&!c.offline&&navigator.onLine;
+ const directory=useQuery(api.family.profileDirectory,available?{family:c!.active!.id}:"skip") as ProfileDirectory|undefined;
+ // Keep the entire application mounted when connectivity changes; an active editor may contain unsaved input.
+ return <Profiles.Provider value={available?directory:null}>{children}</Profiles.Provider>;
 }
 export function useProfileDirectory(){return React.useContext(Profiles)}
 export function FamilyVisitPeople({children}:{children:(people:VisitPerson[]|undefined)=>React.ReactNode}){
