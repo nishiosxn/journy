@@ -20,7 +20,7 @@ def auth(page,user):
     d.get_by_label("Identifiant",exact=True).fill(user)
     d.get_by_label("Mot de passe",exact=True).fill("Fixture-only-"+user)
     d.locator("form").get_by_role("button",name="Créer un compte",exact=True).click()
-    expect(d.get_by_role("heading",name="2. Mon espace familial",exact=True)).to_be_visible(timeout=30000)
+    expect(d.get_by_role("heading",name="Mon espace familial",exact=True)).to_be_visible(timeout=30000)
     return d
 def ready(page):
     expect(page.locator(".cloud-indicator")).to_have_attribute("data-state","ready",timeout=30000)
@@ -168,6 +168,11 @@ def run(browser,engine):
         senior.wait_for_function("()=>!document.querySelector('[data-slide-preview]')")
         senior.locator("button.cal-slot").first.click()
         quick=senior.get_by_role("dialog",name="Nouveau rendez-vous")
+        inline=quick.locator(".inline-visit-person").filter(has_text="editor_tutorial_"+suffix)
+        expect(inline.locator("img")).to_be_visible(timeout=30000)
+        inline.click()
+        expect(inline).to_have_attribute("aria-pressed","true")
+        inline.click()
         button(quick,"Une visite").click()
         person=quick.get_by_role("button",name="editor_tutorial_"+suffix,exact=True)
         expect(person.locator("img")).to_be_visible(timeout=30000)
