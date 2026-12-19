@@ -164,3 +164,7 @@ body[data-theme=dark] .modal.event-editor.quick-event.unified-event .quick-time 
 dialog.member-action-modal{position:fixed;inset:0;margin:auto;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);border:1px solid var(--line);overflow:auto;overscroll-behavior:contain}
 dialog.member-action-modal:not([open]){display:none}
 dialog.member-action-modal::backdrop{background:#0007}
+
+/* Keep essential actions reachable while the family editor or member sheet scrolls. */
+.family-unified.unified-event .editor-footer:not(.editor-hidden){position:sticky;bottom:0;z-index:3;background:var(--paper);padding:8px 0;align-self:end}
+dialog.member-action-modal>button:last-child{position:sticky;bottom:0;z-index:2;background:var(--paper);min-height:44px;border:1px solid var(--line)}
