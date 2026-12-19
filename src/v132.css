@@ -111,3 +111,13 @@ body[data-theme=high] .settings-window .setting input[type=checkbox]{border:2px 
 .unified-event .editor-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
 .unified-event .editor-actions button{min-width:0;width:100%;margin:0;box-sizing:border-box}
 }
+
+/* Explicitly style the actual hour/minute select controls, including WebKit. */
+.modal.event-editor.quick-event.unified-event .quick-time select{
+  -webkit-appearance:none;appearance:none;
+  background:var(--paper);color:var(--ink);-webkit-text-fill-color:var(--ink);
+  border:1px solid var(--line);border-radius:10px;opacity:1;
+  text-align:center;text-align-last:center;color-scheme:light;
+}
+body[data-theme=dark] .modal.event-editor.quick-event.unified-event .quick-time select{color-scheme:dark}
+.modal.event-editor.quick-event.unified-event .quick-time select option{background:var(--paper);color:var(--ink)}
