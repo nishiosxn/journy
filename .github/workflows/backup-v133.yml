@@ -1,0 +1,30 @@
+name: Journy — restore V1.3.3 rollback tag
+on:
+  push:
+    branches: [maintenance/backup-v133]
+    paths: [.github/workflows/backup-v133.yml]
+permissions:
+  contents: read
+jobs:
+  preserve:
+    if: github.repository == 'nishiosxn/journy' && github.ref == 'refs/heads/maintenance/backup-v133'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EXPECTED: e119396963bd6ee6ce1fba543ac2049aa03adc20
+    steps:
+      - name: Verify live and create exact immutable rollback ref
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$EXPECTED"
+          test "$(curl --fail --silent --show-error --max-time 20 https://journy-v11-rc1-f2p2.onrender.com/release.json | jq -r .revision)" = "$EXPECTED"
+          ref="tags/backup/live-$EXPECTED"
+          if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/$ref" >/dev/null 2>&1; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/$ref" -f "sha=$EXPECTED" --silent
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/$ref" --jq .object.sha)" = "$EXPECTED"
+          echo "Verified immutable rollback tag: $EXPECTED"
