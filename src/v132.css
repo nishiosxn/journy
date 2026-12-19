@@ -130,7 +130,7 @@ body[data-theme=dark] .modal.event-editor.quick-event.unified-event .quick-time 
 .visit-avatar-wrap{position:relative}.visit-check{position:absolute;top:0;right:0;border:2px solid white;background:#287b50;color:white;border-radius:50%;z-index:1}
 
 /* V1.3.4 family appointment and member sheets */
-.modal.event-editor.quick-event.family-unified{width:min(97vw,1440px);max-height:calc(100dvh - 16px);box-sizing:border-box;overflow:hidden}
+.modal.event-editor.quick-event.unified-event.family-unified[aria-label$="rendez-vous"]{width:min(97vw,1440px);max-height:calc(100dvh - 16px);box-sizing:border-box;overflow:auto;overscroll-behavior:contain}
 .family-unified form{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px 18px;min-height:0;align-items:start}
 .family-unified .quick-fields{min-width:0;overflow:visible;grid-template-columns:repeat(2,minmax(0,1fr))}
 .family-unified .quick-duration{grid-column:1/-1}
@@ -145,4 +145,17 @@ body[data-theme=dark] .modal.event-editor.quick-event.unified-event .quick-time 
 .member-action-modal{width:min(620px,100%);max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box;background:var(--paper);color:var(--ink);border-radius:20px;padding:20px;display:grid;gap:12px}
 .member-detail-section{border-top:1px solid var(--line);padding-top:10px;min-width:0}
 .account-member>div{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px}
-@media(max-width:749px){.family-unified form{grid-template-columns:minmax(0,1fr);gap:5px}.family-unified .quick-fields{gap:4px}.family-unified .unified-advanced{gap:4px}.family-unified .quick-fields .quick-habits{display:none}}
+@media(max-width:749px){.family-unified form{grid-template-columns:minmax(0,1fr);gap:5px}.family-unified .quick-fields{gap:4px}.family-unified .unified-advanced{gap:4px}}
+
+/* Family editor: keep every control reachable, including compact viewports. */
+.family-unified.unified-event form{overflow:visible;flex-shrink:0}
+.family-unified.unified-event .quick-fields:not([hidden]){overflow:visible;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+.family-unified.unified-event .unified-advanced{overflow:visible;min-width:0}
+.family-unified.unified-event .quick-fields .quick-habits{display:flex;flex-wrap:wrap}
+.family-unified.unified-event .quick-fields .quick-title,.family-unified.unified-event .quick-fields .quick-people,.family-unified.unified-event .quick-fields .quick-category,.family-unified.unified-event .quick-fields .quick-duration{grid-column:1/-1;grid-row:auto}
+.family-unified.unified-event .quick-fields>.quick-block{grid-column:auto;grid-row:auto}
+.family-unified.unified-event .quick-fields>.quick-duration{grid-column:1/-1}
+.family-unified.unified-event .quick-category>strong{display:block}
+.family-unified.unified-event .quick-fields .quick-categories{grid-template-columns:repeat(2,minmax(0,1fr))}
+.family-unified.unified-event .editor-actions button{min-width:0;max-width:100%}
+.member-action-modal:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
