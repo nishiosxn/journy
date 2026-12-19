@@ -121,3 +121,10 @@ body[data-theme=high] .settings-window .setting input[type=checkbox]{border:2px 
 }
 body[data-theme=dark] .modal.event-editor.quick-event.unified-event .quick-time select{color-scheme:dark}
 .modal.event-editor.quick-event.unified-event .quick-time select option{background:var(--paper);color:var(--ink)}
+
+/* V1.3.4: clear avatar contrast and selection on the circular edge. */
+.inline-visit-person .profile-avatar,.visit-person .profile-avatar{background:#e5ebe8;color:#254d40;border:2px solid #a6b8af;border-radius:50%;position:relative;overflow:visible}
+.inline-visit-person .profile-avatar img,.visit-person .profile-avatar img{border-radius:50%;object-fit:cover}
+.inline-visit-person[aria-pressed=true] .profile-avatar,.visit-person[aria-pressed=true] .profile-avatar{border:3px solid #287b50;background:#dcece3}
+.inline-visit-person[aria-pressed=true] .profile-avatar::after{content:'✓';position:absolute;top:-3px;right:-3px;width:19px;height:19px;display:grid;place-items:center;border:2px solid white;border-radius:50%;background:#287b50;color:white;font-size:12px;font-weight:800;z-index:1}
+.visit-avatar-wrap{position:relative}.visit-check{position:absolute;top:0;right:0;border:2px solid white;background:#287b50;color:white;border-radius:50%;z-index:1}
