@@ -159,3 +159,8 @@ body[data-theme=dark] .modal.event-editor.quick-event.unified-event .quick-time 
 .family-unified.unified-event .quick-fields .quick-categories{grid-template-columns:repeat(2,minmax(0,1fr))}
 .family-unified.unified-event .editor-actions button{min-width:0;max-width:100%}
 .member-action-modal:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+
+/* Native member dialog: top layer, inert background and viewport-safe sizing. */
+dialog.member-action-modal{position:fixed;inset:0;margin:auto;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);border:1px solid var(--line);overflow:auto;overscroll-behavior:contain}
+dialog.member-action-modal:not([open]){display:none}
+dialog.member-action-modal::backdrop{background:#0007}
