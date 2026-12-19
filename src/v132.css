@@ -168,3 +168,36 @@ dialog.member-action-modal::backdrop{background:#0007}
 /* Keep essential actions reachable while the family editor or member sheet scrolls. */
 .family-unified.unified-event .editor-footer:not(.editor-hidden){position:sticky;bottom:0;z-index:3;background:var(--paper);padding:8px 0;align-self:end}
 dialog.member-action-modal>button:last-child{position:sticky;bottom:0;z-index:2;background:var(--paper);min-height:44px;border:1px solid var(--line)}
+
+/* V1.3.4 family editor: override the senior form's clipping and keep actions usable. */
+.modal.event-editor.quick-event.unified-event.family-unified[aria-label$="rendez-vous"] form{
+  display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
+  flex:1 1 auto;min-height:0;min-width:0;overflow:hidden;align-content:stretch;align-items:stretch;
+  grid-template-rows:minmax(0,1fr) auto;
+  scroll-padding-bottom:84px;gap:8px 18px
+}
+.modal.event-editor.quick-event.unified-event.family-unified .quick-fields,
+.modal.event-editor.quick-event.unified-event.family-unified .unified-advanced{width:100%;min-width:0;min-height:0;grid-row:1;overflow:auto;align-content:start;scroll-padding-block:8px}
+.modal.event-editor.quick-event.unified-event.family-unified .editor-footer{
+  grid-column:1/-1;grid-row:2;align-self:stretch;width:100%;min-width:0;position:static
+}
+.modal.event-editor.quick-event.unified-event.family-unified .editor-actions{
+  display:flex;flex-wrap:wrap;gap:8px
+}
+.modal.event-editor.quick-event.unified-event.family-unified .editor-actions button{
+  flex:1 1 0;min-width:88px;min-height:44px;width:auto;white-space:normal
+}
+.modal.event-editor.quick-event.unified-event.family-unified .editor-actions button.primary{flex:2 1 0}
+@media(min-width:750px){
+  .modal.event-editor.quick-event.unified-event.family-unified .quick-fields>.quick-duration{grid-column:auto}
+}
+@media(max-width:749px){
+  .modal.event-editor.quick-event.unified-event.family-unified[aria-label$="rendez-vous"] form{
+    grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:max-content;
+    overflow:auto;align-content:start;align-items:start;gap:8px
+  }
+  .modal.event-editor.quick-event.unified-event.family-unified .quick-fields,
+  .modal.event-editor.quick-event.unified-event.family-unified .unified-advanced{grid-row:auto;overflow:visible}
+  .modal.event-editor.quick-event.unified-event.family-unified .quick-fields>.quick-block{grid-column:1/-1}
+  .modal.event-editor.quick-event.unified-event.family-unified .editor-footer{grid-row:auto;position:sticky;bottom:0}
+}
