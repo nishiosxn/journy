@@ -1,8 +1,10 @@
 name: Journy V1.3.4 visual only
 on:
   push:
-    branches:
-      - 'test/v134-visual'
+    branches: ['test/v134-visual']
+    paths:
+      - 'tests/v134-visual.py'
+      - '.github/workflows/v134-visual.yml'
   workflow_dispatch:
 permissions:
   contents: read
