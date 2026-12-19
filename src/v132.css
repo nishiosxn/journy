@@ -55,3 +55,41 @@ body[data-theme=high] .settings-window .setting input[type=checkbox]{border:2px 
 @media(max-height:479px) and (orientation:landscape){.unified-event .quick-fields{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px 8px}.unified-event .quick-title{grid-column:1/-1;grid-row:1;padding-bottom:2px}.unified-event .quick-people{grid-column:1/4;grid-row:2;align-self:center;border:0}.unified-event .quick-fields .quick-category{grid-column:4/-1;grid-row:2;align-self:center;padding:0}.unified-event .quick-category>strong{display:none}.unified-event .quick-fields .quick-categories{margin:0;gap:3px}.unified-event .quick-fields>.quick-block{grid-column:span 2;grid-row:3;gap:3px}.unified-event .quick-fields .quick-duration-options{grid-template-columns:repeat(3,minmax(0,1fr))}.unified-event .quick-fields .quick-duration-options button{min-height:28px}.unified-event .quick-fields .quick-block,.unified-event .quick-fields .quick-duration{padding:0}.unified-event .quick-fields .inline-visit-person{min-height:28px}.unified-event .inline-visit-person span:last-child{max-width:65px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.unified-event .quick-people-label{font-size:12px}.unified-event .editor-footer{padding:0}.unified-event .editor-actions button{min-height:36px}}
 
 .unified-event .quick-fields .inline-visit-person[aria-pressed=true]{background:transparent;color:var(--ink)}
+
+/* UI polish B/B: flat grouped settings and a single appointment surface. */
+.settings-window .settings-menu{border:0;background:transparent;overflow:visible;gap:0}
+.settings-window .settings-menu > button.settings-menu-row{border:1px solid var(--line);border-bottom:0;border-radius:0;background:var(--paper);box-shadow:none;margin:0}
+.settings-window .settings-menu > button.settings-menu-row:first-child,
+.settings-window .settings-menu > button.settings-menu-row:nth-child(5){border-radius:16px 16px 0 0}
+.settings-window .settings-menu > button.settings-menu-row:nth-child(4),
+.settings-window .settings-menu > button.settings-menu-row:last-child{border-bottom:1px solid var(--line);border-radius:0 0 16px 16px}
+.settings-window .settings-menu > button.settings-menu-row:nth-child(5){margin-top:20px}
+.settings-window .settings-menu > button.settings-menu-row:hover{background:var(--soft)}
+.settings-window .settings-subpage{border:0;background:transparent;overflow:visible;padding:0;gap:18px}
+.settings-window .settings-subpage[hidden]{display:none}
+.settings-window .settings-subpage:not([hidden]){display:grid}
+.settings-window .settings-subpage>section.panel,.settings-window .settings-subpage>div.panel,.settings-window .settings-subpage>.cloud-family-settings,.settings-window .settings-subpage>details{border:1px solid var(--line);border-radius:16px;background:var(--paper);padding:18px;margin:0;box-shadow:none}
+.settings-window .settings-subpage .setting{gap:16px}
+.settings-window .settings-subpage .setting input[type=checkbox]{flex-shrink:0}
+.unified-event .quick-title-input{min-width:0;padding:3px;gap:8px}
+.unified-event .quick-title-input input{min-width:0;box-sizing:border-box}
+.unified-event .quick-title-input input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.unified-event .quick-fields .inline-visit-person:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:12px}
+@media(min-width:750px) and (min-height:480px){
+.modal.event-editor.quick-event.unified-event[aria-label$="rendez-vous"]{padding:clamp(16px,2.7vh,28px)}
+.unified-event .quick-fields{column-gap:12px}
+.unified-event .quick-people{background:var(--soft);border:0;border-radius:12px;padding:4px 10px;gap:14px}
+.unified-event .quick-people-label{font-size:16px}
+.unified-event .quick-fields .inline-visit-person{font-size:14px;min-height:48px;gap:7px;padding:2px 6px}
+.unified-event .inline-visit-person .profile-avatar{width:44px;height:44px;font-size:20px}
+.unified-event .quick-fields>.quick-block+.quick-block{border-inline-start:1px solid var(--line);padding-inline-start:12px}
+}
+@media(max-height:599px) and (orientation:landscape){
+.unified-event .quick-title-input{padding:2px}
+.unified-event .quick-fields .inline-visit-person{min-height:34px}
+.unified-event .inline-visit-person .profile-avatar{width:32px;height:32px;font-size:16px}
+}
+@media(max-height:479px) and (orientation:landscape){
+.unified-event .quick-fields .inline-visit-person{min-height:28px}
+.unified-event .inline-visit-person .profile-avatar{width:26px;height:26px;font-size:13px}
+}
