@@ -121,3 +121,83 @@ body[data-theme=high] .settings-window .setting input[type=checkbox]{border:2px 
 }
 body[data-theme=dark] .modal.event-editor.quick-event.unified-event .quick-time select{color-scheme:dark}
 .modal.event-editor.quick-event.unified-event .quick-time select option{background:var(--paper);color:var(--ink)}
+
+/* V1.3.4: clear avatar contrast and selection on the circular edge. */
+.inline-visit-person .profile-avatar,.visit-person .profile-avatar{background:#e5ebe8;color:#254d40;border:2px solid #a6b8af;border-radius:50%;position:relative;overflow:visible}
+.inline-visit-person .profile-avatar img,.visit-person .profile-avatar img{border-radius:50%;object-fit:cover}
+.inline-visit-person[aria-pressed=true] .profile-avatar,.visit-person[aria-pressed=true] .profile-avatar{border:3px solid #287b50;background:#dcece3}
+.inline-visit-person[aria-pressed=true] .profile-avatar::after{content:'✓';position:absolute;top:-3px;right:-3px;width:19px;height:19px;display:grid;place-items:center;border:2px solid white;border-radius:50%;background:#287b50;color:white;font-size:12px;font-weight:800;z-index:1}
+.visit-avatar-wrap{position:relative}.visit-check{position:absolute;top:0;right:0;border:2px solid white;background:#287b50;color:white;border-radius:50%;z-index:1}
+
+/* V1.3.4 family appointment and member sheets */
+.modal.event-editor.quick-event.unified-event.family-unified[aria-label$="rendez-vous"]{width:min(97vw,1440px);max-height:calc(100dvh - 16px);box-sizing:border-box;overflow:auto;overscroll-behavior:contain}
+.family-unified form{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px 18px;min-height:0;align-items:start}
+.family-unified .quick-fields{min-width:0;overflow:visible;grid-template-columns:repeat(2,minmax(0,1fr))}
+.family-unified .quick-duration{grid-column:1/-1}
+.family-unified .unified-advanced{min-width:0;overflow:visible;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px;padding:0}
+.family-unified .unified-advanced>*{min-width:0;grid-column:1/-1}
+.family-unified .repeat-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.family-unified .editor-footer,.family-unified .quick-calendar,.family-unified .visit-chooser{grid-column:1/-1}
+.family-unified .quick-fields[hidden]{display:none}
+.family-unified .inline-visit-people{overflow:visible;flex-wrap:wrap}
+.family-unified .editor-actions{display:flex;flex-wrap:wrap}
+.member-action-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:12px;background:#0007}
+.member-action-modal{width:min(620px,100%);max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box;background:var(--paper);color:var(--ink);border-radius:20px;padding:20px;display:grid;gap:12px}
+.member-detail-section{border-top:1px solid var(--line);padding-top:10px;min-width:0}
+.account-member>div{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px}
+@media(max-width:749px){.family-unified form{grid-template-columns:minmax(0,1fr);gap:5px}.family-unified .quick-fields{gap:4px}.family-unified .unified-advanced{gap:4px}}
+
+/* Family editor: keep every control reachable, including compact viewports. */
+.family-unified.unified-event form{overflow:visible;flex-shrink:0}
+.family-unified.unified-event .quick-fields:not([hidden]){overflow:visible;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+.family-unified.unified-event .unified-advanced{overflow:visible;min-width:0}
+.family-unified.unified-event .quick-fields .quick-habits{display:flex;flex-wrap:wrap}
+.family-unified.unified-event .quick-fields .quick-title,.family-unified.unified-event .quick-fields .quick-people,.family-unified.unified-event .quick-fields .quick-category,.family-unified.unified-event .quick-fields .quick-duration{grid-column:1/-1;grid-row:auto}
+.family-unified.unified-event .quick-fields>.quick-block{grid-column:auto;grid-row:auto}
+.family-unified.unified-event .quick-fields>.quick-duration{grid-column:1/-1}
+.family-unified.unified-event .quick-category>strong{display:block}
+.family-unified.unified-event .quick-fields .quick-categories{grid-template-columns:repeat(2,minmax(0,1fr))}
+.family-unified.unified-event .editor-actions button{min-width:0;max-width:100%}
+.member-action-modal:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+
+/* Native member dialog: top layer, inert background and viewport-safe sizing. */
+dialog.member-action-modal{position:fixed;inset:0;margin:auto;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);border:1px solid var(--line);overflow:auto;overscroll-behavior:contain}
+dialog.member-action-modal:not([open]){display:none}
+dialog.member-action-modal::backdrop{background:#0007}
+
+/* Keep essential actions reachable while the family editor or member sheet scrolls. */
+.family-unified.unified-event .editor-footer:not(.editor-hidden){position:sticky;bottom:0;z-index:3;background:var(--paper);padding:8px 0;align-self:end}
+dialog.member-action-modal>button:last-child{position:sticky;bottom:0;z-index:2;background:var(--paper);min-height:44px;border:1px solid var(--line)}
+
+/* V1.3.4 family editor: override the senior form's clipping and keep actions usable. */
+.modal.event-editor.quick-event.unified-event.family-unified[aria-label$="rendez-vous"] form{
+  display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
+  flex:1 1 auto;min-height:0;min-width:0;overflow:hidden;align-content:stretch;align-items:stretch;
+  grid-template-rows:minmax(0,1fr) auto;
+  scroll-padding-bottom:84px;gap:8px 18px
+}
+.modal.event-editor.quick-event.unified-event.family-unified .quick-fields,
+.modal.event-editor.quick-event.unified-event.family-unified .unified-advanced{width:100%;min-width:0;min-height:0;grid-row:1;overflow:auto;align-content:start;scroll-padding-block:8px}
+.modal.event-editor.quick-event.unified-event.family-unified .editor-footer{
+  grid-column:1/-1;grid-row:2;align-self:stretch;width:100%;min-width:0;position:static
+}
+.modal.event-editor.quick-event.unified-event.family-unified .editor-actions{
+  display:flex;flex-wrap:wrap;gap:8px
+}
+.modal.event-editor.quick-event.unified-event.family-unified .editor-actions button{
+  flex:1 1 0;min-width:88px;min-height:44px;width:auto;white-space:normal
+}
+.modal.event-editor.quick-event.unified-event.family-unified .editor-actions button.primary{flex:2 1 0}
+@media(min-width:750px){
+  .modal.event-editor.quick-event.unified-event.family-unified .quick-fields>.quick-duration{grid-column:auto}
+}
+@media(max-width:749px){
+  .modal.event-editor.quick-event.unified-event.family-unified[aria-label$="rendez-vous"] form{
+    grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:max-content;
+    overflow:auto;align-content:start;align-items:start;gap:8px
+  }
+  .modal.event-editor.quick-event.unified-event.family-unified .quick-fields,
+  .modal.event-editor.quick-event.unified-event.family-unified .unified-advanced{grid-row:auto;overflow:visible}
+  .modal.event-editor.quick-event.unified-event.family-unified .quick-fields>.quick-block{grid-column:1/-1}
+  .modal.event-editor.quick-event.unified-event.family-unified .editor-footer{grid-row:auto;position:sticky;bottom:0}
+}
