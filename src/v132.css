@@ -128,3 +128,21 @@ body[data-theme=dark] .modal.event-editor.quick-event.unified-event .quick-time 
 .inline-visit-person[aria-pressed=true] .profile-avatar,.visit-person[aria-pressed=true] .profile-avatar{border:3px solid #287b50;background:#dcece3}
 .inline-visit-person[aria-pressed=true] .profile-avatar::after{content:'✓';position:absolute;top:-3px;right:-3px;width:19px;height:19px;display:grid;place-items:center;border:2px solid white;border-radius:50%;background:#287b50;color:white;font-size:12px;font-weight:800;z-index:1}
 .visit-avatar-wrap{position:relative}.visit-check{position:absolute;top:0;right:0;border:2px solid white;background:#287b50;color:white;border-radius:50%;z-index:1}
+
+/* V1.3.4 family appointment and member sheets */
+.modal.event-editor.quick-event.family-unified{width:min(97vw,1440px);max-height:calc(100dvh - 16px);box-sizing:border-box;overflow:hidden}
+.family-unified form{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px 18px;min-height:0;align-items:start}
+.family-unified .quick-fields{min-width:0;overflow:visible;grid-template-columns:repeat(2,minmax(0,1fr))}
+.family-unified .quick-duration{grid-column:1/-1}
+.family-unified .unified-advanced{min-width:0;overflow:visible;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px;padding:0}
+.family-unified .unified-advanced>*{min-width:0;grid-column:1/-1}
+.family-unified .repeat-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.family-unified .editor-footer,.family-unified .quick-calendar,.family-unified .visit-chooser{grid-column:1/-1}
+.family-unified .quick-fields[hidden]{display:none}
+.family-unified .inline-visit-people{overflow:visible;flex-wrap:wrap}
+.family-unified .editor-actions{display:flex;flex-wrap:wrap}
+.member-action-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:12px;background:#0007}
+.member-action-modal{width:min(620px,100%);max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box;background:var(--paper);color:var(--ink);border-radius:20px;padding:20px;display:grid;gap:12px}
+.member-detail-section{border-top:1px solid var(--line);padding-top:10px;min-width:0}
+.account-member>div{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px}
+@media(max-width:749px){.family-unified form{grid-template-columns:minmax(0,1fr);gap:5px}.family-unified .quick-fields{gap:4px}.family-unified .unified-advanced{gap:4px}.family-unified .quick-fields .quick-habits{display:none}}
