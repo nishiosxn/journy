@@ -233,7 +233,7 @@ with sync_playwright() as p:
     if dialog.get_by_role("button",name="‹ Date et heure").is_visible():dialog.get_by_role("button",name="‹ Date et heure").click()
     dialog.get_by_label("Heure du rendez-vous",exact=True).select_option("13")
     dialog.get_by_label("Minutes du rendez-vous",exact=True).select_option("00")
-    dialog.get_by_role("button",name="Autres options",exact=True).click()
+    expect(dialog.get_by_label("Unité de durée")).to_be_visible()
     dialog.get_by_label("Délais de rappel",exact=True).select_option("custom");dialog.get_by_role("button",name="＋ 3 h",exact=True).click()
     dialog.get_by_role("button",name="Enregistrer",exact=True).click()
     page.wait_for_function("""()=>{const e=JSON.parse(localStorage.getItem('journy-beta-v091')).events.find(e=>e.id==='b');return e.time==='13:00'&&e.reminderLeads.includes(180)}""")
