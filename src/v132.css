@@ -103,3 +103,11 @@ body[data-theme=high] .settings-window .setting input[type=checkbox]{border:2px 
 .unified-event .quick-fields .inline-visit-person{min-height:38px;padding:1px 6px}
 .unified-event .inline-visit-person .profile-avatar{width:36px;height:36px;font-size:18px}
 }
+
+/* V1.3.3: native time controls and compact portrait footer. */
+.unified-event input[type=time],.unified-event .quick-block select{color:var(--ink);background-color:var(--paper);-webkit-text-fill-color:var(--ink)}
+@media(max-width:749px) and (orientation:portrait){
+.unified-event .editor-footer,.unified-event .editor-actions{min-width:0;max-width:100%;box-sizing:border-box}
+.unified-event .editor-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+.unified-event .editor-actions button{min-width:0;width:100%;margin:0;box-sizing:border-box}
+}
