@@ -1,7 +1,9 @@
 name: Journy V1.3.4 visual only
 on:
   push:
-    branches: [test/v134-visual]
+    branches:
+      - 'test/v134-visual'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
