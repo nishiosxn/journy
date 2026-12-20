@@ -22,12 +22,12 @@ with sync_playwright() as p:
                 measure="""e=>{const r=x=>{const b=x.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height,right:b.right,bottom:b.bottom}};return {card:r(e),avatar:r(e.querySelector('.profile-avatar')),message:r(e.querySelector('p')),kicker:r(e.querySelector('.note-kicker')),scroll:e.scrollWidth,client:e.clientWidth}}"""
                 after=note.evaluate(measure)
                 # Disable only the candidate CSS rules, preserving the full application.
-                removed=page.evaluate("""()=>{const saved=[];function scan(s){for(let i=s.cssRules.length-1;i>=0;i--){const r=s.cssRules[i];if(r.cssRules)scan(r);else if(r.selectorText?.includes('.rotating-note')&&(r.style.position==='absolute'&&r.selectorText.includes('.event-portraits')||r.style.paddingInlineEnd||r.selectorText.includes('.message-author')&&(r.style.minHeight==='25px'||r.style.textOverflow==='ellipsis'||r.style.maxWidth.includes('clamp')||r.style.aspectRatio==='1'))){saved.push([s,i,r.cssText]);s.deleteRule(i)}}}for(const s of document.styleSheets){try{scan(s)}catch{}}window.__removed=saved;return saved.length}""")
-                assert removed>=4,removed
+                # Load the exact baseline stylesheet, not a heuristic CSSOM filter.
+                page.evaluate("""async()=>{const css=await fetch('/baseline-avatar.css').then(r=>r.text());const links=[...document.querySelectorAll('link[rel=stylesheet]')];window.__avatarLinks=links;const style=document.createElement('style');style.id='avatar-baseline';style.textContent=css;document.head.append(style);links.forEach(l=>l.disabled=true)}""")
                 before=note.evaluate(measure)
                 key=f"{engine}-{w}x{h}-{label}-{'photo' if photo else 'initial'}"
                 note.screenshot(path=str(out/(key+"-before.png")),animations="disabled")
-                page.evaluate("()=>{for(const [s,i,t] of window.__removed.reverse())s.insertRule(t,i)}")
+                page.evaluate("()=>{document.querySelector(\'#avatar-baseline\').remove();window.__avatarLinks.forEach(l=>l.disabled=false)}")
                 note.screenshot(path=str(out/(key+"-after.png")),animations="disabled")
                 results.append(dict(case=key,before=before,after=after))
     (out/"measurements.json").write_text(json.dumps(results,indent=2))
