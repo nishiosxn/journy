@@ -27,7 +27,16 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci --no-audit --no-fund
-      - run: npm run build
+      - name: Build exact baseline and candidate
+        run: |
+          git fetch --depth=1 origin 9bef7291986881f67c9f83824d4f8175a6bc341e
+          cp src/styles.css /tmp/avatar-candidate.css
+          git show 9bef7291986881f67c9f83824d4f8175a6bc341e:src/styles.css > src/styles.css
+          npm run build
+          cat dist/assets/*.css > /tmp/avatar-baseline.css
+          cp /tmp/avatar-candidate.css src/styles.css
+          npm run build
+          cp /tmp/avatar-baseline.css dist/baseline-avatar.css
       - run: pip install playwright==1.65.2
       - run: python -m playwright install --with-deps ${{ matrix.browser }}
       - run: |
