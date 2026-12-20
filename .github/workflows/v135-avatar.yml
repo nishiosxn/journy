@@ -1,0 +1,43 @@
+name: Journy V135 avatar
+on:
+  push:
+    branches: [fix/v135-message-avatar]
+permissions:
+  contents: read
+jobs:
+  avatar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    env:
+      VITE_JOURNY_SYNC_PREVIEW: 'false'
+      VITE_JOURNY_LOCAL_TEST: 'false'
+      VITE_CONVEX_URL: ''
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: pip install playwright==1.65.2
+      - run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort >/tmp/avatar-preview.log 2>&1 &
+          trap 'kill $! || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          JOURNY_BROWSER=${{ matrix.browser }} python tests/v135-avatar.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: avatar-proof-${{ matrix.browser }}
+          path: avatar-proof/
+          retention-days: 3
