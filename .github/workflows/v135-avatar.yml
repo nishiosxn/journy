@@ -1,4 +1,4 @@
-name: Journy V135 avatar
+name: Journy V135 note dialog
 on:
   push:
     branches: [fix/v135-message-avatar]
@@ -27,26 +27,17 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci --no-audit --no-fund
-      - name: Build exact baseline and candidate
-        run: |
-          git fetch --depth=1 origin 9bef7291986881f67c9f83824d4f8175a6bc341e
-          cp src/styles.css /tmp/avatar-candidate.css
-          git show 9bef7291986881f67c9f83824d4f8175a6bc341e:src/styles.css > src/styles.css
-          npm run build
-          cat dist/assets/*.css > /tmp/avatar-baseline.css
-          cp /tmp/avatar-candidate.css src/styles.css
-          npm run build
-          cp /tmp/avatar-baseline.css dist/baseline-avatar.css
+      - run: npm run build
       - run: pip install playwright==1.65.2
       - run: python -m playwright install --with-deps ${{ matrix.browser }}
       - run: |
           npm run preview -- --host 127.0.0.1 --port 4173 --strictPort >/tmp/avatar-preview.log 2>&1 &
           trap 'kill $! || true' EXIT
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
-          JOURNY_BROWSER=${{ matrix.browser }} python tests/v135-avatar.py
+          JOURNY_BROWSER=${{ matrix.browser }} python tests/v135-note-dialog.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: avatar-proof-${{ matrix.browser }}
-          path: avatar-proof/
+          name: note-proof-${{ matrix.browser }}
+          path: note-proof/
           retention-days: 3
