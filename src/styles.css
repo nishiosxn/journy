@@ -987,3 +987,14 @@ body:has(.shell.family.page-members) #app{height:100%;min-height:0;overflow:clip
  .quick-event .editor-actions button{min-width:0;flex-basis:0;font-size:15px;min-height:44px;padding:5px;white-space:normal}
  .quick-event .editor-footer{padding:0}
 }
+
+/* V1.3.5: the message portrait follows the existing text height, never sizing the card. */
+.senior .rc32-today .rotating-note .note-body{position:relative;box-sizing:border-box;padding-inline-end:clamp(54px,12vh,116px)}
+.senior .rc32-today .rotating-note .message-author{min-height:25px;min-width:0;overflow-wrap:anywhere}
+.senior .rc32-today .rotating-note .message-author .event-portraits{position:absolute;inset-block:0;inset-inline-end:0;width:auto;height:100%;max-width:calc(clamp(54px,12vh,116px) - 8px);aspect-ratio:1;display:grid;place-items:center}
+.senior .rc32-today .rotating-note .message-author .profile-avatar{width:100%;height:auto;max-height:100%;aspect-ratio:1;border-radius:50%;font-size:clamp(18px,4vh,36px)}
+@media(max-height:500px) and (orientation:landscape){
+ .senior .rc32-today .rotating-note .note-body{padding-inline-end:clamp(40px,11vh,54px)}
+ .senior .rc32-today .rotating-note .message-author .event-portraits{max-width:calc(clamp(40px,11vh,54px) - 6px)}
+ .senior .rc32-today .rotating-note .message-author{max-width:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+}
