@@ -1,7 +1,7 @@
-name: Journy V135 note dialog
+name: Journy V136 left portrait
 on:
   push:
-    branches: [fix/v135-message-avatar]
+    branches: [fix/v136-message-left]
 permissions:
   contents: read
 jobs:
@@ -20,6 +20,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -27,17 +28,26 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci --no-audit --no-fund
-      - run: npm run build
+      - run: |
+          npm run build
+          cp src/styles.css /tmp/candidate-avatar.css
+          git show 6493beffc7804cd5005e801fdf9276d5448799e9:src/styles.css > src/styles.css
+          npx vite build --outDir /tmp/avatar-baseline
+          cp /tmp/candidate-avatar.css src/styles.css
+          cat /tmp/avatar-baseline/assets/*.css > dist/baseline-avatar.css
       - run: pip install playwright==1.65.2
       - run: python -m playwright install --with-deps ${{ matrix.browser }}
       - run: |
           npm run preview -- --host 127.0.0.1 --port 4173 --strictPort >/tmp/avatar-preview.log 2>&1 &
           trap 'kill $! || true' EXIT
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          JOURNY_BROWSER=${{ matrix.browser }} python tests/v135-avatar.py
           JOURNY_BROWSER=${{ matrix.browser }} python tests/v135-note-dialog.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: note-proof-${{ matrix.browser }}
-          path: note-proof/
+          path: |
+            note-proof/
+            avatar-proof/
           retention-days: 3
