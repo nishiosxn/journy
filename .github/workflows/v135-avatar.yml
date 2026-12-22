@@ -20,6 +20,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -31,7 +32,7 @@ jobs:
           npm run build
           cp src/styles.css /tmp/candidate-avatar.css
           git show 6493beffc7804cd5005e801fdf9276d5448799e9:src/styles.css > src/styles.css
-          npm run build -- --outDir /tmp/avatar-baseline
+          npx vite build --outDir /tmp/avatar-baseline
           cp /tmp/candidate-avatar.css src/styles.css
           cat /tmp/avatar-baseline/assets/*.css > dist/baseline-avatar.css
       - run: pip install playwright==1.65.2
