@@ -32,4 +32,5 @@ with sync_playwright() as p:
                 results.append(dict(case=key,before=before,after=after))
     (out/"measurements.json").write_text(json.dumps(results,indent=2))
     failures=[r["case"] for r in results if r["after"]["card"]["h"]>r["before"]["card"]["h"]+1 or r["after"]["avatar"]["right"]>r["after"]["card"]["right"]+1 or r["after"]["avatar"]["bottom"]>r["after"]["card"]["bottom"]+1 or r["after"]["avatar"]["right"]>r["after"]["message"]["x"]-3 or r["after"]["message"]["x"]-r["after"]["avatar"]["right"]>24 or r["after"]["avatar"]["x"]<r["after"]["card"]["x"]-1 or r["after"]["scroll"]>r["after"]["client"]+1]
+    print(json.dumps(results),flush=True)
     assert not failures,failures
