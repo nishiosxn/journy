@@ -1,3 +1,4 @@
+import {seniorAccountRestricted} from "./senior-access";
 import {anyApi,componentsGeneric} from "convex/server";
 import {v} from "convex/values";
 import {mutation,query} from "./typed";
@@ -20,6 +21,7 @@ const methods=setupUsernamePassword(auth,{component:c.authPassword,usernameCompo
 // Only the guarded handler is exported; pinned library mutation handler is exercised by CI.
 export const {signInWithUsernamePassword,changePassword}=methods;
 export const signUpWithUsernamePassword=mutation({args:{username:v.string(),password:v.string(),code:v.optional(v.string()),standalone:v.optional(v.boolean())},handler:async(ctx,a)=>{
+ const actor=await getAuthUserId(ctx);if(actor&&await seniorAccountRestricted(ctx,String(actor)))throw Error("ACCESS_DENIED");
  if(a.username.trim().length<3||a.username.length>60||a.password.length<DEFAULT_MIN_PASSWORD_LENGTH||a.password.length>128)throw Error("INVITATION_REQUIRED");
  if(a.standalone===true&&!a.code){
   if(!await consumeBudget(ctx,"public-signup",10,25))return {status:"error" as const,userError:{error:"INVITATION_REQUIRED" as const}};
