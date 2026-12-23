@@ -25,7 +25,7 @@ with sync_playwright() as p:
   if reminder.is_visible():reminder.get_by_role('button',name='J’ai bien compris').click()
   page.get_by_role('button',name=n,exact=True).click(timeout=10000)
  def setting(n):page.locator("[data-setting="+n+"]").click()
- def back():click("‹ Retour aux paramètres")
+ def back():setting("configuration")
  def ratio(loc):
   r=loc.bounding_box();assert r and r["width"]>1 and r["height"]>1,r
   assert abs(r["width"]/r["height"]-16/9)<0.035,r
@@ -33,22 +33,22 @@ with sync_playwright() as p:
  click("Famille");click("Paramètres")
  for w,h in [(1280,800),(1024,600),(390,844),(844,390)]:
   page.set_viewport_size({"width":w,"height":h})
-  assert page.locator(".settings-menu-row").count()==7
+  assert page.locator(".settings-menu-row").count()==6
   assert page.locator(".settings-menu-row").last.get_attribute("data-setting")=="version"
-  assert page.locator(".settings-subpage:visible").count()==0
+  assert page.locator(".settings-subpage:visible").count()==1
   assert page.locator(".settings-menu").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
   page.screenshot(path=str(ROOT/"tests"/f"settings-photos-{BROWSER}-{w}-menu.png"))
-  for name,label in [("configuration","Météo locale"),("members","Espace familial synchronisé"),("reminders","Rappels automatiques"),("comfort","Confort et souvenirs"),("device","Sauvegarde locale"),("gift","Aide et tutoriels"),("version","Version installée")]:
+  for name,label in [("configuration","Météo locale"),("members","Espace familial synchronisé"),("reminders","Rappels automatiques"),("comfort","Confort et souvenirs"),("device","Application sur la tablette"),("version","Version installée")]:
    setting(name);assert page.locator(".settings-subpage:visible").count()==1
    if name=="members":expect(page.get_by_role("region",name="Espace familial synchronisé")).to_be_visible()
    elif name=="version":expect(page.get_by_test_id("installed-version")).to_be_visible()
    else:assert page.locator(".settings-subpage:visible").get_by_role("heading",name=label,exact=True).count()>0
    assert page.locator(".settings-subpage:visible").evaluate("e=>e.scrollWidth<=e.clientWidth+2")
    assert page.locator(".settings-subpage:visible").evaluate("e=>e.scrollWidth<=e.clientWidth+2")
-   click("Paramètres");expect(page.locator(".settings-subpage:visible")).to_have_count(0)
-  print("PASS",BROWSER,w,h,"seven categorized settings",flush=True)
+   click("Paramètres");expect(page.locator(".settings-subpage:visible")).to_have_count(1)
+  print("PASS",BROWSER,w,h,"six persistent settings categories",flush=True)
  page.set_viewport_size({"width":1280,"height":800})
- setting("reminders");page.get_by_label("Rappels automatiques en mode senior").uncheck();back()
+ setting("reminders");page.get_by_label("Rappels automatiques").uncheck();back()
  setting("configuration");sel=page.get_by_role("combobox",name="Mode d’affichage",exact=True);sel.select_option("dark");expect(sel).to_have_value("dark");expect(page.locator("body")).to_have_attribute("data-theme","dark");back()
  page.screenshot(path=str(ROOT/"tests"/f"settings-photos-{BROWSER}-dark-menu.png"))
  setting("configuration")
