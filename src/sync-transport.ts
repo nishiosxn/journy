@@ -1,3 +1,4 @@
+import {withPhotoTimeout} from "./photo-timeout.ts";
 import {CALENDAR_PROTOCOL} from "../shared/calendar-protocol";
 import {ConvexHttpClient} from "convex/browser";
 import {anyApi} from "convex/server";
@@ -8,11 +9,6 @@ export interface Transport {recordViewVersion?:number;photoCropVersion?:number;c
 const localPreview=(import.meta as ImportMeta&{env?:Record<string,unknown>}).env?.VITE_JOURNY_LOCAL_TEST==="true"&&typeof location!=="undefined"&&location.origin==="http://127.0.0.1:4173";
 export function deploymentUrl(input:unknown):string|null{if(typeof input!=="string")return null;try{const u=new URL(input);if(localPreview&&u.href==="http://127.0.0.1:3210/")return u.origin;if(u.protocol!=="https:"||!/^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.eu-west-1)?\.convex\.cloud$/.test(u.hostname)||u.port||u.username||u.password||u.pathname!=="/"||u.search||u.hash)return null;return u.origin}catch{return null}}
 export const convexUrl=deploymentUrl((import.meta as ImportMeta&{env?:Record<string,unknown>}).env?.VITE_CONVEX_URL);
-async function withPhotoTimeout<T>(run:(signal:AbortSignal)=>Promise<T>):Promise<T>{
- const controller=new AbortController();
- const timer=setTimeout(()=>controller.abort(),30000);
- try{return await run(controller.signal)}finally{clearTimeout(timer)}
-}
 export function createTransport(url:string,family:string,token:()=>string|null,permissionVersion=0):Transport{
  const exact=deploymentUrl(url);if(!exact)throw Error("Configuration Convex invalide");
  const site=localPreview&&exact==="http://127.0.0.1:3210"?"http://127.0.0.1:3211":exact.replace(/\.cloud$/,".site");
