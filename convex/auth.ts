@@ -93,12 +93,12 @@ export const updateSeniorCredentials=mutation({args:{family:v.id("families"),sub
  const allowed=await manageableSenior(ctx,a.family,a.subject);if(!allowed)throw Error("ACCESS_DENIED");
  if(!await consumeBudget(ctx,"senior-credential:"+allowed.admin,5,20)||!await consumeBudget(ctx,"senior-credential-global",20,100))return {ok:false,error:"RATE_LIMITED"};
  if(!a.adminPassword||a.adminPassword.length>128)return {ok:false,error:"INVALID_ADMIN_PASSWORD"};
+ if(allowed.requiresCurrentPassword&&(!a.currentPassword||a.currentPassword.length>128))return {ok:false,error:"CURRENT_PASSWORD_REQUIRED"};
  const verified=await ctx.runMutation(c.authPassword.public.verifyPassword,{userId:allowed.admin,password:a.adminPassword});
- if(!verified.success)return {ok:false,error:"INVALID_ADMIN_PASSWORD"};
+ if(!verified.success)return {ok:false,error:verified.userError?.error==="RATE_LIMITED"?"RATE_LIMITED":"INVALID_ADMIN_PASSWORD"};
  if(allowed.requiresCurrentPassword){
-  if(!a.currentPassword||a.currentPassword.length>128)return {ok:false,error:"CURRENT_PASSWORD_REQUIRED"};
   const current=await ctx.runMutation(c.authPassword.public.verifyPassword,{userId:a.subject,password:a.currentPassword});
-  if(!current.success)return {ok:false,error:"INVALID_CURRENT_PASSWORD"};
+  if(!current.success)return {ok:false,error:current.userError?.error==="RATE_LIMITED"?"RATE_LIMITED":"INVALID_CURRENT_PASSWORD"};
  }
  const username=a.username.trim();
  if(username.length<3||username.length>60||a.newPassword!==undefined&&(a.newPassword.length<DEFAULT_MIN_PASSWORD_LENGTH||a.newPassword.length>100||a.newPassword!==a.newPassword.trim()))return {ok:false,error:"INVALID_CREDENTIALS"};

@@ -191,7 +191,7 @@ const rotation={family:second,subject:dedicatedId,username:newUsername,newPasswo
 await deny(editor.c.mutation(api.auth.updateSeniorCredentials,rotation),'ACCESS_DENIED');
 assert.equal((await owner.c.mutation(api.auth.updateSeniorCredentials,{...rotation,adminPassword:'deliberately-wrong'})).ok,false);
 assert.equal((await owner.c.mutation(api.auth.updateSeniorCredentials,{...rotation,username:owner.name})).error,'USERNAME_TAKEN');
-assert.equal((await owner.c.mutation(api.auth.updateSeniorCredentials,rotation)).ok,true);
+assert.deepEqual(await owner.c.mutation(api.auth.updateSeniorCredentials,rotation),{ok:true});
 assert.equal((await owner.c.query(api.family.myAccount,{})).username,owner.name);
 assert.equal((await owner.c.query(api.auth.seniorCredentials,{family,subject:dedicatedId})).username,newUsername);
 await deny(dedicated.query(api.family.myFamilies,{}),'AUTH_REQUIRED');
