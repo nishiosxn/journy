@@ -1,0 +1,42 @@
+name: Journy — targeted development checks
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Development suite (not a release gate)
+        required: true
+        type: choice
+        options:
+          - accounts-sync
+          - senior-ui-voice
+          - both
+        default: both
+permissions:
+  contents: read
+concurrency:
+  group: journy-targeted-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  development:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - name: Accounts and synchronization units
+        if: inputs.suite == 'accounts-sync' || inputs.suite == 'both'
+        run: node --experimental-transform-types --test tests/release-guard.test.mjs tests/preserve-live-tag.test.mjs tests/birthday-contact.test.mjs tests/senior-profile.test.mjs tests/permission-change.test.mjs tests/sync-core.test.mjs tests/sync-session.test.mjs tests/sync-vault.test.mjs tests/sync-records.test.mjs
+      - name: Senior interface and voice units
+        if: inputs.suite == 'senior-ui-voice' || inputs.suite == 'both'
+        run: node --experimental-transform-types --test tests/pocket-scope.test.mjs tests/alarm-feedback.test.mjs tests/reminder-catchup.test.mjs tests/tutorial-progress.test.mjs tests/event-span.test.mjs tests/v11-config.test.mjs tests/senior-profile.test.mjs
+      - name: Local build without cloud
+        env:
+          VITE_JOURNY_SYNC_PREVIEW: 'false'
+          VITE_JOURNY_LOCAL_TEST: 'false'
+          VITE_CONVEX_URL: ''
+        run: npm run build
