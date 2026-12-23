@@ -1,3 +1,4 @@
+import {withPhotoTimeout} from "./photo-timeout.ts";
 import {CALENDAR_PROTOCOL} from "../shared/calendar-protocol";
 import {ConvexHttpClient} from "convex/browser";
 import {anyApi} from "convex/server";
@@ -16,6 +17,6 @@ export function createTransport(url:string,family:string,token:()=>string|null,p
  const photoUrl=(key:string)=>{const u=new URL("/photo",site);u.searchParams.set("family",family);u.searchParams.set("key",key);return u.href};
  const checked=async(r:Response)=>{if(!r.ok)throw Error(r.status===401||r.status===403?"PHOTO_ACCESS_DENIED":"PHOTO_TRANSFER_FAILED");return r};
  return {recordViewVersion:CALENDAR_PROTOCOL,photoCropVersion:1,changes:after=>client().query(anyApi.family.changes,{family,after,calendarProtocol:CALENDAR_PROTOCOL,photoCropVersion:1}),commit:(operation,changes,initialize=false)=>client().mutation(anyApi.family.commit,{family,operation,changes,initialize,calendarProtocol:CALENDAR_PROTOCOL,permissionVersion,photoCropVersion:1}),
- upload:async(key,src)=>{const blob=await compressSharedPhoto(src);await checked(await fetch(photoUrl(key),{method:"POST",headers:{Authorization:"Bearer "+auth(),"Content-Type":"image/jpeg"},body:blob,cache:"no-store",credentials:"omit",redirect:"error",signal:AbortSignal.timeout(30000)}))},
- download:async key=>{const r=await checked(await fetch(photoUrl(key),{headers:{Authorization:"Bearer "+auth()},cache:"no-store",credentials:"omit",redirect:"error",signal:AbortSignal.timeout(30000)}));const b=await r.blob();if(b.type!=="image/jpeg"||b.size>500000)throw Error("INVALID_IMAGE");return await new Promise<string>((ok,fail)=>{const f=new FileReader();f.onload=()=>ok(String(f.result));f.onerror=()=>fail(f.error);f.readAsDataURL(b)})}};
+ upload:async(key,src)=>{const blob=await compressSharedPhoto(src);await withPhotoTimeout(async signal=>checked(await fetch(photoUrl(key),{method:"POST",headers:{Authorization:"Bearer "+auth(),"Content-Type":"image/jpeg"},body:blob,cache:"no-store",credentials:"omit",redirect:"error",signal})))},
+ download:async key=>withPhotoTimeout(async signal=>{const r=await checked(await fetch(photoUrl(key),{headers:{Authorization:"Bearer "+auth()},cache:"no-store",credentials:"omit",redirect:"error",signal}));const b=await r.blob();if(b.type!=="image/jpeg"||b.size>500000)throw Error("INVALID_IMAGE");return await new Promise<string>((ok,fail)=>{const f=new FileReader();f.onload=()=>ok(String(f.result));f.onerror=()=>fail(f.error);f.readAsDataURL(b)})})};
 }

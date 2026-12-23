@@ -36,7 +36,8 @@ def keys(page):
     return page.evaluate("()=>Object.keys(localStorage).filter(k=>k.startsWith('journy-family-tutorial-v1:'))")
 def run(browser,engine):
     contexts=[browser.new_context(viewport={"width":1200,"height":800},service_workers="block") for _ in range(4)]
-    contexts[3].add_init_script("Object.defineProperty(globalThis, 'structuredClone', {value: undefined, configurable: true}); Object.defineProperty(Array.prototype, 'at', {value: undefined, configurable: true});")
+    contexts[2].add_init_script("Object.defineProperty(AbortSignal, 'timeout', {value: undefined, configurable: true});")
+    contexts[3].add_init_script("Object.defineProperty(AbortSignal, 'timeout', {value: undefined, configurable: true}); Object.defineProperty(globalThis, 'structuredClone', {value: undefined, configurable: true}); Object.defineProperty(Array.prototype, 'at', {value: undefined, configurable: true});")
     owner,editor,reader,senior=[c.new_page() for c in contexts]
     suffix=uuid4().hex[:8]; code="00876543"; name="Famille tutoriel fictive"
     try:
@@ -69,6 +70,19 @@ def run(browser,engine):
             button(d,"Accepter").click()
             expect(d.get_by_role("button",name="Accepter",exact=True)).to_have_count(0,timeout=30000)
             button(d,"Fermer").click()
+            if role=="senior":
+                j.locator("summary").filter(has_text="Diagnostic technique").click()
+                button(j,"Afficher le rapport").click()
+                report=j.get_by_role("textbox",name="Rapport technique")
+                expect(report).to_be_visible()
+                value=report.input_value()
+                assert "Journy V1.3.12" in value and "structuredClone: non" in value and "AbortSignal.timeout: non" in value
+                assert "Build:" in value and "IndexedDB:" in value and "Web Crypto:" in value
+                assert user not in value and name not in value and code not in value
+                assert "Fixture-only-" not in value
+                expect(button(j,"Copier le rapport")).to_be_visible()
+                j.locator("summary").filter(has_text="Diagnostic technique").click()
+                print(engine,"PASS legacy diagnostic report and privacy",flush=True)
             open_space(page,j)
             if role=="senior":
                 assert page.evaluate("typeof globalThis.structuredClone") == "undefined"
@@ -135,7 +149,11 @@ def run(browser,engine):
         button(reader,"Photos").click()
         shared_image=reader.locator(".family-gallery img")
         expect(shared_image).to_have_attribute("alt","Portrait fictif synchronisé",timeout=30000)
+        assert reader.evaluate("typeof AbortSignal.timeout") == "undefined"
+        assert reader.evaluate("()=>{try{AbortSignal.timeout(30000);return false}catch(e){return e instanceof TypeError}}")
         original=shared_image.get_attribute("src")
+        assert original.startswith("data:image/jpeg;")
+        print(engine,"PASS legacy photo download without AbortSignal.timeout",flush=True)
         button(owner,"Modifier le souvenir Portrait fictif synchronisé").click()
         crop=owner.get_by_role("dialog",name="Modifier le souvenir")
         crop.get_by_label("Légende").fill("Portrait cadré fictif")
