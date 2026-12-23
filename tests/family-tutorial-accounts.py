@@ -36,6 +36,7 @@ def keys(page):
     return page.evaluate("()=>Object.keys(localStorage).filter(k=>k.startsWith('journy-family-tutorial-v1:'))")
 def run(browser,engine):
     contexts=[browser.new_context(viewport={"width":1200,"height":800},service_workers="block") for _ in range(4)]
+    contexts[3].add_init_script("Object.defineProperty(globalThis, 'structuredClone', {value: undefined, configurable: true});")
     owner,editor,reader,senior=[c.new_page() for c in contexts]
     suffix=uuid4().hex[:8]; code="00876543"; name="Famille tutoriel fictive"
     try:
@@ -70,6 +71,7 @@ def run(browser,engine):
             button(d,"Fermer").click()
             open_space(page,j)
             if role=="senior":
+                assert page.evaluate("typeof globalThis.structuredClone") == "undefined"
                 expect(button(page,"Famille")).to_have_count(0)
                 expect(dialog(page)).to_have_count(0)
                 assert not keys(page)
