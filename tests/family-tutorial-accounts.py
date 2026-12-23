@@ -193,6 +193,8 @@ def run(browser,engine):
         print(engine,"PASS owner profile avatar visible in independent senior session, visit chooser and cancel without event",flush=True)
         if not owner.locator('details[open] > summary').filter(has_text="Code de famille").count():
             owner.get_by_text("Code de famille",exact=True).click()
+        expect(button(owner,"Afficher le code de famille")).to_be_visible(timeout=30000)
+        owner.screenshot(path=str(PROOF/(engine+"-members-code-settings.png")))
         button(owner,"Afficher le code de famille").click()
         owner.get_by_label("Confirmer votre mot de passe",exact=True).fill("Fixture-only-owner_tutorial_"+suffix)
         button(owner,"Vérifier et afficher").click()
