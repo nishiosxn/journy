@@ -1010,3 +1010,7 @@ body:has(.shell.family.page-members) #app{height:100%;min-height:0;overflow:clip
 .note-full-dialog button{flex:none;min-height:56px;width:100%;border-radius:14px;background:#254d40;color:white;font-size:22px;font-weight:650}
 body[data-theme=dark] .note-full-dialog{background:#45352a;color:#fff4e7;border-color:#765b49}
 body[data-theme=high] .note-full-dialog{background:#fff4d8;color:#000;border:2px solid #222}
+
+/* Root lock independent of :has() for older tablets. */
+html.senior-scroll-lock,html.senior-scroll-lock body{height:100%;overflow:hidden;overscroll-behavior:none}
+html.senior-scroll-lock #app{height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none}
