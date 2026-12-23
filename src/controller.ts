@@ -1,6 +1,6 @@
-import {cloneData} from "./clone-data.ts";
 // Transitional V0.3 controller. Templates are parsed into React nodes, never injected into the live DOM.
 // @ts-nocheck
+import {cloneData} from "./clone-data.ts";
 import {validPhotoCrop,samePhotoCrop} from '../shared/photo-crop';
 import {shiftDay,occursOn,eventDayTime,multiDay,endLabel,lastEventDay,validDuration,spanFinished,extendedEventRecord,durationLabel,MAX_EVENT_MINUTES} from '../shared/event-span';
 import {extendedCalendarWrites,seniorProfileWrites,seniorAppointmentWrites,seniorAppointmentEdits,birthdayContactWrites} from './calendar-capability';
