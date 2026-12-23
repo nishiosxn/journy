@@ -124,7 +124,8 @@ console.log('PASS family-scoped roles, immutable owner, stale version fencing, s
 // Owner-scoped reuse of a fictional account without new credentials or changed source access.
 const candidates=await owner.c.query(api.family.managedAccountCandidates,{family:second});
 assert.ok(candidates.some(c=>c.subject===managedMember.subject&&c.source===family));
-assert.ok(!candidates.some(c=>c.subject===senior.id||c.subject===owner.id));
+assert.ok(candidates.some(c=>c.subject===senior.id&&c.seniorOnly===true));
+assert.ok(!candidates.some(c=>c.subject===owner.id));
 await deny(editor.c.query(api.family.managedAccountCandidates,{family:second}),'ACCESS_DENIED');
 await deny(editor.c.mutation(api.family.addManagedAccount,{family:second,source:family,subject:managedMember.subject,role:'reader'}),'ACCESS_DENIED');
 await deny(owner.c.mutation(api.family.addManagedAccount,{family:second,source:family,subject:senior.id,role:'reader'}),'ACCESS_DENIED');
@@ -135,7 +136,7 @@ assert.equal(reused.find(f=>f.id===second).role,'reader');
 assert.equal((await owner.c.mutation(api.family.addManagedAccount,{family:second,source:family,subject:managedMember.subject,role:'editor'})).already,true);
 assert.equal((await child.query(api.family.myFamilies,{})).find(f=>f.id===second).role,'reader');
 assert.ok(!(await owner.c.query(api.family.managedAccountCandidates,{family:second})).some(c=>c.subject===managedMember.subject));
-console.log('PASS owner-scoped account reuse, duplicate grant idempotent, role isolation and senior exclusion');
+console.log('PASS owner-scoped account reuse, duplicate grant idempotent, role isolation and prevention of privilege escalation from senior');
 
 // Private profile thumbnail; scoped to the selected family; no new legacy record payload.
 const avatar="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQJ//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPwF//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPwF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQAGPwJ//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//9oADAMBAAIAAwAAABD/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oACAEDAQE/EB//xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oACAECAQE/EB//xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAE/EB//2Q==";
@@ -165,3 +166,40 @@ await deny(editor.c.mutation(api.family.setProfileAvatar,{family,subject:"senior
 assert.equal(await editor.c.mutation(api.family.linkBirthdayAccount,{family,birthday:linkedBirthday,subject:null}),true);
 assert.equal((await owner.c.query(api.family.profileDirectory,{family})).links.some(l=>l.birthday===linkedBirthday),false);
 console.log("PASS V1.3.2 birthday links and senior portraits, separate family scope and permissions");
+
+// Dedicated senior creation, safe reuse and credential rotation (fictional only).
+assert.equal((await owner.c.query(api.auth.seniorCredentials,{family,subject:senior.id})).requiresCurrentPassword,true);
+assert.equal((await owner.c.mutation(api.auth.updateSeniorCredentials,{family,subject:senior.id,username:senior.name,adminPassword:owner.password})).error,'CURRENT_PASSWORD_REQUIRED');
+const seniorLogin={family,username:'dedicated_'+randomBytes(4).toString('hex'),password:'Fixture-only-'+randomBytes(16).toString('hex'),firstName:'Senior fictif',role:'senior'};
+assert.equal((await owner.c.mutation(api.auth.createProche,seniorLogin)).ok,true);
+assert.equal((await owner.c.mutation(api.auth.createProche,seniorLogin)).error,'USERNAME_TAKEN');
+const dedicated=new ConvexHttpClient('http://127.0.0.1:3210');
+const firstLogin=await dedicated.mutation(api.auth.signInWithUsernamePassword,{username:seniorLogin.username,password:seniorLogin.password});
+assert.equal(firstLogin.status,'complete');dedicated.setAuth(firstLogin.tokens.accessToken);
+const dedicatedId=String(firstLogin.tokens.userId);
+assert.equal((await dedicated.query(api.family.myFamilies,{})).find(f=>f.id===family).seniorOnly,true);
+assert.equal(await editor.c.query(api.auth.seniorCredentials,{family,subject:dedicatedId}),null);
+assert.equal(await owner.c.query(api.auth.seniorCredentials,{family,subject:managedMember.subject}),null);
+assert.equal((await owner.c.query(api.auth.seniorCredentials,{family,subject:dedicatedId})).username,seniorLogin.username);
+assert.equal((await owner.c.query(api.auth.seniorCredentials,{family,subject:dedicatedId})).requiresCurrentPassword,false);
+await deny(owner.c.mutation(api.family.addManagedAccount,{family:second,source:family,subject:dedicatedId,role:'editor'}),'ACCESS_DENIED');
+assert.equal((await owner.c.mutation(api.family.addManagedAccount,{family:second,source:family,subject:dedicatedId,role:'senior'})).ok,true);
+assert.equal((await dedicated.query(api.family.myFamilies,{})).filter(f=>f.seniorOnly).length,2);
+assert.equal((await owner.c.query(api.auth.seniorCredentials,{family:second,subject:dedicatedId})).spaces,2);
+const newUsername='renamed_'+randomBytes(4).toString('hex'),newPassword='Fixture-only-'+randomBytes(16).toString('hex');
+const rotation={family:second,subject:dedicatedId,username:newUsername,newPassword,adminPassword:owner.password};
+await deny(editor.c.mutation(api.auth.updateSeniorCredentials,rotation),'ACCESS_DENIED');
+assert.equal((await owner.c.mutation(api.auth.updateSeniorCredentials,{...rotation,adminPassword:'deliberately-wrong'})).ok,false);
+assert.equal((await owner.c.mutation(api.auth.updateSeniorCredentials,{...rotation,username:owner.name})).error,'USERNAME_TAKEN');
+assert.equal((await owner.c.mutation(api.auth.updateSeniorCredentials,rotation)).ok,true);
+assert.equal((await owner.c.query(api.family.myAccount,{})).username,owner.name);
+assert.equal((await owner.c.query(api.auth.seniorCredentials,{family,subject:dedicatedId})).username,newUsername);
+await deny(dedicated.query(api.family.myFamilies,{}),'AUTH_REQUIRED');
+const loginAgain=new ConvexHttpClient('http://127.0.0.1:3210');
+assert.notEqual((await loginAgain.mutation(api.auth.signInWithUsernamePassword,{username:seniorLogin.username,password:seniorLogin.password})).status,'complete');
+assert.notEqual((await loginAgain.mutation(api.auth.signInWithUsernamePassword,{username:newUsername,password:seniorLogin.password})).status,'complete');
+const newLogin=await loginAgain.mutation(api.auth.signInWithUsernamePassword,{username:newUsername,password:newPassword});
+assert.equal(newLogin.status,'complete');assert.equal(String(newLogin.tokens.userId),dedicatedId);
+loginAgain.setAuth(newLogin.tokens.accessToken);
+assert.equal((await loginAgain.query(api.family.myFamilies,{})).filter(f=>f.seniorOnly).length,2);
+console.log('PASS dedicated senior credentials, controlled cross-family reuse, reauthentication and isolation');
