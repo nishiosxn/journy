@@ -1,4 +1,4 @@
-import {seniorAccountRestricted} from "./senior-access";
+import {seniorAccountRestricted} from "./senior_access";
 import {anyApi,componentsGeneric} from "convex/server";
 import {v} from "convex/values";
 import {mutation,query} from "./typed";

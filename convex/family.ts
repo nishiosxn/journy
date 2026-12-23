@@ -1,4 +1,4 @@
-import {seniorAccountRestricted} from "./senior-access";
+import {seniorAccountRestricted} from "./senior_access";
 import {validAvatar} from "../shared/profile-avatar";
 import {CALENDAR_OFFLINE_DRAIN_MS} from "../shared/calendar-protocol";
 import {cleanName,familyDisplayName} from "../shared/family-admin";
