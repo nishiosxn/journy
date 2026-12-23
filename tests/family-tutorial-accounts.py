@@ -69,6 +69,19 @@ def run(browser,engine):
             button(d,"Accepter").click()
             expect(d.get_by_role("button",name="Accepter",exact=True)).to_have_count(0,timeout=30000)
             button(d,"Fermer").click()
+            if role=="senior":
+                j.locator("summary").filter(has_text="Diagnostic technique").click()
+                button(j,"Afficher le rapport").click()
+                report=j.get_by_role("textbox",name="Rapport technique")
+                expect(report).to_be_visible()
+                value=report.input_value()
+                assert "Journy V1.3.11" in value and "structuredClone: non" in value
+                assert "Build:" in value and "IndexedDB:" in value and "Web Crypto:" in value
+                assert user not in value and name not in value and code not in value
+                assert "Fixture-only-" not in value
+                expect(button(j,"Copier le rapport")).to_be_visible()
+                j.locator("summary").filter(has_text="Diagnostic technique").click()
+                print(engine,"PASS legacy diagnostic report and privacy",flush=True)
             open_space(page,j)
             if role=="senior":
                 assert page.evaluate("typeof globalThis.structuredClone") == "undefined"
