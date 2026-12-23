@@ -1,5 +1,10 @@
 # Historique
 
+## V1.3.9 — Candidate
+- Paramètres familiaux à navigation latérale et réglages Senior en trois cartes.
+- Compte connecté, espaces et gestion des membres regroupés ; portrait familial distinct des accès de connexion.
+- Options secondaires repliées ; aucune migration de données ni modification des permissions serveur.
+
 ## V1.3.8 — Candidate
 - Accès Senior autonome : agenda, calendrier, rendez-vous existants, rappels et réglages personnels propres à chaque appareil et espace.
 - Administration et suppressions interdites au Senior ; conservation des auteurs et des versions de rendez-vous. Création de rendez-vous avec horaire uniquement.
