@@ -41,6 +41,7 @@ assert.deepEqual(await owner.c.mutation(api.family.revealFamilyCode,{family,pass
 console.log('PASS family code owner reauthentication and encrypted roundtrip');
 assert.equal((await owner.c.query(api.family.changes,{family,after:0,calendarProtocol:2})).length,2);
 console.log('PASS profile owner-only, family admin restrictions, senior create-only, spoof/edit/delete denied, reader denied');
+
 const device=randomUUID(),build="a".repeat(40);
 await deny(editor.c.mutation(api.family.seniorDeviceHeartbeat,{family,device,build}),'ACCESS_DENIED');
 await deny(reader.c.query(api.family.seniorDeviceStatus,{family}),'ACCESS_DENIED');
@@ -203,3 +204,32 @@ assert.equal(newLogin.status,'complete');assert.equal(String(newLogin.tokens.use
 loginAgain.setAuth(newLogin.tokens.accessToken);
 assert.equal((await loginAgain.query(api.family.myFamilies,{})).filter(f=>f.seniorOnly).length,2);
 console.log('PASS dedicated senior credentials, controlled cross-family reuse, reauthentication and isolation');
+
+const writeV138=(u,changes)=>u.c.mutation(api.family.commit,{family,operation:randomUUID(),calendarProtocol:4,changes});
+assert.equal((await senior.c.mutation(api.family.offlinePermit,{family,calendarProtocol:4})).seniorEdit,true);
+assert.equal((await reader.c.mutation(api.family.offlinePermit,{family,calendarProtocol:4})).seniorEdit,false);
+const editSenior={...ev,base:2,payload:JSON.stringify({...JSON.parse(ev.payload),title:'Edited fictional appointment',time:'13:00'})};
+await deny(v3(senior,[editSenior]),'ACCESS_DENIED');
+await deny(writeV138(senior,[{...editSenior,payload:JSON.stringify({...JSON.parse(editSenior.payload),authorId:editor.id})}]),'ACCESS_DENIED');
+await deny(writeV138(senior,[{...editSenior,payload:null}]),'ACCESS_DENIED');
+assert.ok((await writeV138(senior,[editSenior])).ok);
+assert.equal((await writeV138(senior,[editSenior])).ok,false);
+assert.equal(await senior.c.query(api.family.canCreateSpace,{}),false);
+assert.equal(await senior.c.query(api.family.canJoinSpace,{}),false);
+await deny(senior.c.mutation(api.family.createSpace,{name:'Forbidden fixture',code:'98765432'}),'ACCESS_DENIED');
+await deny(senior.c.mutation(api.family.requestJoin,{code}),'ACCESS_DENIED');
+await deny(senior.c.mutation(api.auth.signUpWithUsernamePassword,{username:'forbidden_'+randomBytes(4).toString('hex'),password:'Fixture-only-password',standalone:true}),'ACCESS_DENIED');
+await deny(senior.c.query(api.family.namedMembers,{family}),'ACCESS_DENIED');
+await deny(senior.c.mutation(api.auth.createProche,{...credentials,username:'forbidden_'+randomBytes(4).toString('hex')}),'ACCESS_DENIED');
+await deny(senior.c.mutation(api.family.updateMemberRole,{family,subject:editor.id,role:'reader',expectedVersion:0}),'ACCESS_DENIED');
+await deny(senior.c.mutation(api.auth.updateSeniorCredentials,{family,subject:dedicatedId,username:newUsername,adminPassword:senior.password}),'ACCESS_DENIED');
+await deny(senior.c.mutation(api.family.commit,{family:second,operation:randomUUID(),calendarProtocol:4,changes:[event('foreign-fixture',senior.id)]}),'ACCESS_DENIED');
+const ownerEvent=event('v138-owner-authored',owner.id),ownerWrite=await writeV138(owner,[ownerEvent]);
+assert.ok(ownerWrite.ok);
+const seniorEditOwner={...ownerEvent,base:ownerWrite.revision,payload:JSON.stringify({...JSON.parse(ownerEvent.payload),title:'Owner appointment edited by senior',reminder:false})};
+assert.ok((await writeV138(senior,[seniorEditOwner])).ok);
+const remoteOwnerEvent=(await owner.c.query(api.family.changes,{family,after:0,calendarProtocol:4})).find(r=>r.key===ownerEvent.key);
+assert.equal(JSON.parse(remoteOwnerEvent.payload).authorId,owner.id);
+assert.equal(JSON.parse(remoteOwnerEvent.payload).reminder,false);
+
+console.log('PASS V1.3.8 protocol-4 edit, stale conflict, preserved author, no deletion or administration');

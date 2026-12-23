@@ -1,0 +1,1 @@
+export async function seniorAccountRestricted(ctx:any,who:string){const user=await ctx.db.get(who as any);const rows=await ctx.db.query("access").withIndex("by_subject",(q:any)=>q.eq("subject",who)).take(20);return !rows.some((m:any)=>!m.seniorOnly)&&(!!user?.managedSeniorBy||rows.some((m:any)=>m.seniorOnly));}

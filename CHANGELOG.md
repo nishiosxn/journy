@@ -1,5 +1,10 @@
 # Historique
 
+## V1.3.8 — Candidate
+- Accès Senior autonome : agenda, calendrier, rendez-vous existants, rappels et réglages personnels propres à chaque appareil et espace.
+- Administration et suppressions interdites au Senior ; conservation des auteurs et des versions de rendez-vous. Création de rendez-vous avec horaire uniquement.
+- Les anciens clients restent compatibles ; aucune migration de données.
+
 ## V1.2.1 — 14 décembre 2026
 - Gestion administrative des comptes, famille et profil senior ; droits et champs étendus protégés par une activation différée.
 - Corrections de la voix système préservées.
