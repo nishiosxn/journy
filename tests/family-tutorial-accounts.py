@@ -36,6 +36,7 @@ def keys(page):
     return page.evaluate("()=>Object.keys(localStorage).filter(k=>k.startsWith('journy-family-tutorial-v1:'))")
 def run(browser,engine):
     contexts=[browser.new_context(viewport={"width":1200,"height":800},service_workers="block") for _ in range(4)]
+    contexts[3].add_init_script("Object.defineProperty(globalThis, 'structuredClone', {value: undefined, configurable: true}); Object.defineProperty(Array.prototype, 'at', {value: undefined, configurable: true});")
     owner,editor,reader,senior=[c.new_page() for c in contexts]
     suffix=uuid4().hex[:8]; code="00876543"; name="Famille tutoriel fictive"
     try:
@@ -70,6 +71,8 @@ def run(browser,engine):
             button(d,"Fermer").click()
             open_space(page,j)
             if role=="senior":
+                assert page.evaluate("typeof globalThis.structuredClone") == "undefined"
+                assert page.evaluate("typeof Array.prototype.at") == "undefined"
                 expect(button(page,"Famille")).to_have_count(0)
                 expect(dialog(page)).to_have_count(0)
                 assert not keys(page)
@@ -191,6 +194,10 @@ def run(browser,engine):
         expect(owner.get_by_text("Visite de editor_tutorial_"+suffix,exact=True)).to_have_count(0)
         button(owner,"Membres").click()
         print(engine,"PASS owner profile avatar visible in independent senior session, visit chooser and cancel without event",flush=True)
+        if not owner.locator('details[open] > summary').filter(has_text="Code de famille").count():
+            owner.get_by_text("Code de famille",exact=True).click()
+        expect(button(owner,"Afficher le code de famille")).to_be_visible(timeout=30000)
+        owner.screenshot(path=str(PROOF/(engine+"-members-code-settings.png")))
         button(owner,"Afficher le code de famille").click()
         owner.get_by_label("Confirmer votre mot de passe",exact=True).fill("Fixture-only-owner_tutorial_"+suffix)
         button(owner,"Vérifier et afficher").click()
@@ -251,8 +258,12 @@ def run(browser,engine):
         button(senior,"Paramètres").click()
         expect(senior.get_by_role("heading",name="Mes paramètres")).to_be_visible()
         expect(senior.get_by_text("Comptes et famille",exact=True)).to_have_count(0)
+        expect(senior.locator(".senior-setting-cards button")).to_have_count(3)
+        senior.locator("[data-setting=configuration]").click()
         senior.get_by_label("Mode d’affichage",exact=True).select_option("dark")
         expect(senior.locator("body")).to_have_attribute("data-theme","dark")
+        button(senior,"‹ Retour aux paramètres").click()
+        senior.locator("[data-setting=reminders]").click()
         voice=senior.get_by_label("Lecture vocale",exact=True)
         original_voice=voice.is_checked()
         voice.set_checked(not original_voice)
@@ -263,6 +274,7 @@ def run(browser,engine):
         button(senior,"Mode simplifié").click()
         button(senior,"Mode autonome").click()
         button(senior,"Paramètres").click()
+        senior.locator("[data-setting=reminders]").click()
         expect(senior.get_by_label("Lecture vocale",exact=True)).to_be_checked(checked=not original_voice)
         senior.get_by_label("Lecture vocale",exact=True).set_checked(original_voice)
 
@@ -342,9 +354,13 @@ def run(browser,engine):
         expect(reader.locator(".birthday-row").filter(has_text="Anniversaire fictif partagé")).to_contain_text("20 février 2000")
         print(engine,"PASS actual birthday sync, read-only permissions, reload, members scrolling",flush=True)
         button(owner,"Membres").click()
+        if not owner.locator('details[open] > summary').filter(has_text="Nom et réglages de la famille").count():
+            owner.get_by_text("Nom et réglages de la famille",exact=True).click()
         owner.get_by_label("Nom de la famille",exact=True).fill("Famille fictive renommée")
         button(owner,"Renommer la famille").click()
         expect(owner.get_by_text("Nom de la famille enregistré.",exact=True)).to_be_visible(timeout=30000)
+        if not owner.locator('details[open] > summary').filter(has_text="Ajouter un membre").count():
+            owner.get_by_text("Ajouter un membre",exact=True).click()
         owner.get_by_text("Créer un compte Proche",exact=True).click()
         form=owner.locator("form").filter(has=owner.get_by_label("Mot de passe",exact=True))
         form.get_by_label("Prénom",exact=True).fill("Proche fictif")
@@ -474,6 +490,8 @@ def run(browser,engine):
         if dialog(owner).is_visible():button(dialog(owner),"Passer pour le moment").click()
         button(owner,"Membres").click()
         expect(owner.locator(".senior-profile")).to_contain_text("Deuxième senior fictif")
+        if not owner.locator('details[open] > summary').filter(has_text="Ajouter un membre").count():
+            owner.get_by_text("Ajouter un membre",exact=True).click()
         button(owner,"Ajouter un compte existant").click()
         owner.get_by_label("Rechercher un proche",exact=True).fill("Proche fictif")
         candidate=owner.get_by_role("radio",name=re.compile("Proche fictif"))
@@ -490,6 +508,8 @@ def run(browser,engine):
         expect(owner.get_by_text("Aucun compte correspondant.",exact=True)).to_be_visible()
         print(engine,"PASS existing account reuse and local family-scoped search through the real interface",flush=True)
         owner.get_by_label("Rechercher un compte autorisé").fill("")
+        if not owner.locator('details[open] > summary').filter(has_text="Ajouter un membre").count():
+            owner.get_by_text("Ajouter un membre",exact=True).click()
         button(owner,"Ajouter un compte existant").click()
         owner.get_by_label("Rechercher un proche",exact=True).fill("senior_tutorial_"+suffix)
         senior_candidate=owner.get_by_role("radio",name=re.compile("senior_tutorial_"+suffix))
@@ -499,6 +519,8 @@ def run(browser,engine):
         owner.once("dialog",lambda d:d.accept())
         button(owner,"Autoriser ce compte").click()
         expect(owner.locator(".account-member").filter(has_text="senior_tutorial_"+suffix)).to_contain_text("Senior",timeout=30000)
+        if not owner.locator('details[open] > summary').filter(has_text="Ajouter un membre").count():
+            owner.get_by_text("Ajouter un membre",exact=True).click()
         button(owner,"Créer un compte Senior").click()
         create_dialog=owner.get_by_role("dialog",name="Créer un compte Senior",exact=True)
         dedicated="dedicated_ui_"+suffix

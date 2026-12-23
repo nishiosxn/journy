@@ -80,7 +80,9 @@ with sync_playwright() as p:
     page.wait_for_function("()=>JSON.parse(localStorage.getItem('journy-beta-v091')).events.filter(e=>e.title==='Série fictive V1.3').length===2")
     assert page.evaluate("JSON.parse(localStorage.getItem('journy-beta-v091')).events.find(e=>e.title==='Occurrence modifiée').id")==series[0]["id"]
     click("Paramètres")
-    expect(page.locator("[data-setting=gift]")).to_be_visible()
+    page.locator("[data-setting=device]").click()
+    page.get_by_text("Sauvegarde et options avancées",exact=True).click()
+    expect(page.get_by_role("heading",name="Aide et tutoriels",exact=True)).to_be_visible()
     page.locator("[data-setting=reminders]").click()
     expect(page.get_by_role("heading",name="Voix",exact=True)).to_be_visible()
     print("PASS V1.3 gallery default, caption and crop persistence, reminder filters, weekly dates, settings",flush=True)

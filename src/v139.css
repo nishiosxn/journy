@@ -1,0 +1,22 @@
+/* V1.3.9 : configuration familiale A et cartes Senior C */
+.settings-window.settings-v139{display:grid;grid-template-columns:minmax(170px,30%) minmax(0,1fr);gap:20px;align-items:start;max-width:none}
+.settings-v139 .settings-home,.settings-v139 .settings-detail{min-width:0;width:100%}
+.settings-v139 .settings-home-heading h1,.settings-v139 .settings-detail-header h1{font-size:clamp(20px,2.1vw,30px)}
+.settings-v139 .settings-menu-row{width:100%;padding:10px;overflow-wrap:anywhere}
+.settings-v139 .settings-menu-row[aria-current=page]{background:var(--soft);box-shadow:inset 3px 0 var(--accent)}
+.settings-v139 .settings-menu-copy{min-width:0;flex-wrap:wrap}
+.settings-v139 .settings-profile{overflow-wrap:anywhere}
+.settings-v139 .settings-subpage[hidden],.settings-v139-senior [hidden],.cloud-family-settings [hidden]{display:none!important}
+.settings-v139 .settings-subpage{overflow:visible}
+.cloud-family-settings .settings-advanced{padding:10px 0}
+.cloud-family-settings .settings-advanced summary,.settings-v139 .settings-advanced summary{cursor:pointer;min-height:44px;display:list-item;padding:12px 0;color:var(--accent);font-weight:650}
+.cloud-family-settings .account-v139-self .account-profile-line{margin:8px 0}
+.cloud-family-settings .family-space,.cloud-family-settings .family-space-current{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cloud-family-settings .family-space>div,.cloud-family-settings .family-space-current>strong{flex:1;min-width:0;overflow-wrap:anywhere}
+.settings-v139-senior .senior-setting-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin:18px 0}
+.settings-v139-senior .senior-setting-cards button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:15px;min-height:140px;padding:20px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:16px;font-size:clamp(18px,2vw,24px)}
+.settings-v139-senior .senior-setting-cards .settings-menu-icon{width:52px;height:52px}
+.settings-v139-senior .senior-setting-cards .settings-menu-icon svg{width:30px;height:30px}
+.settings-v139 :focus-visible,.settings-v139-senior :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:720px){.settings-window.settings-v139{grid-template-columns:1fr;gap:14px}.settings-v139 .settings-menu{grid-template-columns:repeat(2,minmax(0,1fr))}.settings-v139 .settings-menu-row{border-bottom:1px solid var(--line);min-height:54px}.settings-v139 .settings-chevron{display:none}.settings-v139 .settings-menu-copy{display:block}.settings-v139 .settings-menu-copy small{display:block}}
+@media(max-width:380px){.settings-v139 .settings-menu{grid-template-columns:1fr}}
