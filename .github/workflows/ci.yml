@@ -147,7 +147,9 @@ jobs:
         if: always()
         with:
           name: family-tutorial-layout-${{ matrix.browser }}
-          path: tutorial-proof/
+          path: |
+            tutorial-proof/
+            tests/settings-photos-*.png
           if-no-files-found: warn
 
   compatibility-migration:
