@@ -306,6 +306,35 @@ def run(browser,engine):
         button(senior,"Mode simplifié").click()
         expect(senior.locator(".daily-heading")).to_be_visible()
         print(engine,"PASS V1.3.8 senior autonomous navigation, edit, personal settings and administrative denial",flush=True)
+        # Device-local gift: exercise the existing tour from a real Senior account.
+        button(senior,"Mode autonome").click()
+        button(senior,"Paramètres").click()
+        senior.locator("[data-setting=device]").click()
+        senior.get_by_text("Options avancées · Mode cadeau",exact=True).click()
+        button(senior,"Préparer le cadeau").click()
+        expect(senior.get_by_role("status").filter(has_text="Cadeau prêt")).to_be_visible()
+        button(senior,"Mode simplifié").click()
+        gift=senior.locator(".gift-overlay")
+        expect(gift).to_be_visible()
+        button(gift,"Ouvrir mon cadeau").click()
+        for stage in range(12):
+            expect(gift).to_have_attribute("data-gift-stage",str(stage))
+            gift.get_by_role("button",name=re.compile("^Suivant")).click()
+        button(gift,"Découvrir mon Journy").click()
+        expect(gift).to_have_count(0)
+        assert senior.evaluate("()=>Object.keys(localStorage).filter(k=>k.startsWith('journy-gift-v1:')).length")==0
+        ready(senior)
+        # Both week layouts, with screenshots and root scroll lock.
+        for simple in [False,True]:
+            senior.evaluate("(simple)=>localStorage.setItem('journy-senior-comfort-v1',JSON.stringify({simpleWeek:simple,night:false,returnHome:false}))",simple)
+            senior.locator(".senior-bottom-nav").get_by_role("button",name="Ma semaine",exact=True).click()
+            expect(senior.locator(".simple-week" if simple else ".calendar-grid").first).to_be_visible()
+            expect(senior.locator("html")).to_have_class(re.compile("senior-scroll-lock"))
+            senior.screenshot(path=str(PROOF/(engine+("-senior-simple-week.png" if simple else "-senior-full-week.png"))))
+            senior.locator(".senior-bottom-nav").get_by_role("button",name="Aujourd’hui",exact=True).click()
+        senior.evaluate("()=>localStorage.removeItem('journy-senior-comfort-v1')")
+        print(engine,"PASS Senior gift and both week layouts",flush=True)
+
 
         # Explicit admin-only protocol preparation against the verified disposable loopback backend.
         assert re.search(r"^(?:VITE_)?CONVEX_URL=http://127\.0\.0\.1:3210/?$",Path(".env.local").read_text(),re.M)
