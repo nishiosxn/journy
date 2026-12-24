@@ -24,6 +24,8 @@ import {persistentTokenStorage} from "./auth-memory";
 import {savedSpace,saveSpace,staySignedIn,setStaySignedIn} from "./trusted-device";
 const authStorage=persistentTokenStorage(()=>localStorage,staySignedIn);
 import {cloudBridge} from "./cloud-bridge";
+import {registerWeatherRelay} from "./weather";
+import {legacyWeatherDevice} from "../shared/weather-relay";
 import {migrationPlan,project} from "./sync-records";
 import {readBackup,BACKUP_LIMIT} from "./backup";
 import type {JournyData,CalendarEvent,Preferences} from "./types";
@@ -56,6 +58,18 @@ function Manager({children}:{children:React.ReactNode}){
  const [openingSpace,setOpeningSpace]=React.useState(false),[openError,setOpenError]=React.useState(""),[legacySecret,setLegacySecret]=React.useState<string|null>(null),attempted=React.useRef("");
  
  const head=useQuery(api.family.accessState,isAuthenticated&&active&&!offline?{family:active.id}:"skip") as {role:string;revision:number;seniorOnly?:boolean;permissionVersion?:number}|null|undefined;
+ React.useLayoutEffect(()=>{
+  const url=convexUrl;
+  if(!active||offline||!isAuthenticated||!networkOnline||!legacyWeatherDevice(navigator.userAgent)||!url)return;
+  const family=active.id,e=epoch.current;
+  return registerWeatherRelay(async(latitude,longitude,signal)=>{
+   if(signal.aborted||epoch.current!==e||!session.current||!onlinePermit.current||!tokenRef.current||!navigator.onLine)throw Error("WEATHER_RELAY_UNAVAILABLE");
+   const http=new ConvexHttpClient(url);http.setAuth(tokenRef.current);
+   const result=await http.action(api.weather.forecast,{family,latitude,longitude});
+   if(signal.aborted||epoch.current!==e||!session.current)throw Error("WEATHER_RELAY_UNAVAILABLE");
+   return result;
+  });
+ },[active?.id,active?.subject,offline,isAuthenticated,networkOnline]);
  const close=React.useCallback((purge=false,reason?:string,invalidate=false)=>{setCloudCalendarAllowed(false);setCloudFamilyFeatures();epoch.current++;const closingEpoch=epoch.current;if(purge)saveSpace("");if(invalidate){autoOfflineAttempt.current=savedSpace();attempted.current=savedSpace();}offlinePermit.current=null;onlinePermit.current=null;setOffline(false);const s=session.current,l=lease.current;session.current=null;lease.current=null;s?.close();let ending=closing.current??Promise.resolve();if(l){ending=(invalidate&&!purge?l.invalidatePermit().finally(()=>l.close(false)):l.close(purge)).catch(()=>{if(epoch.current===closingEpoch&&!session.current)setStatus({state:"error",pending:0,conflicts:0,error:"Stockage privé inaccessible"})});closing.current=ending;void ending.finally(()=>{if(closing.current===ending){closing.current=null;setReleaseTick(x=>x+1)}})}try{cloudBridge().close(reason)}catch{}setActive(null);setStatus(idle);return ending},[]);
  React.useEffect(()=>{if(!isLoading&&!isAuthenticated&&navigator.onLine)close()},[isLoading,isAuthenticated,close]);
  React.useEffect(()=>{if(!offline&&active&&families){const member=families.find(f=>f.id===active.id&&f.subject===active.subject);if(!member)close(true,"Accès familial révoqué.");else if(!samePermission(member,active)){setOpenError("Vos droits ont changé. Rouvrez l’espace : les modifications locales sont conservées.");close(false,"Droits modifiés.",true)}}},[families,active,close,offline]);

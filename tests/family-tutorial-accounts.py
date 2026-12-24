@@ -76,7 +76,8 @@ def run(browser,engine):
                 report=j.get_by_role("textbox",name="Rapport technique")
                 expect(report).to_be_visible()
                 value=report.input_value()
-                assert "Journy V1.3.13" in value and "structuredClone: non" in value and "AbortSignal.timeout: non" in value
+                version=json.loads((Path(__file__).resolve().parents[1]/"package.json").read_text(encoding="utf-8"))["version"]
+                assert f"Journy V{version}" in value and "structuredClone: non" in value and "AbortSignal.timeout: non" in value
                 assert "Build:" in value and "IndexedDB:" in value and "Web Crypto:" in value
                 assert user not in value and name not in value and code not in value
                 assert "Fixture-only-" not in value
