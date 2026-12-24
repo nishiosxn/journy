@@ -59,11 +59,12 @@ function Manager({children}:{children:React.ReactNode}){
  
  const head=useQuery(api.family.accessState,isAuthenticated&&active&&!offline?{family:active.id}:"skip") as {role:string;revision:number;seniorOnly?:boolean;permissionVersion?:number}|null|undefined;
  React.useLayoutEffect(()=>{
-  if(!active||offline||!isAuthenticated||!networkOnline||!legacyWeatherDevice(navigator.userAgent)||!convexUrl)return;
+  const url=convexUrl;
+  if(!active||offline||!isAuthenticated||!networkOnline||!legacyWeatherDevice(navigator.userAgent)||!url)return;
   const family=active.id,e=epoch.current;
   return registerWeatherRelay(async(latitude,longitude,signal)=>{
    if(signal.aborted||epoch.current!==e||!session.current||!onlinePermit.current||!tokenRef.current||!navigator.onLine)throw Error("WEATHER_RELAY_UNAVAILABLE");
-   const http=new ConvexHttpClient(convexUrl);http.setAuth(tokenRef.current);
+   const http=new ConvexHttpClient(url);http.setAuth(tokenRef.current);
    const result=await http.action(api.weather.forecast,{family,latitude,longitude});
    if(signal.aborted||epoch.current!==e||!session.current)throw Error("WEATHER_RELAY_UNAVAILABLE");
    return result;

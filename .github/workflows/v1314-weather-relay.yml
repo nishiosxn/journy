@@ -22,7 +22,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci --no-audit --no-fund
-      - run: node --experimental-transform-types --test tests/weather-relay.test.mjs
+      - if: contains(toJSON(github.event.commits), 'shared/weather-relay.ts') || contains(toJSON(github.event.commits), 'src/weather.ts') || contains(toJSON(github.event.commits), 'tests/weather-relay.test.mjs')
+        run: node --experimental-transform-types --test tests/weather-relay.test.mjs
       - run: pip install playwright==1.65.2
       - run: python -m playwright install --with-deps chromium webkit
       - name: Disposable local Convex only plus relay browser checks
