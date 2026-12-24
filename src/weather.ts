@@ -8,9 +8,44 @@ export function weatherScope(){return privateEpoch}
 export function setPrivateWeather(active:boolean){privateMode=active;privateEpoch++;for(const c of privateRequests)c.abort();privateRequests.clear();for(const k of mem.keys())if(k.startsWith('private:'))mem.delete(k);}
 // No browser HTTP-cache, credentials or referrer for private weather/geocoding.
 // Abort private requests on workspace close/switch, including response parsing.
-async function weatherJson(url:URL){const c=new AbortController(),isPrivate=privateMode,epoch=privateEpoch;if(isPrivate)privateRequests.add(c);const timer=setTimeout(()=>c.abort(),10000);
- try{const r=await fetch(url,{signal:c.signal,...(isPrivate?{cache:'no-store' as const,credentials:'omit' as const,referrerPolicy:'no-referrer' as const,redirect:'error' as const}:{})});if(!r.ok)throw Error('Météo HTTP '+r.status);const j=await r.json();if(isPrivate&&(c.signal.aborted||epoch!==privateEpoch||!privateMode))throw Error('Espace privé fermé');return j;}finally{clearTimeout(timer);privateRequests.delete(c);}
+const WEATHER_TIMEOUT_MS=10000;
+// A bounded promise also covers older fetch implementations that do not settle on abort.
+async function weatherJson(url:URL,diagnostic=false){
+ const c=new AbortController(),isPrivate=privateMode,epoch=privateEpoch;
+ if(isPrivate)privateRequests.add(c);
+ let timer:ReturnType<typeof setTimeout>;
+ let rejectAbort:(reason:Error)=>void=()=>{};
+ const aborted=new Promise<never>((_,reject)=>{rejectAbort=reject});
+ const onAbort=()=>rejectAbort(new DOMException('Requête météo interrompue','AbortError'));
+ c.signal.addEventListener('abort',onAbort,{once:true});
+ timer=setTimeout(()=>c.abort(),WEATHER_TIMEOUT_MS);
+ try{
+  const request=(async()=>{
+   const r=await fetch(url,{signal:c.signal,...(isPrivate||diagnostic?{cache:'no-store' as const,credentials:'omit' as const,referrerPolicy:'no-referrer' as const,redirect:'error' as const}:{})});
+   if(!r.ok)throw Error('Météo HTTP '+r.status);
+   const j=await r.json();
+   if(c.signal.aborted||isPrivate&&(epoch!==privateEpoch||!privateMode))throw new DOMException('Requête météo interrompue','AbortError');
+   return j;
+  })();
+  return await Promise.race([request,aborted]);
+ }finally{clearTimeout(timer);c.signal.removeEventListener('abort',onAbort);privateRequests.delete(c);}
 }
+export function weatherFailureCode(error:unknown):string{
+ if(typeof navigator!=='undefined'&&navigator.onLine===false)return 'Hors connexion';
+ if(error instanceof Error&&/^Météo HTTP [0-9]{3}$/.test(error.message))return error.message;
+ if(error instanceof Error&&error.name==='AbortError')return 'Délai dépassé ou requête interrompue';
+ if(error instanceof Error&&error.name==='TypeError')return 'Connexion HTTPS impossible (réseau, certificat ou CORS)';
+ if(error instanceof Error&&(error.name==='SyntaxError'||error.message==='Réponse météo invalide'))return 'Réponse météo invalide';
+ return 'Réponse indisponible';
+}
+// Explicit diagnostic: fixed fictitious coordinates, no family-location cache or storage.
+const probeUrl='https://api.open-meteo.com/v1/forecast?latitude=43&longitude=2&current=temperature_2m%2Cweather_code%2Cis_day';
+export const weatherProbeUrl=probeUrl;
+export async function probeWeather():Promise<void>{
+ const j=await weatherJson(new URL(probeUrl),true);
+ if(!Number.isFinite(j.current?.temperature_2m)||!Number.isFinite(j.current?.weather_code))throw Error('Réponse météo invalide');
+}
+
 const mem=new Map<string,WeatherReading>(), pending=new Map<string,Promise<WeatherReading>>();
 export function cachedWeather(p:WeatherPlace):WeatherReading|null{try{const x=mem.get(key(p))||(!privateMode?JSON.parse(localStorage.getItem(key(p))||'null'):null);return x&&Number.isFinite(x.temperature)&&Number.isFinite(x.code)&&Number.isFinite(x.at)?x:null}catch{return null}}
 export async function searchPlaces(name:string):Promise<WeatherPlace[]>{const q=name.trim();if(q.length<2)return [];const url=new URL('https://geocoding-api.open-meteo.com/v1/search');url.search=new URLSearchParams({name:q,count:'6',language:'fr',format:'json'}).toString();const j=await weatherJson(url);return (j.results||[]).map((x:{name:string;admin1?:string;country?:string;latitude:number;longitude:number})=>({name:[x.name,x.admin1,x.country].filter(Boolean).join(', '),latitude:x.latitude,longitude:x.longitude})).filter(validPlace);}
