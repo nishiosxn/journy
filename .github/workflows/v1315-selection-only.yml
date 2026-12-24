@@ -10,11 +10,11 @@ jobs:
     timeout-minutes: 8
     strategy:
       matrix:
-        browser: [webkit]
+        browser: [chromium, webkit]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: c2f01e30e21661cf5dfbe7eb4b3e540e8f943cd4
+          ref: 345b98584435c1222ceee543973e14a4e7f54cf2
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -34,7 +34,7 @@ jobs:
               page.set_content('<style>'+css+'</style><div id="label">December Alain</div><input id="input" value="Editable text"><textarea id="report" readonly>Copy report</textarea><div id="edit" contenteditable="true">Editable note</div><div data-copyable><span id="copy">Copy code</span></div>')
               for id,expected in [('label','none'),('input','text'),('report','text'),('edit','text'),('copy','text')]:
                   actual=page.locator('#'+id).evaluate('(e)=>getComputedStyle(e).userSelect || getComputedStyle(e).webkitUserSelect')
-                  assert actual==expected or (id=='label' and actual=='auto'),(id,actual,expected)
+                  assert actual==expected,(id,actual,expected)
               page.locator('#label').dblclick()
               assert page.evaluate('getSelection().toString()')=='', 'Double click selected ordinary text'
               page.locator('#copy').dblclick()
