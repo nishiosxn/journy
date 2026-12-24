@@ -323,7 +323,9 @@ def run(browser,engine):
         button(gift,"Découvrir mon Journy").click()
         expect(gift).to_have_count(0)
         assert senior.evaluate("()=>Object.keys(localStorage).filter(k=>k.startsWith('journy-gift-v1:')).length")==0
-        ready(senior)
+        # Gift completion intentionally enters focus display, hiding the cloud indicator.
+        expect(senior.locator(".shell.senior.focus-display")).to_be_visible()
+        expect(senior.locator(".daily-heading")).to_be_visible()
         # Both week layouts, with screenshots and root scroll lock.
         for simple in [False,True]:
             senior.evaluate("(simple)=>localStorage.setItem('journy-senior-comfort-v1',JSON.stringify({simpleWeek:simple,night:false,returnHome:false}))",simple)
