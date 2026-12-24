@@ -332,7 +332,10 @@ def run(browser,engine):
             senior.locator(".senior-bottom-nav").get_by_role("button",name="Ma semaine",exact=True).click()
             expect(senior.locator(".simple-week" if simple else ".calendar-grid").first).to_be_visible()
             expect(senior.locator("html")).to_have_class(re.compile("senior-scroll-lock"))
-            senior.screenshot(path=str(PROOF/(engine+("-senior-simple-week.png" if simple else "-senior-full-week.png"))))
+            # Wait for the outgoing Today slide to disappear before recording evidence.
+            expect(senior.locator('[data-senior-page="today"]')).to_have_count(0)
+            expect(senior.locator('[data-senior-page="week"]')).to_be_visible()
+            senior.screenshot(path=str(PROOF/(engine+("-senior-simple-week.png" if simple else "-senior-full-week.png"))),animations="disabled")
             senior.locator(".senior-bottom-nav").get_by_role("button",name="Aujourd’hui",exact=True).click()
         senior.evaluate("()=>localStorage.removeItem('journy-senior-comfort-v1')")
         # Restore normal display before existing synchronization assertions.
