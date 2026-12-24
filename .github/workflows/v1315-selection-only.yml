@@ -1,0 +1,49 @@
+name: V1.3.15 selection only
+on:
+  push:
+    branches: [test/v1315-selection-only]
+permissions:
+  contents: read
+jobs:
+  selection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c2f01e30e21661cf5dfbe7eb4b3e540e8f943cd4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.65.2
+      - run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - env:
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          css=Path('src/styles.css').read_text()
+          with sync_playwright() as p:
+              browser=getattr(p,os.environ['BROWSER']).launch()
+              page=browser.new_page()
+              page.set_content('<style>'+css+'</style><div id="label">December Alain</div><input id="input" value="Editable text"><textarea id="report" readonly>Copy report</textarea><div id="edit" contenteditable="true">Editable note</div><div data-copyable><span id="copy">Copy code</span></div>')
+              for id,expected in [('label','none'),('input','text'),('report','text'),('edit','text'),('copy','text')]:
+                  actual=page.locator('#'+id).evaluate('(e)=>getComputedStyle(e).userSelect || getComputedStyle(e).webkitUserSelect')
+                  assert actual==expected,(id,actual,expected)
+              page.locator('#label').dblclick()
+              assert page.evaluate('getSelection().toString()')==''
+              page.locator('#input').fill('New text')
+              page.locator('#input').select_text()
+              assert page.locator('#input').evaluate('(e)=>e.selectionEnd-e.selectionStart')==8
+              page.locator('#report').select_text()
+              assert page.locator('#report').evaluate('(e)=>e.selectionEnd-e.selectionStart')==11
+              page.locator('#edit').fill('New note')
+              assert page.locator('#edit').inner_text()=='New note'
+              print('PASS selection and editing',os.environ['BROWSER'])
+              browser.close()
+          PY
