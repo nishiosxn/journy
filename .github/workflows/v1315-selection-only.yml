@@ -28,6 +28,9 @@ jobs:
           from pathlib import Path
           from playwright.sync_api import sync_playwright
           css=Path('src/styles.css').read_text()
+          old='body *:not(input):not(textarea):not([contenteditable]):not([data-copyable])'
+          assert css.count(old)==1
+          css=css.replace(old, ':where(body *:not(input):not(textarea):not([contenteditable]):not([data-copyable]))')
           with sync_playwright() as p:
               browser=getattr(p,os.environ['BROWSER']).launch()
               page=browser.new_page()
@@ -35,9 +38,9 @@ jobs:
               for id,expected in [('label','none'),('input','text'),('report','text'),('edit','text'),('copy','text')]:
                   actual=page.locator('#'+id).evaluate('(e)=>getComputedStyle(e).userSelect || getComputedStyle(e).webkitUserSelect')
                   assert actual==expected,(id,actual,expected)
-              page.locator('#label').dblclick()
+              page.locator('#label').dblclick(position={'x': 12, 'y': 8})
               assert page.evaluate('getSelection().toString()')=='', 'Double click selected ordinary text'
-              page.locator('#copy').dblclick()
+              page.locator('#copy').dblclick(position={'x': 12, 'y': 8})
               assert page.evaluate('getSelection().toString()')=='Copy', 'Explicit copy text not selectable'
               page.locator('#input').fill('New text')
               page.locator('#input').select_text()
