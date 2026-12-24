@@ -4,6 +4,7 @@ export const role=v.union(v.literal("owner"),v.literal("editor"),v.literal("read
 export const photoCrop=v.object({x:v.number(),y:v.number(),zoom:v.number()});
 export const kind=v.union(v.literal("event"),v.literal("birthday"),v.literal("message"),v.literal("photo"),v.literal("member"),v.literal("pref"));
 export default defineSchema({
+ weatherRelayBudget:defineTable({key:v.string(),window:v.number(),day:v.number(),attempts:v.number(),dayAttempts:v.number()}).index("by_key",["key"]),
  inviteAttemptBudget:defineTable({key:v.string(),window:v.number(),day:v.number(),attempts:v.number(),dayAttempts:v.number()}).index("by_key",["key"]),
  users:defineTable({ownerGrant:v.optional(v.boolean()),displayName:v.optional(v.string()),managedSeniorBy:v.optional(v.string())}),
  familyCodes:defineTable({family:v.id("families"),digest:v.string(),sealed:v.optional(v.object({iv:v.string(),ciphertext:v.string()}))}).index("by_family",["family"]).index("by_digest",["digest"]),
