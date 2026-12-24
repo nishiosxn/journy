@@ -1016,3 +1016,7 @@ html.senior-scroll-lock,html.senior-scroll-lock body{height:100%;overflow:hidden
 html.senior-scroll-lock #app{height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none}
 
 @supports not (color:color-mix(in srgb,white,black)){.tablet-week .cal-slot{border-bottom-color:var(--line)}.tablet-week .cal-lane.today-lane{background:var(--soft)}.tablet-week .cal-head{-webkit-text-size-adjust:100%;text-size-adjust:100%}.tablet-week .cal-head strong,.tablet-week .cal-head>span:not(.daytag){flex-shrink:0}}
+
+/* V1.3.15: prevent accidental selection while preserving editing and explicit copying. */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,[contenteditable="true"],[contenteditable=""],[contenteditable="plaintext-only"],[data-copyable], [data-copyable] *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
