@@ -9,7 +9,7 @@ export function setPrivateWeather(active:boolean){privateMode=active;privateEpoc
 // No browser HTTP-cache, credentials or referrer for private weather/geocoding.
 // Abort private requests on workspace close/switch, including response parsing.
 async function weatherJson(url:URL){const c=new AbortController(),isPrivate=privateMode,epoch=privateEpoch;if(isPrivate)privateRequests.add(c);const timer=setTimeout(()=>c.abort(),10000);
- try{const r=await fetch(url,{signal:c.signal,...(isPrivate?{cache:'no-store' as const,credentials:'omit' as const,referrerPolicy:'no-referrer' as const,redirect:'error' as const}:{})});if(!r.ok)throw Error('Météo indisponible');const j=await r.json();if(isPrivate&&(c.signal.aborted||epoch!==privateEpoch||!privateMode))throw Error('Espace privé fermé');return j;}finally{clearTimeout(timer);privateRequests.delete(c);}
+ try{const r=await fetch(url,{signal:c.signal,...(isPrivate?{cache:'no-store' as const,credentials:'omit' as const,referrerPolicy:'no-referrer' as const,redirect:'error' as const}:{})});if(!r.ok)throw Error('Météo HTTP '+r.status);const j=await r.json();if(isPrivate&&(c.signal.aborted||epoch!==privateEpoch||!privateMode))throw Error('Espace privé fermé');return j;}finally{clearTimeout(timer);privateRequests.delete(c);}
 }
 const mem=new Map<string,WeatherReading>(), pending=new Map<string,Promise<WeatherReading>>();
 export function cachedWeather(p:WeatherPlace):WeatherReading|null{try{const x=mem.get(key(p))||(!privateMode?JSON.parse(localStorage.getItem(key(p))||'null'):null);return x&&Number.isFinite(x.temperature)&&Number.isFinite(x.code)&&Number.isFinite(x.at)?x:null}catch{return null}}

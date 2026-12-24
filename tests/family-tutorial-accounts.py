@@ -76,7 +76,7 @@ def run(browser,engine):
                 report=j.get_by_role("textbox",name="Rapport technique")
                 expect(report).to_be_visible()
                 value=report.input_value()
-                assert "Journy V1.3.12" in value and "structuredClone: non" in value and "AbortSignal.timeout: non" in value
+                assert "Journy V1.3.13" in value and "structuredClone: non" in value and "AbortSignal.timeout: non" in value
                 assert "Build:" in value and "IndexedDB:" in value and "Web Crypto:" in value
                 assert user not in value and name not in value and code not in value
                 assert "Fixture-only-" not in value
@@ -276,7 +276,13 @@ def run(browser,engine):
         button(senior,"Paramètres").click()
         expect(senior.get_by_role("heading",name="Mes paramètres")).to_be_visible()
         expect(senior.get_by_text("Comptes et famille",exact=True)).to_have_count(0)
-        expect(senior.locator(".senior-setting-cards button")).to_have_count(3)
+        expect(senior.locator(".senior-setting-cards button")).to_have_count(4)
+        senior.locator("[data-setting=device]").click()
+        expect(button(senior,"Préparer le cadeau")).not_to_be_visible()
+        senior.get_by_text("Options avancées · Mode cadeau",exact=True).click()
+        expect(button(senior,"Préparer le cadeau")).to_be_visible()
+        expect(senior.get_by_text("Comptes et famille",exact=True)).to_have_count(0)
+        button(senior,"‹ Retour aux paramètres").click()
         senior.locator("[data-setting=configuration]").click()
         senior.get_by_label("Mode d’affichage",exact=True).select_option("dark")
         expect(senior.locator("body")).to_have_attribute("data-theme","dark")
@@ -300,6 +306,46 @@ def run(browser,engine):
         button(senior,"Mode simplifié").click()
         expect(senior.locator(".daily-heading")).to_be_visible()
         print(engine,"PASS V1.3.8 senior autonomous navigation, edit, personal settings and administrative denial",flush=True)
+        # Device-local gift: exercise the existing tour from a real Senior account.
+        button(senior,"Mode autonome").click()
+        button(senior,"Paramètres").click()
+        senior.locator("[data-setting=device]").click()
+        senior.get_by_text("Options avancées · Mode cadeau",exact=True).click()
+        button(senior,"Préparer le cadeau").click()
+        expect(senior.get_by_role("status").filter(has_text="Cadeau prêt")).to_be_visible()
+        button(senior,"Mode simplifié").click()
+        gift=senior.locator(".gift-overlay")
+        expect(gift).to_be_visible()
+        button(gift,"Ouvrir mon cadeau").click()
+        for stage in range(12):
+            expect(gift).to_have_attribute("data-gift-stage",str(stage))
+            gift.get_by_role("button",name=re.compile("^Suivant")).click()
+        button(gift,"Découvrir mon Journy").click()
+        expect(gift).to_have_count(0)
+        assert senior.evaluate("()=>Object.keys(localStorage).filter(k=>k.startsWith('journy-gift-v1:')).length")==0
+        # Gift completion intentionally enters focus display, hiding the cloud indicator.
+        expect(senior.locator(".shell.senior.focus-display")).to_be_visible()
+        expect(senior.locator(".daily-heading")).to_be_visible()
+        # Both week layouts, with screenshots and root scroll lock.
+        for simple in [False,True]:
+            senior.evaluate("(simple)=>localStorage.setItem('journy-senior-comfort-v1',JSON.stringify({simpleWeek:simple,night:false,returnHome:false}))",simple)
+            senior.locator(".senior-bottom-nav").get_by_role("button",name="Ma semaine",exact=True).click()
+            expect(senior.locator(".simple-week" if simple else ".calendar-grid").first).to_be_visible()
+            expect(senior.locator("html")).to_have_class(re.compile("senior-scroll-lock"))
+            # Wait for the outgoing Today slide to disappear before recording evidence.
+            expect(senior.locator('[data-senior-page="today"]')).to_have_count(0)
+            expect(senior.locator('[data-senior-page="week"]')).to_be_visible()
+            senior.screenshot(path=str(PROOF/(engine+("-senior-simple-week.png" if simple else "-senior-full-week.png"))),animations="disabled")
+            senior.locator(".senior-bottom-nav").get_by_role("button",name="Aujourd’hui",exact=True).click()
+        senior.evaluate("()=>localStorage.removeItem('journy-senior-comfort-v1')")
+        # Restore normal display before existing synchronization assertions.
+        senior.locator(".focus-exit").focus()
+        senior.keyboard.down("Space")
+        expect(senior.locator(".focus-exit")).to_have_attribute("data-ready","true")
+        senior.keyboard.up("Space")
+        ready(senior)
+        print(engine,"PASS Senior gift and both week layouts",flush=True)
+
 
         # Explicit admin-only protocol preparation against the verified disposable loopback backend.
         assert re.search(r"^(?:VITE_)?CONVEX_URL=http://127\.0\.0\.1:3210/?$",Path(".env.local").read_text(),re.M)

@@ -31,7 +31,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci --no-audit --no-fund
-      - run: node --experimental-transform-types --test tests/release-guard.test.mjs tests/preserve-live-tag.test.mjs tests/birthday-contact.test.mjs tests/senior-profile.test.mjs tests/permission-change.test.mjs tests/clone-data.test.mjs tests/sync-diagnostic.test.mjs tests/photo-timeout.test.mjs tests/sync-core.test.mjs tests/sync-session.test.mjs tests/sync-vault.test.mjs tests/sync-records.test.mjs
+      - run: node --experimental-transform-types --test tests/release-guard.test.mjs tests/preserve-live-tag.test.mjs tests/birthday-contact.test.mjs tests/senior-profile.test.mjs tests/permission-change.test.mjs tests/clone-data.test.mjs tests/sync-diagnostic.test.mjs tests/photo-timeout.test.mjs tests/weather.test.mjs tests/sync-core.test.mjs tests/sync-session.test.mjs tests/sync-vault.test.mjs tests/sync-records.test.mjs
       - run: pip install playwright==1.65.2
       - run: python -m playwright install --with-deps ${{ matrix.browser }}
       - name: Local-only browser test build and backend
