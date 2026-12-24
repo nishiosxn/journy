@@ -335,6 +335,12 @@ def run(browser,engine):
             senior.screenshot(path=str(PROOF/(engine+("-senior-simple-week.png" if simple else "-senior-full-week.png"))))
             senior.locator(".senior-bottom-nav").get_by_role("button",name="Aujourd’hui",exact=True).click()
         senior.evaluate("()=>localStorage.removeItem('journy-senior-comfort-v1')")
+        # Restore normal display before existing synchronization assertions.
+        senior.locator(".focus-exit").focus()
+        senior.keyboard.down("Space")
+        expect(senior.locator(".focus-exit")).to_have_attribute("data-ready","true")
+        senior.keyboard.up("Space")
+        ready(senior)
         print(engine,"PASS Senior gift and both week layouts",flush=True)
 
 
